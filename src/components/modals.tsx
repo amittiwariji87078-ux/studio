@@ -15,7 +15,7 @@ import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare, Crown, Gem } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare, Crown, Gem, PlayCircle } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
@@ -380,6 +380,19 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
 
                     <TabsContent value="memberships">
                          <div className="grid gap-4 py-4">
+                            {/* Ad Trial */}
+                            <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-green-500/10 to-teal-500/10 border border-green-400/20">
+                                <div className="flex items-center gap-3">
+                                     <PlayCircle className="w-8 h-8 text-green-400" />
+                                     <div>
+                                        <p className="font-bold text-white">1 Day Membership Trial</p>
+                                        <p className="text-xs text-muted-foreground">Get all membership benefits for 24 hours.</p>
+                                     </div>
+                                </div>
+                                <Button className="font-bold bg-green-600 hover:bg-green-700" onClick={() => onPurchase('daily_trial_ad')}>
+                                    Watch Ad
+                                </Button>
+                            </div>
                             {/* Weekly Membership */}
                             <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-400/20">
                                 <div className="flex items-center gap-3">
@@ -467,5 +480,3 @@ export function RedeemCodeModal({ isOpen, onClose, onRedeem }: RedeemCodeModalPr
         </Dialog>
     );
 }
-
-    

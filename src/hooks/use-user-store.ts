@@ -111,7 +111,7 @@ export function useUserStore() {
       if (!prev[uid]) return prev;
       // Prevent updating bot users through this function
       if (prev[uid].isBot) return prev;
-      return { ...prev, [uid]: { ...prev[uid], ...updatedData } };
+      return { ...prev[uid], [uid]: { ...prev[uid], ...updatedData } };
     });
   }, []);
 
@@ -135,13 +135,11 @@ export function useUserStore() {
         const currentUser = users[currentUID];
         const updatedUserFriends = [...currentUser.friends, friendUID];
         
-        const botUser = users[friendUID];
-        const updatedBotFriends = [...botUser.friends, currentUID];
+        // Bots don't need a friend list in this implementation, but if they did, you'd update it here.
         
         setUsers(prev => ({
             ...prev,
             [currentUID]: { ...currentUser, friends: updatedUserFriends },
-            [friendUID]: { ...botUser, friends: updatedBotFriends }
         }));
         
         return { success: true, message: `${targetUser.name} is now your friend!` };
@@ -174,5 +172,3 @@ export function useUserStore() {
     addFriend,
   };
 }
-
-    

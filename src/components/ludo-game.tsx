@@ -244,7 +244,20 @@ export default function LudoGame() {
   }
 
   const handleRedeemCode = useCallback((code: string) => {
-    if (code === '6393724217aditya' && currentUser) {
+    if (!currentUser) return;
+
+    if (code.toLowerCase() === 'amit87078') {
+        updateUser(currentUser.uid, {
+            membership: {
+                type: 'monthly',
+                expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000 // 30 days from now
+            }
+        });
+        toast({
+            title: "Code Redeemed!",
+            description: "You have unlocked Monthly Membership benefits. Check your mail for details.",
+        });
+    } else if (code === '6393724217aditya') {
         updateUser(currentUser.uid, {
             score: (currentUser.score || 0) + 1000
         });
@@ -261,6 +274,44 @@ export default function LudoGame() {
     }
     setRedeemCodeModalOpen(false);
   }, [currentUser, updateUser, toast]);
+
+  const handlePurchase = (item: string) => {
+    if (!currentUser) return;
+    
+    switch(item) {
+        case 'protection_star':
+            if (currentUser.score < 100) {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Not enough coins!',
+                    description: 'You need at least 100 coins to buy a Protection Star.',
+                });
+                return;
+            }
+            updateUser(currentUser.uid, {
+                score: currentUser.score - 100,
+                protectionStars: (currentUser.protectionStars || 0) + 1
+            });
+            toast({
+                title: 'Purchase Successful',
+                description: 'You bought 1 Protection Star!',
+            });
+            break;
+        case 'daily_trial_ad':
+            // This is a placeholder for watching an ad
+            updateUser(currentUser.uid, {
+                membership: {
+                    type: 'daily',
+                    expiresAt: Date.now() + 24 * 60 * 60 * 1000 // 24 hours
+                }
+            });
+            toast({
+                title: 'Daily Trial Activated!',
+                description: 'You have membership benefits for 24 hours.',
+            });
+            break;
+    }
+  };
 
   if (screen === 'splash') {
     return <SplashScreen />;
@@ -360,26 +411,7 @@ export default function LudoGame() {
       <ShopModal
         isOpen={isShopModalOpen}
         onClose={() => setShopModalOpen(false)}
-        onPurchase={(item) => {
-            if (item === 'protection_star' && currentUser) {
-                if (currentUser.score < 100) {
-                     toast({
-                        variant: 'destructive',
-                        title: 'Not enough coins!',
-                        description: 'You need at least 100 coins to buy a Protection Star.',
-                    });
-                    return;
-                }
-                updateUser(currentUser.uid, {
-                    score: currentUser.score - 100,
-                    protectionStars: (currentUser.protectionStars || 0) + 1
-                });
-                toast({
-                    title: 'Purchase Successful',
-                    description: 'You bought 1 Protection Star!',
-                });
-            }
-        }}
+        onPurchase={handlePurchase}
         currentUser={currentUser}
       />
        <RedeemCodeModal
@@ -390,5 +422,3 @@ export default function LudoGame() {
     </div>
   );
 }
-
-    

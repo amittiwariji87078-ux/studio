@@ -41,6 +41,10 @@ export interface User {
   protectionStars: number;
   friends: string[];
   isBot?: boolean;
+  membership?: {
+    type: 'monthly' | 'weekly' | 'daily';
+    expiresAt: number;
+  };
 }
 
 export interface PossibleMove {
@@ -52,5 +56,3 @@ export interface PossibleMove {
 }
 
 export type Screen = 'splash' | 'lobby' | 'game' | 'profile' | 'leaderboard' | 'friend-lobby';
-
-    
