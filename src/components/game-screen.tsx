@@ -6,6 +6,8 @@ import LudoBoard from './ludo-board';
 import { Button } from './ui/button';
 import { Dices, Lightbulb } from 'lucide-react';
 import { getAiMove } from '@/ai/flows/ai-opponent';
+import { aiMoveSuggestion } from '@/ai/flows/ai-move-suggestion';
+import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -69,6 +71,8 @@ export default function GameScreen({
   const [animatedDice, setAnimatedDice] = useState<number | null>(null);
   const [timerProgress, setTimerProgress] = useState(100);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const [isSuggestingMove, setIsSuggestingMove] = useState(false);
+  const { toast } = useToast();
 
   // Timer logic
   useEffect(() => {
@@ -208,15 +212,52 @@ export default function GameScreen({
 
     dispatch({ type: 'MOVE_TOKEN', playerId: turn, tokenIndex });
   };
+  
+  const handleSuggestion = async () => {
+    if (isSuggestingMove || !currentPlayer.isHuman || diceVal === null || possibleMoves.length <= 1) return;
+    setIsSuggestingMove(true);
+    try {
+        const suggestionInput = {
+            boardState: JSON.stringify(tokens),
+            playerTurn: turn,
+            diceRoll: diceVal,
+            possibleMoves: possibleMoves.map(m => ({ tokenIndex: m.tokenIndex, newPosition: m.newPosition })),
+            gameRules: "Ludo rules: get an extra turn on 6, kill, or home. Must lap board to enter home stretch."
+        };
+        const result = await aiMoveSuggestion(suggestionInput);
+        const { suggestedMove } = result;
+
+        toast({
+            title: "AI Suggestion",
+            description: `Move token ${suggestedMove.tokenIndex + 1}. Reason: ${suggestedMove.reason}`,
+        });
+
+        // Highlight the suggested token
+        setPossibleMoves(prev => {
+            return prev.map(p => ({ ...p, isSuggestion: p.tokenIndex === suggestedMove.tokenIndex }));
+        });
+
+    } catch (error) {
+        console.error("Failed to get AI suggestion:", error);
+        toast({
+            variant: 'destructive',
+            title: "Suggestion Failed",
+            description: "Could not get an AI suggestion at this time.",
+        });
+    } finally {
+        setIsSuggestingMove(false);
+    }
+  };
 
 
   const diceColor = currentPlayer ? playerColorCSS[currentPlayer.color] : 'hsl(var(--primary))';
   const isPlayerTurn = (gameMode === 'pass-n-play' && currentPlayer?.isHuman) || (gameMode === 'computer' && turn === 0);
+  const canSuggest = isPlayerTurn && diceVal !== null && possibleMoves.length > 1;
 
   return (
     <div className="relative flex flex-col h-full items-center justify-between py-2">
       
-      <div className="w-full flex justify-center items-center absolute top-2 z-20 px-2 gap-2">
+      <div className="w-full flex justify-between items-center absolute top-2 z-20 px-2 gap-2">
          <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
@@ -239,6 +280,17 @@ export default function GameScreen({
           </AlertDialogContent>
         </AlertDialog>
         
+        <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleSuggestion}
+            disabled={isSuggestingMove || !canSuggest}
+            className="font-bold"
+        >
+            <Lightbulb className="mr-2 h-4 w-4" />
+            AI Suggestion
+        </Button>
+        
       </div>
 
       <div className="relative w-full max-w-md aspect-square mt-16">
@@ -246,7 +298,7 @@ export default function GameScreen({
           tokens={tokens}
           players={players}
           onTokenClick={handleTokenMove}
-          highlightedTokens={possibleMoves.map((m) => m.tokenIndex)}
+          highlightedTokens={possibleMoves}
           isHumanTurn={isPlayerTurn && diceVal !== null && possibleMoves.length > 1}
           turnPlayerId={turn}
         />

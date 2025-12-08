@@ -2,7 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import { BOARD_LAYOUT, HOME_STRETCHES_ARROWS } from '@/lib/game-constants';
-import type { GameState, Player } from '@/lib/types';
+import type { GameState, Player, PossibleMove } from '@/lib/types';
 import { Star, ChevronRight, ChevronDown, ChevronUp, ChevronLeft } from 'lucide-react';
 import React from 'react';
 import { getTokenPosition } from '@/lib/game-logic';
@@ -82,7 +82,7 @@ interface LudoBoardProps {
   tokens: GameState['tokens'];
   players: Player[];
   onTokenClick: (tokenIndex: number) => void;
-  highlightedTokens: number[];
+  highlightedTokens: PossibleMove[];
   isHumanTurn: boolean;
   turnPlayerId: number;
 }
@@ -97,7 +97,8 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
             {players.map(player =>
                 player && tokens[player.id]?.map((pos, ti) => {
                     const isTurnPlayer = player.id === turnPlayerId;
-                    const canMove = isHumanTurn && isTurnPlayer && highlightedTokens.includes(ti);
+                    const moveData = highlightedTokens.find(m => m.tokenIndex === ti);
+                    const canMove = isHumanTurn && isTurnPlayer && !!moveData;
 
                     return (
                         <div
@@ -112,7 +113,8 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
                             className={cn(
                                 "token absolute rounded-full flex items-center justify-center text-white font-black text-xs md:text-sm shadow-lg shadow-black/60 transition-all duration-300 ease-in-out border-2 border-white/80 -translate-x-1/2 -translate-y-1/2 z-10",
                                 isHumanTurn && isTurnPlayer && 'cursor-pointer',
-                                canMove && "ring-4 ring-white ring-offset-2 ring-offset-black/50 scale-125 z-20",
+                                canMove && "ring-4 ring-offset-2 ring-offset-black/50 scale-125 z-20",
+                                canMove && moveData.isSuggestion ? "ring-yellow-400" : "ring-white"
                             )}
                         >
                             <div className="w-[60%] h-[60%] rounded-full bg-white/30 transform-gpu transition-transform group-hover:scale-110"></div>

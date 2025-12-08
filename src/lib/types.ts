@@ -48,6 +48,7 @@ export interface PossibleMove {
   newPosition: number;
   isKill: boolean;
   capturedPlayerId?: number;
+  isSuggestion?: boolean;
 }
 
 export type Screen = 'splash' | 'lobby' | 'game' | 'profile' | 'leaderboard' | 'friend-lobby';
