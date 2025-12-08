@@ -88,3 +88,5 @@ export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick }:
     </Card>
   );
 }
+
+    

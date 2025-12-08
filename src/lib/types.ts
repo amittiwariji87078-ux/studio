@@ -52,3 +52,5 @@ export interface PossibleMove {
 }
 
 export type Screen = 'splash' | 'lobby' | 'game' | 'profile' | 'leaderboard' | 'friend-lobby';
+
+    
