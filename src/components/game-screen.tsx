@@ -33,21 +33,25 @@ const PlayerInfo = ({
   score,
   isTurn,
 }: {
-  player: Player;
-  score: number;
+  player?: Player;
+  score?: number;
   isTurn: boolean;
-}) => (
-  <div
-    className="font-black text-lg text-white bg-black/50 px-3 py-1 rounded-md text-center"
-    style={{
-      borderColor: isTurn ? playerColorCSS[player.color] : 'transparent',
-      borderWidth: 2,
-    }}
-  >
-    <div style={{ color: playerColorCSS[player.color] }}>{player.name}</div>
-    <div className="text-sm text-yellow-400">{score} pts</div>
-  </div>
-);
+}) => {
+    if (!player || score === undefined) return <div className="w-28 h-10" />; // Placeholder for alignment
+    return (
+        <div
+            className="font-black text-sm text-white bg-black/50 px-3 py-1 rounded-md text-center"
+            style={{
+                borderColor: isTurn ? playerColorCSS[player.color] : 'transparent',
+                borderWidth: 2,
+                minWidth: '110px'
+            }}
+        >
+            <div style={{ color: playerColorCSS[player.color] }} className="truncate">{player.name}</div>
+            <div className="text-xs text-yellow-400">{score} pts</div>
+        </div>
+    );
+}
 
 export default function GameScreen({
   gameState,
@@ -65,7 +69,7 @@ export default function GameScreen({
   const handleRollDice = () => {
     // In pass-n-play, any human can roll. In computer mode, only the primary human.
     const isMyTurn = (gameMode === 'pass-n-play' && currentPlayer.isHuman) || (gameMode === 'computer' && turn === 0)
-    if (isRolling || !isMyTurn) return;
+    if (isRolling || !isMyTurn || winner) return;
     
     playSound('roll');
     dispatch({ type: 'START_ROLL' });
@@ -85,16 +89,16 @@ export default function GameScreen({
   };
 
   useEffect(() => {
-    if (diceVal !== null) {
+    if (diceVal !== null && !winner) {
       const moves = getPossibleMoves(turn, diceVal);
       setPossibleMoves(moves);
 
       if (moves.length === 0) {
-        setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 1000);
+        setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 500);
       } else if (moves.length === 1) {
         // Automatically move if there's only one possible move
         setTimeout(() => handleTokenMove(moves[0].tokenIndex), 500);
-      } else if (currentPlayer.isAI) {
+      } else if (currentPlayer?.isAI) {
         const getAndPlayAiMove = async () => {
           const aiMoveData = {
             boardState: JSON.stringify(tokens),
@@ -117,7 +121,7 @@ export default function GameScreen({
             setTimeout(() => handleTokenMove(randomMove.tokenIndex), 500);
           }
         };
-        getAndPlayAiMove();
+        setTimeout(getAndPlayAiMove, 500);
       }
     } else {
       setPossibleMoves([]);
@@ -125,8 +129,7 @@ export default function GameScreen({
         setAnimatedDice(null);
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [diceVal, turn, currentPlayer.isAI]);
+  }, [diceVal, turn, currentPlayer?.isAI, winner]); // Ensure dependencies are correct
 
   const handleTokenMove = (tokenIndex: number) => {
     if (diceVal === null) return;
@@ -144,23 +147,26 @@ export default function GameScreen({
 
     dispatch({ type: 'MOVE_TOKEN', playerId: turn, tokenIndex });
 
-    // The reducer now handles getsAnotherTurn, so we just check that.
-    if (gameState.getsAnotherTurn) {
-      setTimeout(() => dispatch({ type: 'SET_DICE_VAL', value: null }), 500);
-    } else if (!winner) {
-      setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 500);
-    } else if (winner) {
-      playSound('win');
+    // The reducer now handles getsAnotherTurn, so we don't need explicit logic here
+    if (!winner) {
+      if (gameState.getsAnotherTurn) {
+         setTimeout(() => dispatch({ type: 'SET_DICE_VAL', value: null }), 500);
+      } else {
+         setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 500);
+      }
+    } else {
+        playSound('win');
     }
   };
 
-  const diceColor = playerColorCSS[currentPlayer.color];
+  const diceColor = currentPlayer ? playerColorCSS[currentPlayer.color] : 'hsl(var(--primary))';
 
-  const isPlayerTurn = (gameMode === 'pass-n-play' && currentPlayer.isHuman) || (gameMode === 'computer' && turn === 0)
+  const isPlayerTurn = (gameMode === 'pass-n-play' && currentPlayer?.isHuman) || (gameMode === 'computer' && turn === 0)
 
   return (
     <div className="relative flex flex-col h-full items-center justify-between py-4">
-      <div className="w-full flex justify-center items-center">
+      {/* Top Bar with Exit Button */}
+      <div className="w-full flex justify-center items-center absolute top-4 z-20">
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
@@ -184,11 +190,13 @@ export default function GameScreen({
         </AlertDialog>
       </div>
 
-      <div className="w-full max-w-md flex justify-between items-start px-2 absolute top-20">
+      {/* Top Player Info */}
+      <div className="w-full max-w-md flex justify-between items-start px-2 absolute top-16">
         <PlayerInfo player={players[0]} score={scores[0]} isTurn={turn === 0} />
         <PlayerInfo player={players[1]} score={scores[1]} isTurn={turn === 1} />
       </div>
-
+      
+      {/* Ludo Board */}
       <div className="relative w-full max-w-md aspect-square my-auto">
         <LudoBoard
           tokens={tokens}
@@ -200,12 +208,14 @@ export default function GameScreen({
         />
       </div>
 
+       {/* Bottom Player Info */}
       <div className="w-full max-w-md flex justify-between items-end px-2 absolute bottom-28">
-        <PlayerInfo player={players[2]} score={scores[2]} isTurn={turn === 2} />
         <PlayerInfo player={players[3]} score={scores[3]} isTurn={turn === 3} />
+        <PlayerInfo player={players[2]} score={scores[2]} isTurn={turn === 2} />
       </div>
 
-      <div className="w-full flex justify-center items-center h-24 mt-4">
+      {/* Dice Area */}
+      <div className="w-full flex justify-center items-center h-24 absolute bottom-4">
         <Button
           className="w-24 h-24 rounded-full text-5xl font-black shadow-lg border-4 border-white/50 flex items-center justify-center"
           style={{ backgroundColor: diceColor }}

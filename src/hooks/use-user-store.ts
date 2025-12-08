@@ -12,7 +12,8 @@ const createBotUsers = (): Record<string, User> => {
         "Anushka", "Avani", "Ayesha", "Bhavna", "Charu", "Devika", "Diya", "Esha", "Gauri", "Inaaya",
         "Ira", "Ishani", "Jhanvi", "Jiya", "Kavya", "Khushi", "Kiara", "Kritika", "Larisa", "Lavanya",
         "Mahika", "Maya", "Meera", "Myra", "Navya", "Neha", "Nidhi", "Nisha", "Palak", "Pooja",
-        "Prisha", "Riya", "Saanvi", "Samaira", "Sara", "Shreya", "Siya", "Sonia", "Suhana", "Tara", "Vanya"
+        "Prisha", "Riya", "Saanvi", "Samaira", "Sara", "Shreya", "Siya", "Sonia", "Suhana", "Tara", 
+        "Vanya", "Adah", "Ananya", "Falak", "Heer", "Ishita", "Keya", "Mira", "Priya", "Sia"
     ];
 
     const bots: Record<string, User> = {};
@@ -82,7 +83,7 @@ export function useUserStore() {
       games: 0,
       wins: 0,
       captures: 0,
-      score: 1000,
+      score: 0,
       stars: 0,
       protectionStars: 0,
       friends: [],
@@ -110,7 +111,7 @@ export function useUserStore() {
       if (!prev[uid]) return prev;
       // Prevent updating bot users through this function
       if (prev[uid].isBot) return prev;
-      return { ...prev[uid], [uid]: { ...prev[uid], ...updatedData } };
+      return { ...prev, [uid]: { ...prev[uid], ...updatedData } };
     });
   }, []);
 
@@ -129,7 +130,15 @@ export function useUserStore() {
     }
     
     const currentUser = users[currentUID];
-    updateUser(currentUID, { friends: [...currentUser.friends, friendUID] });
+    const updatedFriends = [...currentUser.friends, friendUID];
+    setUsers(prev => ({
+        ...prev,
+        [currentUID]: {
+            ...prev[currentUID],
+            friends: updatedFriends
+        }
+    }));
+
 
     // If the friend is a bot, it automatically 'accepts'
     if (users[friendUID].isBot) {
@@ -137,7 +146,7 @@ export function useUserStore() {
     }
 
     return { success: true, message: `Friend request sent to ${users[friendUID].name}.` };
-  }, [currentUID, users, updateUser]);
+  }, [currentUID, users]);
   
   const currentUser = currentUID ? users[currentUID] : null;
 

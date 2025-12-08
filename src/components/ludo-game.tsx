@@ -71,7 +71,7 @@ export default function LudoGame() {
   const { toast } = useToast();
   const playSound = useAudio();
   
-  const allUsers = useMemo(() => Object.values(users).sort((a,b) => b.score - a.score), [users]);
+  const allUsers = useMemo(() => Object.values(users).sort((a,b) => (b.stars || 0) - (a.stars || 0)), [users]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -261,6 +261,14 @@ export default function LudoGame() {
         onClose={() => setShopModalOpen(false)}
         onPurchase={(item) => {
             if (item === 'protection_star' && currentUser) {
+                if (currentUser.score < 100) {
+                     toast({
+                        variant: 'destructive',
+                        title: 'Not enough coins!',
+                        description: 'You need at least 100 coins to buy a Protection Star.',
+                    });
+                    return;
+                }
                 updateUser(currentUser.uid, {
                     score: currentUser.score - 100,
                     protectionStars: (currentUser.protectionStars || 0) + 1
