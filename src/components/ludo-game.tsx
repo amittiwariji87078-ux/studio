@@ -249,7 +249,7 @@ export default function LudoGame() {
   }
 
   return (
-    <>
+    <div className={cn('app max-w-md mx-auto min-h-dvh', screen !== 'game' && 'p-3')}>
       {currentUser && !['game', 'splash', 'friend-lobby'].includes(screen) && <TopBar user={currentUser} onProfileClick={() => { setScreen('profile'); playSound('click'); }} />}
       
       {renderScreen()}
@@ -307,6 +307,6 @@ export default function LudoGame() {
         onClose={() => setRedeemCodeModalOpen(false)}
         onRedeem={handleRedeemCode}
       />
-    </>
+    </div>
   );
 }

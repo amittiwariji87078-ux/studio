@@ -4,8 +4,9 @@ import React, { useState, useEffect } from 'react';
 import type { GameState, Player } from '@/lib/types';
 import LudoBoard from './ludo-board';
 import { Button } from './ui/button';
-import { Dices } from 'lucide-react';
+import { Dices, Lightbulb } from 'lucide-react';
 import { getAiMove } from '@/ai/flows/ai-opponent';
+import { aiMoveSuggestion } from '@/ai/flows/ai-move-suggestion';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +18,7 @@ import {
   AlertDialogTrigger,
 } from './ui/alert-dialog';
 import { playerColorCSS } from '@/lib/game-constants';
+import { useToast } from '@/hooks/use-toast';
 
 interface GameScreenProps {
   gameState: GameState;
@@ -37,14 +39,13 @@ const PlayerInfo = ({
   score?: number;
   isTurn: boolean;
 }) => {
-    if (!player || score === undefined) return <div className="w-28 h-10" />; // Placeholder for alignment
+    if (!player || score === undefined || player.deactivated) return null;
     return (
         <div
-            className="font-black text-sm text-white bg-black/50 px-3 py-1 rounded-md text-center"
+            className="font-black text-xs text-white bg-black/50 px-2 py-1 rounded-md text-center flex-1"
             style={{
                 borderColor: isTurn ? playerColorCSS[player.color] : 'transparent',
                 borderWidth: 2,
-                minWidth: '110px'
             }}
         >
             <div style={{ color: playerColorCSS[player.color] }} className="truncate">{player.name}</div>
@@ -65,9 +66,10 @@ export default function GameScreen({
   const currentPlayer = players[turn];
   const [possibleMoves, setPossibleMoves] = useState<any[]>([]);
   const [animatedDice, setAnimatedDice] = useState<number | null>(null);
+  const { toast } = useToast();
+  const [isSuggesting, setIsSuggesting] = useState(false);
 
   const handleRollDice = () => {
-    // In pass-n-play, any human can roll. In computer mode, only the primary human.
     const isMyTurn = (gameMode === 'pass-n-play' && currentPlayer.isHuman) || (gameMode === 'computer' && turn === 0)
     if (isRolling || !isMyTurn || winner) return;
     
@@ -79,7 +81,6 @@ export default function GameScreen({
       setAnimatedDice(Math.floor(Math.random() * 6) + 1);
       rollCount++;
       if (rollCount > 10) {
-        // animate for a short duration
         clearInterval(rollInterval);
         const roll = Math.floor(Math.random() * 6) + 1;
         dispatch({ type: 'SET_DICE_VAL', value: roll });
@@ -96,7 +97,6 @@ export default function GameScreen({
       if (moves.length === 0) {
         setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 500);
       } else if (moves.length === 1) {
-        // Automatically move if there's only one possible move
         setTimeout(() => handleTokenMove(moves[0].tokenIndex), 500);
       } else if (currentPlayer?.isAI) {
         const getAndPlayAiMove = async () => {
@@ -129,7 +129,7 @@ export default function GameScreen({
         setAnimatedDice(null);
       }
     }
-  }, [diceVal, turn, currentPlayer?.isAI, winner]); // Ensure dependencies are correct
+  }, [diceVal, turn, currentPlayer?.isAI, winner]); 
 
   const handleTokenMove = (tokenIndex: number) => {
     if (diceVal === null) return;
@@ -147,7 +147,6 @@ export default function GameScreen({
 
     dispatch({ type: 'MOVE_TOKEN', playerId: turn, tokenIndex });
 
-    // The reducer now handles getsAnotherTurn, so we don't need explicit logic here
     if (!winner) {
       if (gameState.getsAnotherTurn) {
          setTimeout(() => dispatch({ type: 'SET_DICE_VAL', value: null }), 500);
@@ -159,15 +158,38 @@ export default function GameScreen({
     }
   };
 
-  const diceColor = currentPlayer ? playerColorCSS[currentPlayer.color] : 'hsl(var(--primary))';
+  const handleSuggestion = async () => {
+    if (!diceVal || possibleMoves.length <= 1 || isSuggesting) return;
+    setIsSuggesting(true);
+    try {
+        const suggestionInput = {
+            boardState: JSON.stringify(tokens),
+            playerTurn: turn,
+            diceRoll: diceVal,
+            possibleMoves: possibleMoves.map(m => ({ tokenIndex: m.tokenIndex, newPosition: m.newPosition })),
+            gameRules: "A player gets an extra turn for rolling a 6, capturing a token, or getting home. Capture is a high priority.",
+        };
+        const result = await aiMoveSuggestion(suggestionInput);
+        toast({
+            title: `💡 AI Suggests: Move Token ${result.suggestedMove.tokenIndex + 1}`,
+            description: result.suggestedMove.reason,
+        });
+    } catch(e) {
+        console.error("Suggestion failed", e);
+        toast({ variant: 'destructive', title: "Suggestion Failed", description: "Couldn't get a suggestion from the AI."});
+    } finally {
+        setIsSuggesting(false);
+    }
+  };
 
-  const isPlayerTurn = (gameMode === 'pass-n-play' && currentPlayer?.isHuman) || (gameMode === 'computer' && turn === 0)
+  const diceColor = currentPlayer ? playerColorCSS[currentPlayer.color] : 'hsl(var(--primary))';
+  const isPlayerTurn = (gameMode === 'pass-n-play' && currentPlayer?.isHuman) || (gameMode === 'computer' && turn === 0);
 
   return (
-    <div className="relative flex flex-col h-full items-center justify-between py-4">
-      {/* Top Bar with Exit Button */}
-      <div className="w-full flex justify-center items-center absolute top-4 z-20">
-        <AlertDialog>
+    <div className="relative flex flex-col h-full items-center justify-between py-2">
+      
+      <div className="w-full flex justify-center items-center absolute top-2 z-20 px-2 gap-2">
+         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
               variant="destructive"
@@ -188,16 +210,20 @@ export default function GameScreen({
             <AlertDialogCancel>Cancel</AlertDialogCancel>
           </AlertDialogContent>
         </AlertDialog>
+        
+        <Button 
+            size="sm" 
+            variant="secondary" 
+            onClick={handleSuggestion} 
+            disabled={!isPlayerTurn || diceVal === null || possibleMoves.length <= 1 || isSuggesting}
+            className="font-bold"
+        >
+            <Lightbulb className="w-4 h-4 mr-2" />
+            Hint
+        </Button>
       </div>
 
-      {/* Top Player Info */}
-      <div className="w-full max-w-md flex justify-between items-start px-2 absolute top-16">
-        <PlayerInfo player={players[0]} score={scores[0]} isTurn={turn === 0} />
-        <PlayerInfo player={players[1]} score={scores[1]} isTurn={turn === 1} />
-      </div>
-      
-      {/* Ludo Board */}
-      <div className="relative w-full max-w-md aspect-square my-auto">
+      <div className="relative w-full max-w-md aspect-square mt-16">
         <LudoBoard
           tokens={tokens}
           players={players}
@@ -208,14 +234,11 @@ export default function GameScreen({
         />
       </div>
 
-       {/* Bottom Player Info */}
-      <div className="w-full max-w-md flex justify-between items-end px-2 absolute bottom-28">
-        <PlayerInfo player={players[3]} score={scores[3]} isTurn={turn === 3} />
-        <PlayerInfo player={players[2]} score={scores[2]} isTurn={turn === 2} />
+      <div className="w-full max-w-md flex justify-between items-end px-2 gap-2 mt-3">
+        {players.map(p => <PlayerInfo key={p.id} player={p} score={scores[p.id]} isTurn={turn === p.id} />)}
       </div>
 
-      {/* Dice Area */}
-      <div className="w-full flex justify-center items-center h-24 absolute bottom-4">
+      <div className="w-full flex justify-center items-center h-24 mt-2">
         <Button
           className="w-24 h-24 rounded-full text-5xl font-black shadow-lg border-4 border-white/50 flex items-center justify-center"
           style={{ backgroundColor: diceColor }}

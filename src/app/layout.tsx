@@ -21,7 +21,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&display=swap" rel="stylesheet" />
       </head>
       <body className={cn("font-body antialiased", "game-bg")}>
-        <main className="app max-w-md mx-auto min-h-dvh p-3">
+        <main>
           {children}
         </main>
         <Toaster />
