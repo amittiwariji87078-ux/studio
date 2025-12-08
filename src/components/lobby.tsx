@@ -4,7 +4,8 @@ import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { Users, Bot, Gamepad, Crown, UserPlus } from 'lucide-react';
+import { Users, Bot, Gamepad, Crown, UserPlus, Mail, ShoppingCart, BarChart, Trophy, Star } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface LobbyProps {
   onStartGame: (mode: 'computer' | 'pass-n-play') => void;
@@ -13,10 +14,19 @@ interface LobbyProps {
   onShowCreateAccount: () => void;
 }
 
-const LobbyButton = ({ children, ...props }: React.ComponentProps<typeof Button>) => (
+const LobbyMenuButton = ({ children, ...props }: React.ComponentProps<typeof Button>) => (
     <Button 
-        variant="default"
-        className="h-auto w-full text-center font-black text-sm text-accent-foreground bg-gradient-to-b from-accent to-yellow-600 shadow-lg shadow-black/40 hover:from-yellow-500 hover:to-yellow-700 transition-all duration-300"
+        variant="secondary"
+        className="w-full justify-start text-left font-bold text-sm bg-white/5 hover:bg-white/10 border border-white/10"
+        {...props}
+    >
+        {children}
+    </Button>
+);
+
+const GameModeButton = ({ children, className, ...props }: React.ComponentProps<typeof Button>) => (
+    <Button
+        className={cn("h-auto w-full text-center font-black text-lg text-accent-foreground bg-gradient-to-b from-accent to-yellow-600 shadow-lg shadow-black/40 hover:from-yellow-500 hover:to-yellow-700 transition-all duration-300 py-4", className)}
         {...props}
     >
         {children}
@@ -27,62 +37,33 @@ export default function Lobby({ onStartGame, onShowProfile, onShowLeaderboard, o
     const bannerImg = PlaceHolderImages.find(p => p.id === 'banner');
 
     return (
-        <Card className="bg-gradient-to-b from-white/5 to-transparent border-white/10">
-            <CardContent className="p-4">
-                <div className="flex gap-4 items-center">
-                    {bannerImg && (
-                        <Image
-                            src={bannerImg.imageUrl}
-                            width={64}
-                            height={64}
-                            alt="banner"
-                            className="rounded-lg"
-                            data-ai-hint={bannerImg.imageHint}
-                        />
-                    )}
-                    <div className="flex-1">
-                        <h2 className="font-black text-lg text-white">LUDO ARENA</h2>
-                        <p className="text-xs text-muted-foreground">Play with friends or vs Computer</p>
-                    </div>
-                    <div>
-                        <Button variant="secondary" onClick={onShowProfile}>Profile</Button>
-                    </div>
-                </div>
+        <div className="flex flex-col h-[calc(100vh-100px)]">
+          <div className="grid grid-cols-[1fr_auto] gap-4">
+              <div className="w-48 space-y-2">
+                  <LobbyMenuButton onClick={onShowProfile}><UserPlus className="mr-2" /> Add Friend</LobbyMenuButton>
+                  <LobbyMenuButton disabled><ShoppingCart className="mr-2" /> Shop</LobbyMenuButton>
+                  <LobbyMenuButton onClick={onShowLeaderboard}><Trophy className="mr-2" /> Leaderboard</LobbyMenuButton>
+                  <LobbyMenuButton disabled><Mail className="mr-2" /> Mail</LobbyMenuButton>
+                  <LobbyMenuButton disabled><Star className="mr-2" /> Rank</LobbyMenuButton>
+              </div>
 
-                <div className="grid grid-cols-2 gap-3 mt-4">
-                    <LobbyButton disabled>
-                        PLAY ONLINE
-                        <small className="block font-normal text-black/60 text-[10px]">Coming Soon</small>
-                    </LobbyButton>
-                    <LobbyButton disabled>
-                        PLAY WITH FRIENDS
-                        <small className="block font-normal text-black/60 text-[10px]">Coming Soon</small>
-                    </LobbyButton>
-                    <LobbyButton onClick={() => onStartGame('computer')}>
-                        <Bot className="mr-2" />
-                        COMPUTER (CPU)
-                    </LobbyButton>
-                    <LobbyButton onClick={() => onStartGame('pass-n-play')}>
-                        <Gamepad className="mr-2"/>
-                        PASS N PLAY
-                    </LobbyButton>
-                </div>
-
-                <div className="flex gap-3 mt-3">
-                    <LobbyButton onClick={onShowLeaderboard} className="flex-1">
-                        <Crown className="mr-2" />
-                        LEADERBOARD
-                    </LobbyButton>
-                    <LobbyButton onClick={onShowCreateAccount} className="flex-1">
-                        <UserPlus className="mr-2" />
-                        CREATE ACCOUNT
-                    </LobbyButton>
-                </div>
-
-                <p className="text-xs text-muted-foreground mt-4 text-center">
-                    Tip: Create an account to save stats and appear on the leaderboard.
-                </p>
-            </CardContent>
-        </Card>
+              <div className="flex flex-col items-center justify-center space-y-2">
+                  <Card className="bg-white/5 border-white/10 p-2">
+                      <div className="text-white text-center font-bold">Online Players</div>
+                      <div className="text-accent text-3xl font-black text-center">12</div>
+                  </Card>
+              </div>
+          </div>
+          <div className="mt-auto grid grid-cols-2 gap-4">
+              <GameModeButton onClick={() => onStartGame('computer')}>
+                  <Bot className="mr-2" />
+                  RANK LUDO MATCH
+              </GameModeButton>
+              <GameModeButton onClick={() => onStartGame('pass-n-play')}>
+                  <Gamepad className="mr-2"/>
+                  PASS LUDO PLAY
+              </GameModeButton>
+          </div>
+        </div>
     );
 }
