@@ -32,11 +32,11 @@ export default function ProfileScreen({ user, allUsers, onBack }: ProfileScreenP
                 <div className="flex gap-4 items-center">
                     <Avatar className="h-16 w-16 rounded-xl border-2 border-white/5">
                         {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="profile avatar" />}
-                        <AvatarFallback className="rounded-xl bg-primary/20">{user.name.charAt(0)}</AvatarFallback>
+                        <AvatarFallback className="rounded-xl bg-primary/20">{user?.name?.charAt(0) || '?'}</AvatarFallback>
                     </Avatar>
                     <div>
-                        <h2 className="font-black text-xl text-white">{user.name}</h2>
-                        <p className="text-xs text-muted-foreground font-mono">UID: {user.uid}</p>
+                        <h2 className="font-black text-xl text-white">{user?.name}</h2>
+                        <p className="text-xs text-muted-foreground font-mono">UID: {user?.uid}</p>
                     </div>
                 </div>
                 <div>
@@ -47,24 +47,24 @@ export default function ProfileScreen({ user, allUsers, onBack }: ProfileScreenP
             <div className="flex items-center justify-center my-4 bg-white/5 p-2 rounded-lg gap-6">
                 <div className="flex items-center gap-2">
                     <Star className="w-6 h-6 text-yellow-400" fill="currentColor"/>
-                    <span className="text-2xl font-black text-white">{user.stars} Stars</span>
+                    <span className="text-2xl font-black text-white">{user?.stars || 0} Stars</span>
                 </div>
                 <div className="flex items-center gap-2">
                     <Shield className="w-6 h-6 text-blue-400" fill="currentColor"/>
-                    <span className="text-2xl font-black text-white">{user.protectionStars || 0}</span>
+                    <span className="text-2xl font-black text-white">{user?.protectionStars || 0}</span>
                 </div>
             </div>
 
             <div className="flex gap-3 mt-4">
-                <StatCard icon={<UserIcon className="w-3 h-3"/>} label="Games" value={user.games} />
-                <StatCard icon={<Check className="w-3 h-3"/>} label="Wins" value={user.wins} />
-                <StatCard icon={<Swords className="w-3 h-3"/>} label="Captures" value={user.captures} />
+                <StatCard icon={<UserIcon className="w-3 h-3"/>} label="Games" value={user?.games || 0} />
+                <StatCard icon={<Check className="w-3 h-3"/>} label="Wins" value={user?.wins || 0} />
+                <StatCard icon={<Swords className="w-3 h-3"/>} label="Captures" value={user?.captures || 0} />
             </div>
 
             <div className="mt-4">
                 <h3 className="font-bold text-white mb-2">Friends</h3>
                 <div id="friendsList" className="mt-3 space-y-1 max-h-48 overflow-y-auto">
-                    {user.friends.length > 0 ? user.friends.map(fid => {
+                    {user?.friends?.length > 0 ? user.friends.map(fid => {
                         const friend = allUsers[fid];
                         return (
                             <div key={fid} className="p-2 bg-white/5 rounded-md text-sm text-muted-foreground flex justify-between items-center">

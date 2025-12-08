@@ -32,24 +32,24 @@ export default function LeaderboardScreen({ users, onClose }: LeaderboardScreenP
       <CardContent className="p-4 pt-0">
         <div className="space-y-2">
           {users.map((user, index) => (
-            <div key={user.uid} className="flex justify-between items-center p-2 rounded-lg bg-white/5 border-b border-white/5 last:border-b-0">
+            <div key={user?.uid || index} className="flex justify-between items-center p-2 rounded-lg bg-white/5 border-b border-white/5 last:border-b-0">
               <div className="flex items-center gap-3">
                 <span className={`font-black text-lg w-6 text-center ${rankColors[index] || 'text-muted-foreground'}`}>{index + 1}</span>
                 <Avatar className="h-10 w-10 rounded-lg">
                     {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="avatar" />}
-                    <AvatarFallback className="rounded-lg bg-primary/20">{user.name.charAt(0)}</AvatarFallback>
+                    <AvatarFallback className="rounded-lg bg-primary/20">{user?.name?.charAt(0) || '?'}</AvatarFallback>
                 </Avatar>
                 <div>
-                    <div className="font-bold text-white">{user.name}</div>
-                    <div className="text-xs text-muted-foreground font-mono">{user.uid}</div>
+                    <div className="font-bold text-white">{user?.name || 'Unknown User'}</div>
+                    <div className="text-xs text-muted-foreground font-mono">{user?.uid}</div>
                 </div>
               </div>
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-1 font-bold text-white">
-                  <Star className={`w-4 h-4 ${user.stars > 0 ? 'text-yellow-400' : 'text-gray-500'}`} fill="currentColor" />
-                  {user.stars}
+                  <Star className={`w-4 h-4 ${user?.stars > 0 ? 'text-yellow-400' : 'text-gray-500'}`} fill="currentColor" />
+                  {user?.stars || 0}
                 </div>
-                <div className="font-black text-accent text-lg">{user.score}</div>
+                <div className="font-black text-accent text-lg">{user?.score || 0}</div>
               </div>
             </div>
           ))}
