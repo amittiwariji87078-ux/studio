@@ -26,6 +26,8 @@ export interface GameState {
   history: { tokens: Record<number, TokenState>; scores: Record<number, number>; captures: Record<number, number>, turn: number }[];
   aiDifficulty: 'easy' | 'normal' | 'hard';
   getsAnotherTurn?: boolean;
+  turnStartTime: number | null;
+  turnTimer: NodeJS.Timeout | null;
 }
 
 export interface User {

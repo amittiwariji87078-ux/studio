@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { GameState, Player } from '@/lib/types';
 import LudoBoard from './ludo-board';
 import { Button } from './ui/button';
@@ -17,6 +17,7 @@ import {
   AlertDialogTrigger,
 } from './ui/alert-dialog';
 import { playerColorCSS } from '@/lib/game-constants';
+import { Progress } from './ui/progress';
 
 interface GameScreenProps {
   gameState: GameState;
@@ -52,6 +53,8 @@ const PlayerInfo = ({
     );
 }
 
+const TURN_DURATION = 15000; // 15 seconds
+
 export default function GameScreen({
   gameState,
   dispatch,
@@ -59,11 +62,40 @@ export default function GameScreen({
   onLeave,
   playSound,
 }: GameScreenProps) {
-  const { turn, players, diceVal, isRolling, winner, tokens, aiDifficulty, scores, gameMode } =
+  const { turn, players, diceVal, isRolling, winner, tokens, aiDifficulty, scores, gameMode, turnTimer, turnStartTime } =
     gameState;
   const currentPlayer = players[turn];
   const [possibleMoves, setPossibleMoves] = useState<any[]>([]);
   const [animatedDice, setAnimatedDice] = useState<number | null>(null);
+  const [timerProgress, setTimerProgress] = useState(100);
+  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Timer logic
+  useEffect(() => {
+    if (winner) {
+      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+      if (turnTimer) clearTimeout(turnTimer);
+      return;
+    }
+
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+    }
+
+    if (turnStartTime) {
+      timerIntervalRef.current = setInterval(() => {
+        const elapsed = Date.now() - turnStartTime;
+        const progress = Math.max(0, 100 - (elapsed / TURN_DURATION) * 100);
+        setTimerProgress(progress);
+      }, 100);
+    }
+    
+    return () => {
+        if (timerIntervalRef.current) {
+            clearInterval(timerIntervalRef.current);
+        }
+    };
+  }, [turn, winner, turnStartTime, turnTimer]);
 
   const handleRollDice = () => {
     const isMyTurn = (gameMode === 'pass-n-play' && currentPlayer.isHuman) || (gameMode === 'computer' && turn === 0)
@@ -166,14 +198,6 @@ export default function GameScreen({
     }
 
     dispatch({ type: 'MOVE_TOKEN', playerId: turn, tokenIndex });
-
-    // The logic to advance turn or not is now centralized in the reducer
-    // We just need to check if the game is over or not.
-    if (!gameState.winner) {
-        setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 500);
-    } else {
-        playSound('win');
-    }
   };
 
 
@@ -218,6 +242,11 @@ export default function GameScreen({
           turnPlayerId={turn}
         />
       </div>
+      
+      <div className="w-full max-w-md mt-2 px-2">
+        <Progress value={timerProgress} className="h-2 bg-black/30" />
+      </div>
+
 
       <div className="w-full max-w-md flex justify-between items-end px-2 gap-2 mt-3">
         {players.map(p => <PlayerInfo key={p.id} player={p} score={scores[p.id]} isTurn={turn === p.id} />)}
