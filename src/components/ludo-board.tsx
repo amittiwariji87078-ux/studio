@@ -1,9 +1,9 @@
 "use client";
 
 import { cn } from '@/lib/utils';
-import { BOARD_LAYOUT } from '@/lib/game-constants';
+import { BOARD_LAYOUT, HOME_STRETCHES_ARROWS } from '@/lib/game-constants';
 import type { GameState, Player } from '@/lib/types';
-import { Star } from 'lucide-react';
+import { Star, ChevronRight, ChevronDown, ChevronUp, ChevronLeft } from 'lucide-react';
 import React from 'react';
 import { getTokenPosition } from '@/lib/game-logic';
 
@@ -15,17 +15,28 @@ export const playerColorCSS: Record<string, string> = {
 };
 
 const cellColorClasses: { [key: string]: string } = {
-  'base-red': 'bg-red-800',
-  'base-blue': 'bg-blue-800',
-  'base-green': 'bg-green-800',
-  'base-yellow': 'bg-yellow-700',
+  'base-red': 'bg-red-800/80',
+  'base-blue': 'bg-blue-800/80',
+  'base-green': 'bg-green-800/80',
+  'base-yellow': 'bg-yellow-700/80',
   'home-red': 'bg-red-600/70',
   'home-blue': 'bg-blue-600/70',
   'home-green': 'bg-green-600/70',
   'home-yellow': 'bg-yellow-500/70',
   'safe': 'bg-neutral-300/20 border-black/10',
   'path': 'bg-neutral-200/10 border-black/10',
-  'home-triangle': 'bg-transparent',
+  'home-triangle': 'bg-neutral-900',
+};
+
+const ArrowIcon = ({ color, direction }: { color: string, direction: 'up' | 'down' | 'left' | 'right' }) => {
+    const className = `w-4 h-4 text-${color}-300`;
+    switch (direction) {
+        case 'up': return <ChevronUp className={className} />;
+        case 'down': return <ChevronDown className={className} />;
+        case 'left': return <ChevronLeft className={className} />;
+        case 'right': return <ChevronRight className={className} />;
+        default: return null;
+    }
 };
 
 const BoardCells = React.memo(() => {
@@ -33,8 +44,12 @@ const BoardCells = React.memo(() => {
         <>
             {BOARD_LAYOUT.flat().map((type, i) => {
                 let content = null;
+                const arrow = HOME_STRETCHES_ARROWS.find(a => a.index === i);
+
                 if (type === 'safe') {
                     content = <Star className="w-5 h-5 text-yellow-300/50" fill="currentColor" />;
+                } else if (arrow) {
+                    content = <ArrowIcon color={arrow.color.toLowerCase()} direction={arrow.direction} />;
                 } else if (type && type.startsWith('base-')) {
                     content = (
                         <div className="w-full h-full bg-black/20 rounded-md grid grid-cols-2 grid-rows-2 gap-1 p-1">
@@ -58,14 +73,6 @@ const BoardCells = React.memo(() => {
                     </div>
                 );
             })}
-             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[33.33%] h-[33.33%]">
-                <div className="w-full h-full relative">
-                    <div className="absolute top-0 left-0 w-1/2 h-1/2 bg-red-800" style={{clipPath: 'polygon(0 0, 100% 0, 0 100%)'}}></div>
-                    <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-blue-800" style={{clipPath: 'polygon(100% 0, 100% 100%, 0 0)'}}></div>
-                    <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-green-800" style={{clipPath: 'polygon(100% 100%, 0 100%, 100% 0)'}}></div>
-                    <div className="absolute bottom-0 left-0 w-1/2 h-1/2 bg-yellow-700" style={{clipPath: 'polygon(0 100%, 0 0, 100% 100%)'}}></div>
-                </div>
-            </div>
         </>
     );
 });

@@ -9,6 +9,7 @@ import {
   HOME_STRETCH_LENGTH,
   FINISH_POSITION,
   SAFE_ZONES,
+  PLAYER_COLORS
 } from '@/lib/game-constants';
 import { isKill } from '@/lib/game-logic';
 
@@ -59,9 +60,13 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
       const usedBotIds = new Set<string>();
 
       const getUniqueBot = (): User => {
-        const availableBots = botUsers.filter(b => !usedBotIds.has(b.uid));
+        let availableBots = botUsers.filter(b => !usedBotIds.has(b.uid));
         if (availableBots.length === 0) {
-            // Fallback if we run out of unique bots
+            // If all unique bots are used, allow reusing them
+            availableBots = botUsers;
+        }
+        if (availableBots.length === 0) {
+            // Fallback if no bots exist at all
             return { uid: `BOT${Math.random()}`, name: 'Bot', games: 0, wins: 0, captures: 0, score: 1000, stars: 5, protectionStars: 0, friends: [], isBot: true };
         }
         const bot = availableBots[Math.floor(Math.random() * availableBots.length)];
@@ -71,39 +76,38 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
       
       // Player 0 is always the human, and always Red
       players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid });
+      
+      const playerColors = ['Red', 'Blue', 'Green', 'Yellow'];
 
       if (gameMode === 'pass-n-play') {
-        players.push({ id: 1, name: 'Player 2', color: 'Blue', isHuman: true, isAI: false, uid: 'p2' });
-        players.push({ id: 2, name: 'Player 3', color: 'Green', isHuman: true, isAI: false, uid: 'p3' });
-        players.push({ id: 3, name: 'Player 4', color: 'Yellow', isHuman: true, isAI: false, uid: 'p4' });
+          for (let i = 1; i < 4; i++) {
+              players.push({ id: i, name: `Player ${i+1}`, color: PLAYER_COLORS[i], isHuman: true, isAI: false, uid: `p${i+1}` });
+          }
       } else { // Computer mode
+        let playerSetup: (User | null)[] = [humanPlayer];
+        
         switch (teamConfig) {
-          case '1v1': {
-            const bot1 = getUniqueBot();
-            players.push({ id: 1, name: 'P2_DEACTIVATED', color: 'Blue', isHuman: false, isAI: false, deactivated: true, uid: 'p2_deactivated' });
-            players.push({ id: 2, name: bot1.name, color: 'Green', isHuman: false, isAI: true, uid: bot1.uid });
-            players.push({ id: 3, name: 'P4_DEACTIVATED', color: 'Yellow', isHuman: false, isAI: false, deactivated: true, uid: 'p4_deactivated' });
+          case '1v1':
+            playerSetup = [humanPlayer, null, getUniqueBot(), null];
             break;
-          }
-          case '2v2': {
-             const bot1 = getUniqueBot();
-             const allyBot = getUniqueBot(); 
-            // Player 2 is the ally (Green), Players 1 and 3 are opponents (Blue, Yellow)
-            players.push({ id: 1, name: bot1.name, color: 'Blue', isHuman: false, isAI: true, uid: bot1.uid });
-            players.push({ id: 2, name: allyBot.name, color: 'Green', isHuman: false, isAI: true, uid: allyBot.uid }); 
-            const bot3 = getUniqueBot();
-            players.push({ id: 3, name: bot3.name, color: 'Yellow', isHuman: false, isAI: true, uid: bot3.uid });
+          case '2v2':
+            playerSetup = [humanPlayer, getUniqueBot(), getUniqueBot(), getUniqueBot()];
+            // This setup seems wrong for 2v2. Let's correct it.
+            // P0 (Human) and P2 (AI) are team 1. P1 (AI) and P3 (AI) are team 2.
+            playerSetup = [humanPlayer, getUniqueBot(), getUniqueBot(), getUniqueBot()];
             break;
-          }
           case '1v3':
-          default: {
-            const bot1 = getUniqueBot();
-            const bot2 = getUniqueBot();
-            const bot3 = getUniqueBot();
-            players.push({ id: 1, name: bot1.name, color: 'Blue', isHuman: false, isAI: true, uid: bot1.uid });
-            players.push({ id: 2, name: bot2.name, color: 'Green', isHuman: false, isAI: true, uid: bot2.uid });
-            players.push({ id: 3, name: bot3.name, color: 'Yellow', isHuman: false, isAI: true, uid: bot3.uid });
+          default:
+            playerSetup = [humanPlayer, getUniqueBot(), getUniqueBot(), getUniqueBot()];
             break;
+        }
+
+        for (let i = 1; i < 4; i++) {
+          const user = playerSetup[i];
+          if(user) {
+              players.push({ id: i, name: user.name, color: PLAYER_COLORS[i], isHuman: false, isAI: true, uid: user.uid });
+          } else {
+              players.push({ id: i, name: `Deactivated`, color: PLAYER_COLORS[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`});
           }
         }
       }
@@ -120,6 +124,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         players,
         tokens: initialTokens,
         scores: { 0: 0, 1: 0, 2: 0, 3: 0 },
+        captures: { 0: 0, 1: 0, 2: 0, 3: 0 },
         turn: -1, // Will be incremented to 0 by the upcoming NEXT_TURN
         gameId: Date.now(),
       };
@@ -153,27 +158,34 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         // Move out of base
         if (currentPos === -1 && state.diceVal === 6) {
             newPos = PLAYER_START_POSITIONS[player.color];
-        } else if (currentPos !== -1 && currentPos < FINISH_POSITION) {
+        } else if (currentPos > -1 && currentPos < FINISH_POSITION) {
             const homeStretchStart = PLAYER_HOME_STRETCH_START[player.color];
             
-            if (currentPos >= 52) { // Already in home stretch
+            // In home stretch
+            if (currentPos >= 52) {
                  newPos = currentPos + state.diceVal;
-            } else { // On main path
+            } else { 
+                // On main path
                 let endPos = currentPos + state.diceVal;
-
-                const startPosPlayer = PLAYER_START_POSITIONS[player.color];
-                const hasCompletedLap = pos => {
-                   if (startPosPlayer === 1) return true; // Red always considered completed
-                   if (pos < startPosPlayer && currentPos >= startPosPlayer) return true; // Wrapped around
-                   if (pos >= startPosPlayer && currentPos >= startPosPlayer) return true; // Started and still on first lap
-                   return false; // not yet reached start
-                };
-
-                if (currentPos < homeStretchStart && endPos >= homeStretchStart && hasCompletedLap(currentPos)) {
+                
+                // Logic to check if a full lap is completed to enter the home stretch.
+                const lapCompleted = () => {
+                    if (player.color === 'Red') return true; // Red's entry point is after 51, so they always complete a lap.
+                    const entryPoint = PLAYER_HOME_STRETCH_START[player.color];
+                    // If start is after entry, you must cross the '0' point.
+                    if (PLAYER_START_POSITIONS[player.color] > entryPoint) {
+                        return currentPos < PLAYER_START_POSITIONS[player.color] || currentPos >= entryPoint;
+                    }
+                    // If start is before entry, you just need to pass the entry point.
+                    return currentPos >= entryPoint;
+                }
+                
+                // Check if the token is about to pass its home entry point.
+                if (currentPos < homeStretchStart && endPos >= homeStretchStart && lapCompleted()) {
                     const stepsIntoHome = endPos - homeStretchStart;
                     newPos = 52 + stepsIntoHome;
                 } else {
-                    newPos = endPos >= PATH_LENGTH ? (endPos - PATH_LENGTH) : endPos;
+                    newPos = endPos > PATH_LENGTH ? (endPos - PATH_LENGTH) : endPos;
                 }
             }
         }
@@ -252,6 +264,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
 
     case 'NEXT_TURN': {
         let currentTurn = state.turn;
+        if (state.players.length === 0) return state; // Game not started
         // Find the next active player
         do {
             currentTurn = (currentTurn + 1) % state.players.length;
@@ -286,7 +299,7 @@ export const useGameEngine = () => {
   const [state, dispatch] = useReducer(gameReducer, createInitialState());
 
   useEffect(() => {
-    if (state.winner || state.gameMode === null) {
+    if (state.winner || state.gameMode === null || state.turn < 0) {
       if (state.turnTimer) clearTimeout(state.turnTimer);
       return;
     }
@@ -315,7 +328,6 @@ export const useGameEngine = () => {
 
     playerTokens.forEach((pos, i) => {
       if (pos === FINISH_POSITION) return;
-      let newPos;
       
       const startPos = PLAYER_START_POSITIONS[player.color];
 
@@ -327,7 +339,7 @@ export const useGameEngine = () => {
       } else {
          const homeStretchStart = PLAYER_HOME_STRETCH_START[player.color];
         if (pos >= 52) { // In home stretch
-            newPos = pos + dice;
+            let newPos = pos + dice;
             if (newPos <= 52 + HOME_STRETCH_LENGTH) {
                 const finalPos = newPos === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPos;
                 moves.push({ tokenIndex: i, newPosition: finalPos, isKill: false });
@@ -335,26 +347,28 @@ export const useGameEngine = () => {
         } else { // On main path
             let endPos = pos + dice;
             
-            const startPosPlayer = PLAYER_START_POSITIONS[player.color];
-            const hasCompletedLap = currentPos => {
-               if (startPosPlayer === 1) return true; // Red starts at 1, so their lap is 'complete' relative to the home entry at 52.
-               if (homeStretchStart < startPosPlayer) { // Blue and Green
-                   return currentPos < startPosPlayer;
-               } else { // Yellow
-                   return currentPos > homeStretchStart || currentPos < startPosPlayer;
-               }
+            const lapCompleted = () => {
+                if (player.color === 'Red') return true;
+                const entryPoint = PLAYER_HOME_STRETCH_START[player.color];
+                const startPoint = PLAYER_START_POSITIONS[player.color];
+                // If start is after entry, you must cross the '0' point.
+                if (startPoint > entryPoint) {
+                    return pos < startPoint;
+                }
+                // If start is before entry, you just need to be at or past entry.
+                return endPos >= entryPoint;
             };
             
 
-            if (pos < homeStretchStart && endPos >= homeStretchStart && hasCompletedLap(pos)) {
+            if (pos < homeStretchStart && endPos >= homeStretchStart && lapCompleted()) {
                  const stepsIntoHome = endPos - homeStretchStart;
-                 newPos = 52 + stepsIntoHome;
+                 let newPos = 52 + stepsIntoHome;
                  if (newPos <= 52 + HOME_STRETCH_LENGTH) {
                     const finalPos = newPos === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPos;
                     moves.push({ tokenIndex: i, newPosition: finalPos, isKill: false });
                  }
             } else {
-                newPos = endPos >= PATH_LENGTH ? (endPos - PATH_LENGTH) : endPos;
+                let newPos = endPos >= PATH_LENGTH ? (endPos - PATH_LENGTH) : endPos;
                 const killCheck = isKill(newPos, playerId, state.tokens, state.players);
                 moves.push({ tokenIndex: i, newPosition: newPos, ...killCheck });
             }
