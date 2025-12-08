@@ -3,25 +3,46 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { User } from '@/lib/types';
 
-const LS_USERS_KEY = 'omg_ludo_users_v1';
-const LS_CURRENT_UID_KEY = 'omg_ludo_current_v1';
+const LS_USERS_KEY = 'omg_ludo_users_v2';
+const LS_CURRENT_UID_KEY = 'omg_ludo_current_v2';
 
-const initialBotUsers: Record<string, User> = {
-  "BOT01": { uid: "BOT01", name: "Priya", games: 15, wins: 8, captures: 20, score: 1500, stars: 5, friends: [], isBot: true },
-  "BOT02": { uid: "BOT02", name: "Anjali", games: 22, wins: 10, captures: 25, score: 1800, stars: 7, friends: [], isBot: true },
-  "BOT03": { uid: "BOT03", name: "Sneha", games: 10, wins: 3, captures: 12, score: 1100, stars: 2, friends: [], isBot: true },
-  "BOT04": { uid: "BOT04(Payal)", name: "Payal", games: 30, wins: 20, captures: 50, score: 2500, stars: 12, friends: [], isBot: true },
+const createBotUsers = (): Record<string, User> => {
+    const botNames = [
+        "Aarohi", "Aanya", "Aashi", "Aditi", "Advika", "Aisha", "Alia", "Amara", "Amrita", "Anika",
+        "Anushka", "Avani", "Ayesha", "Bhavna", "Charu", "Devika", "Diya", "Esha", "Gauri", "Inaaya",
+        "Ira", "Ishani", "Jhanvi", "Jiya", "Kavya", "Khushi", "Kiara", "Kritika", "Larisa", "Lavanya",
+        "Mahika", "Maya", "Meera", "Myra", "Navya", "Neha", "Nidhi", "Nisha", "Palak", "Pooja",
+        "Prisha", "Riya", "Saanvi", "Samaira", "Sara", "Shreya", "Siya", "Sonia", "Suhana", "Tara", "Vanya"
+    ];
+
+    const bots: Record<string, User> = {};
+    botNames.forEach((name, index) => {
+        const uid = `BOT${(index + 1).toString().padStart(2, '0')}`;
+        bots[uid] = {
+            uid,
+            name,
+            games: Math.floor(Math.random() * 50) + 10,
+            wins: Math.floor(Math.random() * 25) + 5,
+            captures: Math.floor(Math.random() * 100) + 20,
+            score: Math.floor(Math.random() * 1500) + 1000,
+            stars: Math.floor(Math.random() * 15),
+            friends: [],
+            isBot: true,
+            protectionStars: 0,
+        };
+    });
+    return bots;
 };
 
 
 const getInitialUsers = (): Record<string, User> => {
-  if (typeof window === 'undefined') return initialBotUsers;
+  if (typeof window === 'undefined') return {};
   try {
     const localUsers = JSON.parse(localStorage.getItem(LS_USERS_KEY) || '{}');
     // Ensure bots are always present and up-to-date
-    return { ...initialBotUsers, ...localUsers };
+    return { ...createBotUsers(), ...localUsers };
   } catch (e) {
-    return initialBotUsers;
+    return createBotUsers();
   }
 };
 
@@ -63,6 +84,7 @@ export function useUserStore() {
       captures: 0,
       score: 1000,
       stars: 0,
+      protectionStars: 0,
       friends: [],
     };
     setUsers(prev => ({ ...prev, [uid]: newUser }));
@@ -88,7 +110,7 @@ export function useUserStore() {
       if (!prev[uid]) return prev;
       // Prevent updating bot users through this function
       if (prev[uid].isBot) return prev;
-      return { ...prev, [uid]: { ...prev[uid], ...updatedData } };
+      return { ...prev[uid], [uid]: { ...prev[uid], ...updatedData } };
     });
   }, []);
 

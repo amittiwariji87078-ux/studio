@@ -18,8 +18,8 @@ interface FriendLobbyProps {
 
 // Mock data for lobby players
 const lobbyPlayers: (User | null)[] = [
-    { uid: '1', name: 'Aditya', score: 1200, games: 10, wins: 5, captures: 15, friends: [] },
-    { uid: '2', name: 'Rohan', score: 1100, games: 8, wins: 4, captures: 10, friends: [] },
+    { uid: '1', name: 'Aditya', score: 1200, games: 10, wins: 5, captures: 15, friends: [], stars: 5, protectionStars: 0 },
+    { uid: '2', name: 'Rohan', score: 1100, games: 8, wins: 4, captures: 10, friends: [], stars: 3, protectionStars: 0 },
     null,
     null
 ];

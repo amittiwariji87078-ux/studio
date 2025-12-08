@@ -15,7 +15,7 @@ import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 
 interface CreateAccountModalProps {
@@ -93,7 +93,7 @@ export function AddFriendModal({ isOpen, onClose, onAdd }: AddFriendModalProps) 
                         <Label htmlFor="friendUID" className="text-right">Friend UID</Label>
                         <Input
                             id="friendUID"
-                            placeholder="UXXXXXXXX or BOT0X"
+                            placeholder="UXXXXXXXX or BOTXX"
                             value={friendUID}
                             onChange={(e) => setFriendUID(e.target.value.toUpperCase())}
                             className="col-span-3 bg-black/20 border-white/10"
@@ -236,9 +236,58 @@ export function RankModal({ isOpen, onClose }: RankModalProps) {
                         <Star className="w-5 h-5 text-gray-400" />
                         <span>If you have fewer than 2 stars, you won't lose any on a loss.</span>
                     </div>
+                     <div className="flex items-center gap-2">
+                        <Shield className="w-5 h-5 text-blue-400" />
+                        <span>Use a Protection Star to prevent losing a star on a loss.</span>
+                    </div>
                 </div>
                 <DialogFooter>
                     <Button onClick={onClose}>Got it!</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+interface ShopModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onPurchase: (item: string) => void;
+    currentUser: User | null;
+}
+
+export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModalProps) {
+    const canAfford = currentUser && currentUser.score >= 100;
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-md bg-card border-border">
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2"><ShoppingCart /> Shop</DialogTitle>
+                    <DialogDescription>
+                        Use your coins to buy items.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
+                        <div className="flex items-center gap-3">
+                             <Shield className="w-8 h-8 text-blue-400" />
+                             <div>
+                                <p className="font-bold text-white">Protection Star</p>
+                                <p className="text-xs text-muted-foreground">Prevents star loss on defeat.</p>
+                             </div>
+                        </div>
+                        <Button 
+                            onClick={() => onPurchase('protection_star')}
+                            disabled={!canAfford}
+                            className="font-bold"
+                        >
+                            100 Coins
+                        </Button>
+                    </div>
+                     {/* More items can be added here */}
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={onClose}>Close</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

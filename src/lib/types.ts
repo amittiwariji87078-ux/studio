@@ -34,6 +34,7 @@ export interface User {
   captures: number;
   score: number;
   stars: number;
+  protectionStars: number;
   friends: string[];
   isBot?: boolean;
 }

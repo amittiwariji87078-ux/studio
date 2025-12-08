@@ -10,7 +10,7 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { AddFriendModal, CreateAccountModal, FriendsListModal, MailboxModal, RankModal } from '@/components/modals';
+import { AddFriendModal, CreateAccountModal, FriendsListModal, MailboxModal, RankModal, ShopModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
@@ -67,6 +67,7 @@ export default function LudoGame() {
   const [isFriendsListModalOpen, setFriendsListModalOpen] = useState(false);
   const [isMailboxModalOpen, setMailboxModalOpen] = useState(false);
   const [isRankModalOpen, setRankModalOpen] = useState(false);
+  const [isShopModalOpen, setShopModalOpen] = useState(false);
   const { toast } = useToast();
   const playSound = useAudio();
   
@@ -109,8 +110,11 @@ export default function LudoGame() {
                  const isWinner = gameState.winner?.id === player.id;
                  const currentStars = currentUser.stars || 0;
                  let newStars = currentStars;
+
                  if (isWinner) {
                      newStars += 1;
+                 } else if (currentUser.protectionStars > 0) {
+                    updateUser(currentUser.uid, { protectionStars: currentUser.protectionStars - 1 });
                  } else if (currentStars >= 2) {
                      newStars -= 1;
                  }
@@ -172,6 +176,7 @@ export default function LudoGame() {
                   onAddFriendClick={() => { setAddFriendModalOpen(true); playSound('click'); }}
                   onMailClick={() => { setMailboxModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
+                  onShopClick={() => { setShopModalOpen(true); playSound('click'); }}
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                 />
                 <GameModes onStartGame={handleStartGame} />
@@ -213,6 +218,7 @@ export default function LudoGame() {
                   onAddFriendClick={() => { setAddFriendModalOpen(true); playSound('click'); }}
                   onMailClick={() => { setMailboxModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
+                  onShopClick={() => { setShopModalOpen(true); playSound('click'); }}
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                 />
                 <GameModes onStartGame={handleStartGame} />
@@ -223,7 +229,7 @@ export default function LudoGame() {
 
   return (
     <>
-      {currentUser && !['game', 'splash'].includes(screen) && <TopBar user={currentUser} onProfileClick={() => { setScreen('profile'); playSound('click'); }} />}
+      {currentUser && !['game', 'splash', 'friend-lobby'].includes(screen) && <TopBar user={currentUser} onProfileClick={() => { setScreen('profile'); playSound('click'); }} />}
       
       {renderScreen()}
 
@@ -249,6 +255,23 @@ export default function LudoGame() {
       <RankModal
         isOpen={isRankModalOpen}
         onClose={() => setRankModalOpen(false)}
+      />
+      <ShopModal
+        isOpen={isShopModalOpen}
+        onClose={() => setShopModalOpen(false)}
+        onPurchase={(item) => {
+            if (item === 'protection_star' && currentUser) {
+                updateUser(currentUser.uid, {
+                    score: currentUser.score - 100,
+                    protectionStars: (currentUser.protectionStars || 0) + 1
+                });
+                toast({
+                    title: 'Purchase Successful',
+                    description: 'You bought 1 Protection Star!',
+                });
+            }
+        }}
+        currentUser={currentUser}
       />
     </>
   );
