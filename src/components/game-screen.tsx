@@ -150,7 +150,7 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
             />
         </div>
         
-        <div className="w-full max-w-md flex justify-between items-end px-2 absolute bottom-40">
+        <div className="w-full max-w-md flex justify-between items-end px-2 absolute bottom-28">
              <PlayerInfo player={players[2]} score={scores[2]} isTurn={turn === 2}/>
              <PlayerInfo player={players[3]} score={scores[3]} isTurn={turn === 3}/>
         </div>

@@ -38,7 +38,13 @@ const getAiMovePrompt = ai.definePrompt({
   name: 'getAiMovePrompt',
   input: {schema: GetAiMoveInputSchema},
   output: {schema: GetAiMoveOutputSchema},
-  prompt: `You are an expert Ludo player AI, playing as player {{playerId}}. You are provided with the current board state, the dice roll, a list of possible moves, and the difficulty level.
+  prompt: `You are an expert Ludo strategist, playing as player {{playerId}}. You are provided with the current board state, the dice roll, a list of possible moves, and the difficulty level. Your goal is to win the game.
+
+Game Rules:
+- You get an extra turn if you roll a 6, capture an opponent's token, or move a token to the final home position (100).
+- A token must complete a full lap of the board before it can enter its home color stretch.
+- Landing on a safe zone (marked with a star) protects your token from being captured.
+- Capturing an opponent's token sends it back to their base and gives you a score bonus and an extra turn. This is a very powerful move.
 
 Board State:
 {{boardState}}
@@ -52,17 +58,16 @@ Possible Moves:
 
 Difficulty: {{difficulty}}
 
-Based on the game rules, the current board state, and the difficulty level, select the best move for the AI player. Consider the following factors:
+Based on the game rules, the current board state, and the difficulty level, select the absolute best move for the AI player.
+Analyze each move's strategic value.
 
-- Capturing opponent tokens is generally a good strategy.
-- Reaching home is the ultimate goal.
-- Avoid moving tokens to unsafe positions if possible.
-- Easy difficulty should make more random moves.
-- Hard difficulty should prioritize capturing and reaching home.
+- **Hard Difficulty**: Prioritize aggressive and strategic moves. Capturing opponent tokens is your top priority, especially if it gives you an extra turn. Also, prioritize moving tokens into the home stretch and to the final position. Always choose the move that gives you the biggest long-term advantage.
+- **Normal Difficulty**: Play balanced. Look for opportunities to capture or move to safe zones, but don't take unnecessary risks.
+- **Easy Difficulty**: Play less optimally. You might make more random or less strategic choices.
 
-Return the index of the token to move and a brief explanation of your reasoning.
+Return the index of the token to move and a brief explanation of your reasoning for choosing that specific move over the others.
 
-Output format: { \"tokenIndex\": <index>, \"reasoning\": \"<reason>\" }`,
+Output format: { "tokenIndex": <index>, "reasoning": "<reason>" }`,
 });
 
 const getAiMoveFlow = ai.defineFlow(
