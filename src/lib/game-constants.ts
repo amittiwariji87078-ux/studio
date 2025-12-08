@@ -73,18 +73,17 @@ for(let i=9; i<15; i++) for(let j=9; j<15; j++) BOARD_LAYOUT[i][j] = 'base-green
 
 // Main Path
 MAIN_PATH.forEach((p, i) => {
-  if (i < PATH_LENGTH && BOARD_LAYOUT[p.r]) {
+  if (i < PATH_LENGTH && p.r >= 0 && p.r < GRID_SIZE && p.c >= 0 && p.c < GRID_SIZE && BOARD_LAYOUT[p.r]) {
     BOARD_LAYOUT[p.r][p.c] = 'path';
     if (SAFE_ZONES.has(i + 1)) BOARD_LAYOUT[p.r][p.c] = 'safe';
   }
 });
 
 // Home Stretches
-HOME_STRETCHES[0].forEach(p => { if (BOARD_LAYOUT[p.r]) BOARD_LAYOUT[p.r][p.c] = 'home-red'; });
-HOME_STRETCHES[1].forEach(p => { if (BOARD_LAYOUT[p.r]) BOARD_LAYOUT[p.r][p.c] = 'home-blue'; });
-// Corrected from Green to Yellow and vice-versa
-HOME_STRETCHES[3].forEach(p => { if (BOARD_LAYOUT[p.r]) BOARD_LAYOUT[p.r][p.c] = 'home-yellow'; });
-HOME_STRETCHES[2].forEach(p => { if (BOARD_LAYOUT[p.r]) BOARD_LAYOUT[p.r][p.c] = 'home-green'; });
+HOME_STRETCHES[0].forEach(p => { if (p.r >= 0 && p.r < GRID_SIZE && p.c >= 0 && p.c < GRID_SIZE && BOARD_LAYOUT[p.r]) BOARD_LAYOUT[p.r][p.c] = 'home-red'; });
+HOME_STRETCHES[1].forEach(p => { if (p.r >= 0 && p.r < GRID_SIZE && p.c >= 0 && p.c < GRID_SIZE && BOARD_LAYOUT[p.r]) BOARD_LAYOUT[p.r][p.c] = 'home-blue'; });
+HOME_STRETCHES[2].forEach(p => { if (p.r >= 0 && p.r < GRID_SIZE && p.c >= 0 && p.c < GRID_SIZE && BOARD_LAYOUT[p.r]) BOARD_LAYOUT[p.r][p.c] = 'home-green'; });
+HOME_STRETCHES[3].forEach(p => { if (p.r >= 0 && p.r < GRID_SIZE && p.c >= 0 && p.c < GRID_SIZE && BOARD_LAYOUT[p.r]) BOARD_LAYOUT[p.r][p.c] = 'home-yellow'; });
 
 
 // Home Triangle

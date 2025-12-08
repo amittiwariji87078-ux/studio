@@ -6,16 +6,6 @@ import type { GameState, Player } from '@/lib/types';
 import { Home, Star } from 'lucide-react';
 import React from 'react';
 
-interface LudoBoardProps {
-    tokens: GameState['tokens'];
-    players: Player[];
-    onTokenClick: (tokenIndex: number) => void;
-    highlightedTokens: number[];
-    highlightedSuggestion: number | null;
-    isHumanTurn: boolean;
-    turnPlayerId: number;
-}
-
 export const playerColorCSS: Record<string, string> = {
     Red: 'hsl(var(--p-red))',
     Blue: 'hsl(var(--p-blue))',
@@ -24,16 +14,16 @@ export const playerColorCSS: Record<string, string> = {
 };
 
 const cellColorClasses: { [key: string]: string } = {
-  'base-red': 'bg-red-500/20',
-  'base-blue': 'bg-blue-500/20',
-  'base-green': 'bg-green-500/20',
-  'base-yellow': 'bg-yellow-500/20',
+  'base-red': 'bg-red-500',
+  'base-blue': 'bg-blue-500',
+  'base-green': 'bg-green-500',
+  'base-yellow': 'bg-yellow-400',
   'home-red': 'bg-red-500',
   'home-blue': 'bg-blue-500',
   'home-green': 'bg-green-500',
-  'home-yellow': 'bg-yellow-500',
-  'safe': 'bg-gray-500/30',
-  'path': 'bg-white/10',
+  'home-yellow': 'bg-yellow-400',
+  'safe': 'bg-white',
+  'path': 'bg-white',
   'home-triangle': 'bg-transparent',
 };
 
@@ -43,30 +33,41 @@ const BoardCells = React.memo(({ turnPlayerId, players }: { turnPlayerId: number
     return (
         <>
             {BOARD_LAYOUT.flat().map((type, i) => {
-                const isStart = Object.values(PLAYER_START_POSITIONS).includes(MAIN_PATH.findIndex(p => p.r * GRID_SIZE + p.c === i));
                 const isTurnHighlightArea = type && turnColor && type.includes(turnColor);
+                let content = null;
+                if (type === 'safe') {
+                    content = <Star className="w-4 h-4 text-gray-400" />;
+                } else if (type && type.startsWith('base-')) {
+                    content = (
+                        <div className="w-10 h-10 bg-white/80 rounded-md grid grid-cols-2 grid-rows-2 gap-1 p-1">
+                            <div className="w-full h-full rounded-full bg-white border-2 border-gray-300"></div>
+                            <div className="w-full h-full rounded-full bg-white border-2 border-gray-300"></div>
+                            <div className="w-full h-full rounded-full bg-white border-2 border-gray-300"></div>
+                            <div className="w-full h-full rounded-full bg-white border-2 border-gray-300"></div>
+                        </div>
+                    );
+                }
+
 
                 return (
                     <div
                         key={i}
                         className={cn(
-                            "flex items-center justify-center aspect-square",
+                            "flex items-center justify-center aspect-square border border-black/10",
                             type ? cellColorClasses[type] : 'bg-transparent',
-                            isTurnHighlightArea && "animate-pulse ring-2 ring-offset-0 ring-offset-background ring-white/50",
-                             (type?.startsWith('base') || type?.startsWith('home-')) && "border border-black/10"
+                            isTurnHighlightArea && "animate-pulse ring-4 ring-offset-0 ring-offset-background ring-white/80",
                         )}
                     >
-                        {type === 'safe' && <Star className="w-4 h-4 text-white/50" />}
-                        {type && type.startsWith('base-') && <div className="w-6 h-6 rounded-full bg-black/10 border-2 border-white/10"></div>}
+                       {content}
                     </div>
                 );
             })}
-             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[40%] h-[40%]">
+             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[33.33%] h-[33.33%]">
                 <div className="w-full h-full relative">
                     <div className="absolute top-0 left-0 w-1/2 h-1/2 bg-red-500" style={{clipPath: 'polygon(0 0, 100% 0, 0 100%)'}}></div>
                     <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-blue-500" style={{clipPath: 'polygon(100% 0, 100% 100%, 0 0)'}}></div>
                     <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-green-500" style={{clipPath: 'polygon(100% 100%, 0 100%, 100% 0)'}}></div>
-                    <div className="absolute bottom-0 left-0 w-1/2 h-1/2 bg-yellow-500" style={{clipPath: 'polygon(0 100%, 0 0, 100% 100%)'}}></div>
+                    <div className="absolute bottom-0 left-0 w-1/2 h-1/2 bg-yellow-400" style={{clipPath: 'polygon(0 100%, 0 0, 100% 100%)'}}></div>
                 </div>
             </div>
         </>
@@ -108,8 +109,8 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
   };
 
   return (
-    <div ref={boardRef} className="w-full aspect-square bg-[#0c1834] rounded-xl overflow-hidden relative shadow-lg shadow-black/60 border-4 border-gray-800 p-1">
-        <div className="relative w-full h-full grid grid-cols-15 grid-rows-15 gap-0.5 z-0">
+    <div ref={boardRef} className="w-full aspect-square bg-transparent rounded-none overflow-hidden relative shadow-none border-0 p-0">
+        <div className="relative w-full h-full grid grid-cols-15 grid-rows-15 gap-0 z-0">
             <BoardCells turnPlayerId={turnPlayerId} players={players} />
             {players.map(player =>
                 tokens[player.id]?.map((pos, ti) => {
@@ -127,7 +128,7 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
                                 height: '6.0%',
                             }}
                             className={cn(
-                                "token absolute rounded-full flex items-center justify-center text-white font-black text-xs md:text-sm shadow-lg shadow-black/60 transition-all duration-300 ease-in-out border-2 border-white/50 -translate-x-1/2 -translate-y-1/2 z-10",
+                                "token absolute rounded-full flex items-center justify-center text-white font-black text-xs md:text-sm shadow-lg shadow-black/60 transition-all duration-300 ease-in-out border-2 border-white -translate-x-1/2 -translate-y-1/2 z-10",
                                 isHumanTurn && isTurnPlayer && 'cursor-pointer',
                                 canMove && "animate-pulse ring-4 ring-white ring-offset-2 ring-offset-black/50 scale-125 z-20",
                                 highlightedSuggestion === ti && "ring-4 ring-offset-4 ring-cyan-400"
