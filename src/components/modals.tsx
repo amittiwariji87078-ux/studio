@@ -15,7 +15,7 @@ import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Check, Mail, ServerCrash, UserPlus } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 
 interface CreateAccountModalProps {
@@ -93,9 +93,9 @@ export function AddFriendModal({ isOpen, onClose, onAdd }: AddFriendModalProps) 
                         <Label htmlFor="friendUID" className="text-right">Friend UID</Label>
                         <Input
                             id="friendUID"
-                            placeholder="UXXXXXXXX"
+                            placeholder="UXXXXXXXX or BOT0X"
                             value={friendUID}
-                            onChange={(e) => setFriendUID(e.target.value)}
+                            onChange={(e) => setFriendUID(e.target.value.toUpperCase())}
                             className="col-span-3 bg-black/20 border-white/10"
                         />
                     </div>
@@ -112,16 +112,17 @@ export function AddFriendModal({ isOpen, onClose, onAdd }: AddFriendModalProps) 
 interface FriendsListModalProps {
     isOpen: boolean;
     onClose: () => void;
+    onInvite: (uid: string) => void;
 }
 
-export function FriendsListModal({ isOpen, onClose }: FriendsListModalProps) {
+export function FriendsListModal({ isOpen, onClose, onInvite }: FriendsListModalProps) {
     const { users, currentUser } = useUserStore();
     const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
 
     const friends = currentUser?.friends.map(fid => users[fid]).filter(Boolean) || [];
     
     // Mock online status
-    const getOnlineStatus = (uid: string) => parseInt(uid.replace('U',''), 36) % 2 === 0;
+    const getOnlineStatus = (uid: string) => parseInt(uid.replace(/\D/g,''), 10) % 2 === 0;
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -145,7 +146,7 @@ export function FriendsListModal({ isOpen, onClose }: FriendsListModalProps) {
                                     </div>
                                 </div>
                             </div>
-                            <Button size="sm" disabled={!getOnlineStatus(friend.uid)}>Invite</Button>
+                            <Button size="sm" disabled={!getOnlineStatus(friend.uid)} onClick={() => onInvite(friend.uid)}>Invite</Button>
                         </div>
                     )) : (
                         <p className="text-muted-foreground text-center py-8">You haven't added any friends yet.</p>
@@ -177,7 +178,7 @@ export function MailboxModal({ isOpen, onClose }: MailboxModalProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Mail/> Mailbox</DialogTitle>
           <DialogDescription>
-            Here are your pending friend requests.
+            Here are your pending friend requests. This is a mock-up.
           </DialogDescription>
         </DialogHeader>
         <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
@@ -217,17 +218,27 @@ export function RankModal({ isOpen, onClose }: RankModalProps) {
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-md bg-card border-border">
                 <DialogHeader>
-                    <DialogTitle>Rank System</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><Trophy/> Rank System</DialogTitle>
                     <DialogDescription>
-                        This feature is coming soon! Climb the ranks and become a Ludo legend.
+                        Climb the ranks by winning matches and earning stars!
                     </DialogDescription>
                 </DialogHeader>
-                <div className="text-center py-8 text-muted-foreground">
-                    <p>🏆</p>
-                    <p>Feature Under Construction</p>
+                <div className="text-sm text-muted-foreground space-y-3 py-4">
+                    <div className="flex items-center gap-2">
+                        <Star className="w-5 h-5 text-yellow-400" fill="currentColor" />
+                        <span>Earn 1 star for every ranked match you win.</span>
+                    </div>
+                     <div className="flex items-center gap-2">
+                        <Star className="w-5 h-5 text-yellow-400" />
+                        <span>Lose 1 star if you lose a match and have 2 or more stars.</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Star className="w-5 h-5 text-gray-400" />
+                        <span>If you have fewer than 2 stars, you won't lose any on a loss.</span>
+                    </div>
                 </div>
                 <DialogFooter>
-                    <Button onClick={onClose}>Close</Button>
+                    <Button onClick={onClose}>Got it!</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

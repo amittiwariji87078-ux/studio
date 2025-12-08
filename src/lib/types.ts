@@ -33,7 +33,9 @@ export interface User {
   wins: number;
   captures: number;
   score: number;
+  stars: number;
   friends: string[];
+  isBot?: boolean;
 }
 
 export interface PossibleMove {

@@ -54,6 +54,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         gameMode: action.gameMode,
         players,
         tokens: initialTokens,
+        scores: { 0: 0, 1: 0, 2: 0, 3: 0 },
         turn: 0,
         gameId: Date.now(),
       };
@@ -94,15 +95,16 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
 
                 // Check for entering home stretch
                 // A player must complete a full lap of the board to enter their home stretch.
-                const lapCompleted = player.color === 'Red' 
-                    ? currentPos > PLAYER_HOME_STRETCH_START['Yellow'] // Yellow is before Red's home
-                    : currentPos > homeStretchStart - 1;
+                 const hasCompletedLap = state.history.some(h => 
+                    h.tokens?.[playerId]?.[tokenIndex] > homeStretchStart && h.tokens[playerId][tokenIndex] <= PATH_LENGTH
+                 ) || (player.color === 'Red' && currentPos > PLAYER_HOME_STRETCH_START['Yellow']);
 
-                if (lapCompleted && endPos > homeStretchStart) {
+
+                if (hasCompletedLap && endPos > homeStretchStart && currentPos <= homeStretchStart) {
                     const stepsIntoHome = endPos - homeStretchStart;
-                    newPos = 52 + stepsIntoHome -1;
+                    newPos = 52 + stepsIntoHome - 1;
                 } else {
-                    newPos = endPos > PATH_LENGTH ? endPos - PATH_LENGTH : endPos;
+                    newPos = endPos > PATH_LENGTH ? (endPos - PATH_LENGTH) : endPos;
                 }
             }
         }
@@ -117,13 +119,12 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         if (newPos > 0 && newPos <= PATH_LENGTH && !SAFE_ZONES.has(newPos)) {
             for (let pId = 0; pId < state.players.length; pId++) {
                 if (pId !== playerId) {
-                    newTokens[pId] = newTokens[pId].map((pos: number) => {
+                    newTokens[pId] = newTokens[pId].map((pos: number, tIndex: number) => {
                        if (pos === newPos) {
                            capturedOpponent = true;
-                           const capturedTokenScore = newScores[pId] > 0 ? Math.floor(newScores[pId] / newTokens[pId].filter((t: number) => t !== -1).length) : 10;
-                           newScores[playerId] += capturedTokenScore;
-                           newScores[pId] -= capturedTokenScore;
-                           if (newScores[pId] < 0) newScores[pId] = 0;
+                           const tokenProgressScore = (state.tokens[pId][tIndex] > 0 && state.tokens[pId][tIndex] <= 52) ? state.tokens[pId][tIndex] : 0;
+                           const captureBonus = 25 + tokenProgressScore;
+                           newScores[playerId] += captureBonus;
                            newCaptures[playerId]++;
                            return -1; // Send token back to base
                        }
@@ -212,11 +213,12 @@ export const useGameEngine = () => {
         } else { // On main path
             let endPos = pos + dice;
 
-            const lapCompleted = player.color === 'Red'
-                ? pos > PLAYER_HOME_STRETCH_START['Yellow']
-                : pos >= 1 && pos < homeStretchStart && state.history.some(h => h.tokens[playerId][i] > homeStretchStart);
+             const hasCompletedLap = state.history.some(h => 
+                h.tokens?.[playerId]?.[i] > homeStretchStart && h.tokens[playerId][i] <= PATH_LENGTH
+             ) || (player.color === 'Red' && pos > PLAYER_HOME_STRETCH_START['Yellow']);
 
-            if (lapCompleted && endPos > homeStretchStart && pos <= homeStretchStart) {
+
+            if (hasCompletedLap && endPos > homeStretchStart && pos <= homeStretchStart) {
                  const stepsIntoHome = endPos - homeStretchStart;
                  newPos = 52 + stepsIntoHome - 1;
                  if (newPos <= 52 + HOME_STRETCH_LENGTH) {

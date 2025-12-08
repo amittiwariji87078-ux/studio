@@ -4,7 +4,7 @@ import type { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Check, Swords } from 'lucide-react';
+import { User as UserIcon, Check, Swords, Star } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 interface ProfileScreenProps {
@@ -41,6 +41,13 @@ export default function ProfileScreen({ user, allUsers, onBack }: ProfileScreenP
                 </div>
                 <div>
                     <Button variant="secondary" onClick={onBack}>Back</Button>
+                </div>
+            </div>
+            
+            <div className="flex items-center justify-center my-4 bg-white/5 p-2 rounded-lg">
+                <div className="flex items-center gap-2">
+                    <Star className="w-6 h-6 text-yellow-400" fill="currentColor"/>
+                    <span className="text-2xl font-black text-white">{user.stars} Stars</span>
                 </div>
             </div>
 

@@ -82,7 +82,7 @@ export default function LudoGame() {
   
   useEffect(() => {
     const body = document.body;
-    if (screen === 'lobby') {
+    if (screen === 'lobby' || screen === 'friend-lobby') {
         body.classList.remove('game-bg');
         body.classList.add('lobby-bg');
     } else {
@@ -105,11 +105,21 @@ export default function LudoGame() {
         Object.keys(finalScores).forEach(playerIdStr => {
             const playerId = parseInt(playerIdStr, 10);
             const player = gameState.players.find(p => p.id === playerId);
-            if (player?.isHuman && player.id === currentUser.id) { // Only update the human user
+            if (player?.isHuman && player.id === currentUser.id) {
+                 const isWinner = gameState.winner?.id === player.id;
+                 const currentStars = currentUser.stars || 0;
+                 let newStars = currentStars;
+                 if (isWinner) {
+                     newStars += 1;
+                 } else if (currentStars >= 2) {
+                     newStars -= 1;
+                 }
+
                  updateUser(currentUser.uid, {
                     games: currentUser.games + 1,
-                    wins: currentUser.wins + (gameState.winner?.id === player.id ? 1 : 0),
-                    score: currentUser.score + (finalScores[playerId] || 0), // Add game score to total
+                    wins: currentUser.wins + (isWinner ? 1 : 0),
+                    score: currentUser.score + (finalScores[playerId] || 0),
+                    stars: newStars,
                 });
             }
         });
@@ -139,6 +149,15 @@ export default function LudoGame() {
     }
   }, [addFriend, toast]);
   
+  const handleFriendInvite = () => {
+    // This is a mock implementation. In a real app, this would involve WebSockets.
+    toast({
+      title: "Friend Invite Sent!",
+      description: "Your friend has been invited to the lobby.",
+    });
+    setScreen('friend-lobby');
+  }
+
   if (screen === 'splash') {
     return <SplashScreen />;
   }
@@ -221,6 +240,7 @@ export default function LudoGame() {
       <FriendsListModal
         isOpen={isFriendsListModalOpen}
         onClose={() => setFriendsListModalOpen(false)}
+        onInvite={handleFriendInvite}
       />
       <MailboxModal
         isOpen={isMailboxModalOpen}

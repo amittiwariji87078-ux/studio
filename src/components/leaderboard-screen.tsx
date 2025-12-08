@@ -3,7 +3,7 @@
 import type { User } from '@/lib/types';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader } from './ui/card';
-import { Crown } from 'lucide-react';
+import { Crown, Star } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
@@ -44,7 +44,13 @@ export default function LeaderboardScreen({ users, onClose }: LeaderboardScreenP
                     <div className="text-xs text-muted-foreground font-mono">{user.uid}</div>
                 </div>
               </div>
-              <div className="font-black text-accent text-lg">{user.score}</div>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1 font-bold text-white">
+                  <Star className={`w-4 h-4 ${user.stars > 0 ? 'text-yellow-400' : 'text-gray-500'}`} fill="currentColor" />
+                  {user.stars}
+                </div>
+                <div className="font-black text-accent text-lg">{user.score}</div>
+              </div>
             </div>
           ))}
         </div>
