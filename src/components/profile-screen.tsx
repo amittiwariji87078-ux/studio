@@ -6,6 +6,7 @@ import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { User as UserIcon, Check, Swords, Star, Shield, Gift } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { cn } from '@/lib/utils';
 
 interface ProfileScreenProps {
   user: User;
@@ -25,16 +26,24 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
 
 export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick }: ProfileScreenProps) {
   const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
+  const hasMembership = user.membership && user.membership.expiresAt > Date.now();
 
   return (
     <Card className="bg-gradient-to-b from-white/5 to-transparent border-white/10 mt-3">
         <CardContent className="p-4">
             <div className="flex justify-between items-center">
                 <div className="flex gap-4 items-center">
-                    <Avatar className="h-16 w-16 rounded-xl border-2 border-white/5">
-                        {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="profile avatar" />}
-                        <AvatarFallback className="rounded-xl bg-primary/20">{user?.name?.charAt(0) || '?'}</AvatarFallback>
-                    </Avatar>
+                     <div className="relative">
+                        <Avatar className="h-16 w-16 rounded-xl border-2 border-white/5">
+                            {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="profile avatar" />}
+                            <AvatarFallback className="rounded-xl bg-primary/20">{user?.name?.charAt(0) || '?'}</AvatarFallback>
+                        </Avatar>
+                        {hasMembership && (
+                            <div className="absolute -bottom-1 -right-1 bg-blue-500 rounded-full p-0.5 border-2 border-card">
+                                <Check className="w-3 h-3 text-white" />
+                            </div>
+                        )}
+                    </div>
                     <div>
                         <h2 className="font-black text-xl text-white">{user?.name}</h2>
                         <p className="text-xs text-muted-foreground font-mono">UID: {user?.uid}</p>
@@ -88,5 +97,3 @@ export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick }:
     </Card>
   );
 }
-
-    

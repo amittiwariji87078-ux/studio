@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,6 +18,7 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare, Crown, Gem, PlayCircle } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { formatDistanceToNowStrict } from 'date-fns';
 
 interface CreateAccountModalProps {
     isOpen: boolean;
@@ -327,6 +328,18 @@ export function RankModal({ isOpen, onClose }: RankModalProps) {
     );
 }
 
+const Countdown = ({ to }: { to: number }) => {
+    const [time, setTime] = useState(formatDistanceToNowStrict(to));
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setTime(formatDistanceToNowStrict(to, { addSuffix: true }));
+        }, 1000);
+        return () => clearInterval(interval);
+    }, [to]);
+    return <span className="text-sm font-semibold">{`Expires ${time}`}</span>;
+}
+
+
 interface ShopModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -336,6 +349,8 @@ interface ShopModalProps {
 
 export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModalProps) {
     const canAfford = currentUser && currentUser.score >= 100;
+    const hasMembership = currentUser?.membership && currentUser.membership.expiresAt > Date.now();
+
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-lg bg-card border-border">
@@ -381,7 +396,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                     <TabsContent value="memberships">
                          <div className="grid gap-4 py-4">
                             {/* Ad Trial */}
-                            <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-green-500/10 to-teal-500/10 border border-green-400/20">
+                             <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-green-500/10 to-teal-500/10 border border-green-400/20">
                                 <div className="flex items-center gap-3">
                                      <PlayCircle className="w-8 h-8 text-green-400" />
                                      <div>
@@ -389,12 +404,16 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                         <p className="text-xs text-muted-foreground">Get all membership benefits for 24 hours.</p>
                                      </div>
                                 </div>
-                                <Button className="font-bold bg-green-600 hover:bg-green-700" onClick={() => onPurchase('daily_trial_ad')}>
-                                    Watch Ad
-                                </Button>
+                                {hasMembership && currentUser?.membership?.type === 'daily' ? (
+                                     <Countdown to={currentUser.membership.expiresAt} />
+                                ) : (
+                                    <Button className="font-bold bg-green-600 hover:bg-green-700" onClick={() => onPurchase('daily_trial_ad')} disabled={hasMembership}>
+                                        Watch Ad
+                                    </Button>
+                                )}
                             </div>
                             {/* Weekly Membership */}
-                            <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-400/20">
+                             <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-400/20">
                                 <div className="flex items-center gap-3">
                                      <Gem className="w-8 h-8 text-purple-400" />
                                      <div>
@@ -405,7 +424,11 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                         </ul>
                                      </div>
                                 </div>
-                                <Button className="font-bold bg-purple-600 hover:bg-purple-700">₹9 / week</Button>
+                                {hasMembership && currentUser?.membership?.type === 'weekly' ? (
+                                    <Countdown to={currentUser.membership.expiresAt} />
+                                ) : (
+                                    <Button className="font-bold bg-purple-600 hover:bg-purple-700" disabled={hasMembership}>₹9 / week</Button>
+                                )}
                             </div>
                             {/* Monthly Membership */}
                             <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border border-yellow-400/20">
@@ -420,7 +443,11 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                         </ul>
                                      </div>
                                 </div>
-                                <Button className="font-bold bg-yellow-500 hover:bg-yellow-600 text-black">₹49 / month</Button>
+                                 {hasMembership && currentUser?.membership?.type === 'monthly' ? (
+                                    <Countdown to={currentUser.membership.expiresAt} />
+                                 ) : (
+                                    <Button className="font-bold bg-yellow-500 hover:bg-yellow-600 text-black" disabled={hasMembership}>₹49 / month</Button>
+                                 )}
                             </div>
                         </div>
                     </TabsContent>
