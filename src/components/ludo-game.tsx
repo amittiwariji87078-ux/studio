@@ -92,10 +92,10 @@ export default function LudoGame() {
     }
   }, [screen]);
 
-  const handleStartGame = useCallback((gameMode: 'computer' | 'pass-n-play') => {
+  const handleStartGame = useCallback((gameMode: 'computer' | 'pass-n-play', teamConfig?: '1v1' | '1v3' | '2v2') => {
     if (!currentUser) return;
     playSound('click');
-    dispatchGameAction({ type: 'START_GAME', gameMode, humanPlayer: currentUser });
+    dispatchGameAction({ type: 'START_GAME', gameMode, humanPlayer: currentUser, teamConfig });
     setScreen('game');
   }, [currentUser, dispatchGameAction, playSound]);
 
