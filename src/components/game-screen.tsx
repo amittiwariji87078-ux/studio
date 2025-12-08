@@ -43,9 +43,8 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
       if (moves.length === 0) {
         setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 1000);
       } else if (moves.length === 1) {
-        if (!currentPlayer.isHuman) {
-          setTimeout(() => handleTokenMove(moves[0].tokenIndex), 1000);
-        }
+        // Automatically move if there's only one possible move for human or AI
+        setTimeout(() => handleTokenMove(moves[0].tokenIndex), 1000);
       } else if (currentPlayer.isAI) {
         const getAndPlayAiMove = async () => {
           const aiMoveData = {
@@ -94,12 +93,28 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
 
   return (
     <div className="flex flex-col h-full items-center justify-center p-4">
-        <div className="w-full flex justify-between items-center px-4 absolute top-10">
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30">
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm">Exit</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure you want to exit?</AlertDialogTitle>
+                        <AlertDialogDescription>Your current game progress will be lost.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogAction onClick={onLeave}>Confirm Exit</AlertDialogAction>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                </AlertDialogContent>
+            </AlertDialog>
+        </div>
+
+        <div className="w-full flex justify-between items-center px-4 absolute top-14">
             <h2 className="font-black text-lg text-white">{players[0].name}</h2>
             <h2 className="font-black text-lg text-white">{players[1].name}</h2>
         </div>
 
-        <div className="relative w-full max-w-md aspect-square">
+        <div className="relative w-full max-w-md aspect-square mt-8">
             <LudoBoard
                 tokens={tokens}
                 players={players}
@@ -109,34 +124,20 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
                 isHumanTurn={currentPlayer.isHuman && diceVal !== null}
                 turnPlayerId={turn}
             />
-
+        </div>
+        
+        <div className="mt-6">
             <Button
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full text-4xl font-black shadow-lg border-4 border-white/50"
+              className="w-24 h-24 rounded-full text-5xl font-black shadow-lg border-4 border-white/50"
               style={{ backgroundColor: diceColor }}
               onClick={handleRollDice}
               disabled={diceVal !== null || isRolling || winner !== null || !currentPlayer.isHuman}
             >
-              {isRolling ? <Dices className="animate-spin" /> : diceVal || '🎲'}
+              {isRolling ? <Dices className="animate-spin w-10 h-10" /> : diceVal || '🎲'}
             </Button>
-            
-            <div className="absolute top-2 left-1/2 -translate-x-1/2">
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm">Exit</Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure you want to exit?</AlertDialogTitle>
-                            <AlertDialogDescription>Your current game progress will be lost.</AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogAction onClick={onLeave}>Confirm Exit</AlertDialogAction>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    </AlertDialogContent>
-                </AlertDialog>
-            </div>
         </div>
 
-        <div className="w-full flex justify-between items-center px-4 absolute bottom-10">
+        <div className="w-full flex justify-between items-center px-4 absolute bottom-14">
             <h2 className="font-black text-lg text-white">{players[3].name}</h2>
             <h2 className="font-black text-lg text-white">{players[2].name}</h2>
         </div>
