@@ -1,12 +1,9 @@
 "use client";
 
-import { useState } from 'react';
 import type { User } from '@/lib/types';
-import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { Input } from './ui/input';
 import { User as UserIcon, Check, Swords } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
@@ -14,7 +11,6 @@ interface ProfileScreenProps {
   user: User;
   allUsers: Record<string, User>;
   onBack: () => void;
-  onAddFriend: (uid: string) => void;
 }
 
 const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string, value: string | number }) => (
@@ -26,16 +22,8 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
     </div>
 );
 
-export default function ProfileScreen({ user, allUsers, onBack, onAddFriend }: ProfileScreenProps) {
+export default function ProfileScreen({ user, allUsers, onBack }: ProfileScreenProps) {
   const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
-  const [friendUID, setFriendUID] = useState('');
-
-  const handleAddFriend = () => {
-    if(friendUID.trim()) {
-        onAddFriend(friendUID.trim());
-        setFriendUID('');
-    }
-  };
 
   return (
     <Card className="bg-gradient-to-b from-white/5 to-transparent border-white/10 mt-3">
@@ -63,18 +51,8 @@ export default function ProfileScreen({ user, allUsers, onBack, onAddFriend }: P
             </div>
 
             <div className="mt-4">
-                <h3 className="font-bold text-white mb-2">Friends (add by UID)</h3>
-                <div className="flex gap-2">
-                    <Input
-                        id="friendUID"
-                        placeholder="Friend UID"
-                        value={friendUID}
-                        onChange={(e) => setFriendUID(e.target.value)}
-                        className="bg-black/20 border-white/10"
-                    />
-                    <Button onClick={handleAddFriend} className="bg-accent text-accent-foreground font-bold">Add</Button>
-                </div>
-                <div id="friendsList" className="mt-3 space-y-1">
+                <h3 className="font-bold text-white mb-2">Friends</h3>
+                <div id="friendsList" className="mt-3 space-y-1 max-h-48 overflow-y-auto">
                     {user.friends.length > 0 ? user.friends.map(fid => {
                         const friend = allUsers[fid];
                         return (
@@ -84,7 +62,7 @@ export default function ProfileScreen({ user, allUsers, onBack, onAddFriend }: P
                             </div>
                         );
                     }) : (
-                        <p className="text-sm text-muted-foreground text-center p-4">No friends yet. Add one above!</p>
+                        <p className="text-sm text-muted-foreground text-center p-4">No friends yet. Add one from the lobby!</p>
                     )}
                 </div>
             </div>

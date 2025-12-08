@@ -10,10 +10,11 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { CreateAccountModal } from '@/components/modals';
+import { CreateAccountModal, AddFriendModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
+import GameModes from './game-modes';
 
 const useAudio = () => {
     const [audioCtx, setAudioCtx] = useState<AudioContext | null>(null);
@@ -61,6 +62,7 @@ export default function LudoGame() {
   const { users, currentUser, createUser, ensureGuestUser, updateUser, addFriend } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isCreateAccountModalOpen, setCreateAccountModalOpen] = useState(false);
+  const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
   const { toast } = useToast();
   const playSound = useAudio();
   
@@ -128,6 +130,9 @@ export default function LudoGame() {
         description: result.message,
         variant: result.success ? 'default' : 'destructive'
     });
+    if (result.success) {
+      setAddFriendModalOpen(false);
+    }
   }, [addFriend, toast]);
   
   if (screen === 'splash') {
@@ -137,10 +142,15 @@ export default function LudoGame() {
   const renderScreen = () => {
     switch(screen) {
         case 'lobby':
-            return <Lobby
-                        onStartGame={handleStartGame}
-                        onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
-                    />;
+            return (
+              <>
+                <Lobby
+                  onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
+                  onAddFriendClick={() => setAddFriendModalOpen(true)}
+                />
+                <GameModes onStartGame={handleStartGame} />
+              </>
+            );
         case 'game':
             if (gameState.winner) {
                  return <GameOverScreen gameState={gameState} onLeave={handleLeaveGame} />;
@@ -157,7 +167,6 @@ export default function LudoGame() {
                         user={currentUser}
                         allUsers={users}
                         onBack={() => { setScreen('lobby'); playSound('click'); }}
-                        onAddFriend={handleAddFriend}
                     />
         case 'leaderboard':
             return <LeaderboardScreen
@@ -165,10 +174,15 @@ export default function LudoGame() {
                         onClose={() => { setScreen('lobby'); playSound('click'); }}
                     />
         default:
-            return <Lobby
-                        onStartGame={handleStartGame}
-                        onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
-                    />;
+             return (
+              <>
+                <Lobby
+                  onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
+                  onAddFriendClick={() => setAddFriendModalOpen(true)}
+                />
+                <GameModes onStartGame={handleStartGame} />
+              </>
+            );
     }
   }
 
@@ -182,6 +196,11 @@ export default function LudoGame() {
         isOpen={isCreateAccountModalOpen}
         onClose={() => setCreateAccountModalOpen(false)}
         onCreate={handleCreateAccount}
+      />
+      <AddFriendModal
+        isOpen={isAddFriendModalOpen}
+        onClose={() => setAddFriendModalOpen(false)}
+        onAdd={handleAddFriend}
       />
     </>
   );
