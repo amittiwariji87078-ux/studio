@@ -1,0 +1,42 @@
+export type PlayerColor = 'Red' | 'Green' | 'Yellow' | 'Blue';
+
+export interface Player {
+  id: number;
+  name: string;
+  color: PlayerColor;
+  isHuman: boolean;
+  isAI?: boolean;
+}
+
+export type TokenState = number[]; // Array of 4 token positions, -1 for base
+
+export interface GameState {
+  gameMode: 'computer' | 'pass-n-play' | null;
+  players: Player[];
+  tokens: Record<number, TokenState>;
+  turn: number;
+  diceVal: number | null;
+  winner: Player | null;
+  isRolling: boolean;
+  gameId: number;
+  history: { tokens: Record<number, TokenState>; turn: number }[];
+  aiDifficulty: 'easy' | 'normal' | 'hard';
+}
+
+export interface User {
+  uid: string;
+  name: string;
+  games: number;
+  wins: number;
+  captures: number;
+  score: number;
+  friends: string[];
+}
+
+export interface PossibleMove {
+  tokenIndex: number;
+  newPosition: number;
+  isKill: boolean;
+}
+
+export type Screen = 'splash' | 'lobby' | 'game' | 'profile' | 'leaderboard';

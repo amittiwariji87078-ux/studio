@@ -1,0 +1,54 @@
+"use client";
+
+import type { User } from '@/lib/types';
+import { Button } from './ui/button';
+import { Card, CardContent, CardHeader } from './ui/card';
+import { Crown } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+
+interface LeaderboardScreenProps {
+  users: User[];
+  onClose: () => void;
+}
+
+export default function LeaderboardScreen({ users, onClose }: LeaderboardScreenProps) {
+  const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
+  
+  const rankColors = [
+    'text-yellow-400',
+    'text-gray-300',
+    'text-yellow-600',
+  ];
+
+  return (
+    <Card className="bg-gradient-to-b from-white/5 to-transparent border-white/10 mt-3">
+      <CardHeader className="p-4">
+        <div className="flex justify-between items-center">
+            <h2 className="font-black text-xl text-white flex items-center gap-2"><Crown /> Leaderboard</h2>
+            <Button variant="secondary" onClick={onClose}>Close</Button>
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 pt-0">
+        <div className="space-y-2">
+          {users.map((user, index) => (
+            <div key={user.uid} className="flex justify-between items-center p-2 rounded-lg bg-white/5 border-b border-white/5 last:border-b-0">
+              <div className="flex items-center gap-3">
+                <span className={`font-black text-lg w-6 text-center ${rankColors[index] || 'text-muted-foreground'}`}>{index + 1}</span>
+                <Avatar className="h-10 w-10 rounded-lg">
+                    {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="avatar" />}
+                    <AvatarFallback className="rounded-lg bg-primary/20">{user.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div>
+                    <div className="font-bold text-white">{user.name}</div>
+                    <div className="text-xs text-muted-foreground font-mono">{user.uid}</div>
+                </div>
+              </div>
+              <div className="font-black text-accent text-lg">{user.score}</div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

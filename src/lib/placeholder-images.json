@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "logo",
+      "description": "OMG Ludo game logo",
+      "imageUrl": "https://picsum.photos/seed/omgludo/110/110",
+      "imageHint": "ludo logo"
+    },
+    {
+      "id": "avatar",
+      "description": "Default user avatar",
+      "imageUrl": "https://images.unsplash.com/photo-1645763341075-663e2237018d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwbGF5ZXIlMjBhdmF0YXJ8ZW58MHx8fHwxNzY1MTMzOTAzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "player avatar"
+    },
+    {
+      "id": "banner",
+      "description": "Ludo King banner image",
+      "imageUrl": "https://images.unsplash.com/photo-1645447662764-b621f2c04129?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxnYW1lJTIwYmFubmVyfGVufDB8fHx8MTc2NTE2MTE0OXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "game banner"
+    },
+    {
+      "id": "board-bg",
+      "description": "Ludo board background texture",
+      "imageUrl": "https://images.unsplash.com/photo-1546484396-fb3fc6f95f98?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHx3b29kJTIwdGV4dHVyZXxlbnwwfHx8fDE3NjUxNDIxOTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wood texture"
+    }
+  ]
 }

@@ -1,0 +1,34 @@
+"use client";
+
+import Image from 'next/image';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import type { User } from '@/lib/types';
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Coins } from 'lucide-react';
+
+interface TopBarProps {
+  user: User;
+}
+
+export default function TopBar({ user }: TopBarProps) {
+  const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
+
+  return (
+    <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-gradient-to-b from-white/5 to-white/[.01] mb-3">
+      <div className="flex gap-3 items-center">
+        <Avatar className="h-12 w-12 rounded-xl border-2 border-white/5">
+          {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="avatar" data-ai-hint={avatarImg.imageHint}/>}
+          <AvatarFallback className="bg-primary/20 rounded-xl">{user.name.charAt(0)}</AvatarFallback>
+        </Avatar>
+        <div>
+          <div className="font-extrabold text-white">{user.name}</div>
+          <div className="text-xs text-muted-foreground">Welcome</div>
+        </div>
+      </div>
+      <div className="ml-auto font-extrabold text-accent flex gap-2 items-center bg-black/20 px-3 py-1.5 rounded-lg">
+        <Coins className="w-4 h-4 text-yellow-400" />
+        <span>{user.score}</span>
+      </div>
+    </div>
+  );
+}
