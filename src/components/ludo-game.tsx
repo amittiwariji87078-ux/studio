@@ -13,6 +13,7 @@ import LeaderboardScreen from '@/components/leaderboard-screen';
 import { CreateAccountModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
+import { cn } from '@/lib/utils';
 
 const useAudio = () => {
     const [audioCtx, setAudioCtx] = useState<AudioContext | null>(null);
@@ -72,6 +73,17 @@ export default function LudoGame() {
     }, 2500);
     return () => clearTimeout(timer);
   }, [ensureGuestUser]);
+  
+  useEffect(() => {
+    const body = document.body;
+    if (screen === 'lobby') {
+        body.classList.remove('game-bg');
+        body.classList.add('lobby-bg');
+    } else {
+        body.classList.remove('lobby-bg');
+        body.classList.add('game-bg');
+    }
+  }, [screen]);
 
   const handleStartGame = useCallback((gameMode: 'computer' | 'pass-n-play') => {
     if (!currentUser) return;
@@ -91,7 +103,7 @@ export default function LudoGame() {
                  updateUser(currentUser.uid, {
                     games: currentUser.games + 1,
                     wins: currentUser.wins + (gameState.winner?.id === player.id ? 1 : 0),
-                    score: finalScores[playerId], // Update with final score from game state
+                    score: currentUser.score + (finalScores[playerId] || 0), // Add game score to total
                 });
             }
         });
@@ -162,7 +174,7 @@ export default function LudoGame() {
 
   return (
     <>
-      {currentUser && <TopBar user={currentUser} onProfileClick={() => { setScreen('profile'); playSound('click'); }} />}
+      {currentUser && screen !== 'game' && <TopBar user={currentUser} onProfileClick={() => { setScreen('profile'); playSound('click'); }} />}
       
       {renderScreen()}
 

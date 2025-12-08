@@ -28,15 +28,24 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
   const { turn, players, diceVal, isRolling, winner, tokens, aiDifficulty, scores } = gameState;
   const currentPlayer = players[turn];
   const [possibleMoves, setPossibleMoves] = useState<any[]>([]);
+  const [animatedDice, setAnimatedDice] = useState<number | null>(null);
 
   const handleRollDice = () => {
-    if (diceVal !== null || isRolling || !currentPlayer.isHuman) return;
+    if (isRolling || !currentPlayer.isHuman) return;
     playSound('roll');
     dispatch({ type: 'START_ROLL' });
-    setTimeout(() => {
-      const roll = Math.floor(Math.random() * 6) + 1;
-      dispatch({ type: 'SET_DICE_VAL', value: roll });
-    }, 300); // Animation duration for dice roll
+
+    let rollCount = 0;
+    const rollInterval = setInterval(() => {
+        setAnimatedDice(Math.floor(Math.random() * 6) + 1);
+        rollCount++;
+        if (rollCount > 10) { // animate for a short duration
+            clearInterval(rollInterval);
+            const roll = Math.floor(Math.random() * 6) + 1;
+            dispatch({ type: 'SET_DICE_VAL', value: roll });
+            setAnimatedDice(roll);
+        }
+    }, 50);
   };
   
   useEffect(() => {
@@ -71,8 +80,12 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
       }
     } else {
       setPossibleMoves([]);
+      if (!isRolling) {
+          setAnimatedDice(null);
+      }
     }
-  }, [diceVal, turn, currentPlayer.isAI, getPossibleMoves, dispatch, tokens, turn, aiDifficulty]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diceVal, turn, currentPlayer.isAI]);
 
   const handleTokenMove = (tokenIndex: number) => {
     if (diceVal === null) return;
@@ -95,6 +108,7 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
     } else if (winner) {
         playSound('win');
     } else {
+      // Allow rolling again if 6
       setTimeout(() => dispatch({ type: 'SET_DICE_VAL', value: null }), 500);
     }
   };
@@ -102,9 +116,9 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
   const diceColor = playerColorCSS[currentPlayer.color];
 
   return (
-    <div className="relative flex flex-col h-full items-center justify-center p-1">
+    <div className="relative flex flex-col h-full items-center justify-between py-4">
         
-        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30">
+        <div className="w-full flex justify-between items-center">
             <AlertDialog>
                 <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="sm" className="bg-yellow-400 text-black hover:bg-yellow-500 font-bold">Exit</Button>
@@ -120,12 +134,12 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
             </AlertDialog>
         </div>
 
-        <div className="w-full max-w-md absolute top-12 flex justify-between items-start px-2">
+        <div className="w-full max-w-md flex justify-between items-start px-2">
              <PlayerInfo player={players[0]} score={scores[0]} isTurn={turn === 0}/>
              <PlayerInfo player={players[1]} score={scores[1]} isTurn={turn === 1}/>
         </div>
 
-        <div className="relative w-full max-w-md aspect-square">
+        <div className="relative w-full max-w-md aspect-square my-4">
             <LudoBoard
                 tokens={tokens}
                 players={players}
@@ -136,19 +150,19 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
             />
         </div>
         
-        <div className="w-full max-w-md absolute bottom-12 flex justify-between items-end px-2">
-             <PlayerInfo player={players[3]} score={scores[3]} isTurn={turn === 3}/>
+        <div className="w-full max-w-md flex justify-between items-end px-2">
              <PlayerInfo player={players[2]} score={scores[2]} isTurn={turn === 2}/>
+             <PlayerInfo player={players[3]} score={scores[3]} isTurn={turn === 3}/>
         </div>
 
-        <div className="absolute bottom-[-2rem] w-full flex justify-center items-center h-24">
+        <div className="w-full flex justify-center items-center h-24 mt-4">
             <Button
               className="w-24 h-24 rounded-full text-5xl font-black shadow-lg border-4 border-white/50 flex items-center justify-center"
               style={{ backgroundColor: diceColor }}
               onClick={handleRollDice}
-              disabled={diceVal !== null || isRolling || winner !== null || !currentPlayer.isHuman}
+              disabled={isRolling || winner !== null || !currentPlayer.isHuman}
             >
-              {isRolling ? <Dices className="animate-spin w-12 h-12" /> : diceVal || '🎲'}
+              {isRolling ? <Dices className="animate-spin w-12 h-12" /> : animatedDice || diceVal || '🎲'}
             </Button>
         </div>
     </div>

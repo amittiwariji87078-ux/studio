@@ -82,7 +82,16 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+.lobby-bg {
+    background: radial-gradient(ellipse at bottom, hsl(var(--primary) / 0.2), transparent 60%),
+                linear-gradient(180deg, hsl(var(--background)), hsl(218, 95%, 10%));
+    min-height: 100vh;
+}
+
+.game-bg {
     background: linear-gradient(180deg, hsl(var(--background)), hsl(218, 95%, 10%));
     min-height: 100vh;
-  }
 }
