@@ -67,30 +67,39 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         const newTokens = JSON.parse(JSON.stringify(state.tokens));
         const currentPos = newTokens[playerId][tokenIndex];
         let newPos = currentPos;
+        const player = state.players[playerId];
 
         // Move out of base
         if (currentPos === -1 && state.diceVal === 6) {
-            newPos = PLAYER_START_POSITIONS[state.players[playerId].color];
+            newPos = PLAYER_START_POSITIONS[player.color];
         } else if (currentPos !== -1 && currentPos < FINISH_POSITION) {
-            const homeStretchStart = PLAYER_HOME_STRETCH_START[state.players[playerId].color];
-            const startPos = PLAYER_START_POSITIONS[state.players[playerId].color];
-
-            // Entering home stretch
-            if (currentPos <= homeStretchStart && (currentPos + state.diceVal) > homeStretchStart && startPos > homeStretchStart) { // For Red
-                 newPos = 51 + (currentPos + state.diceVal - homeStretchStart);
-            } else if (currentPos < startPos && currentPos + state.diceVal >= startPos && currentPos > homeStretchStart) { // For others when wrapping around
-                 newPos = (currentPos + state.diceVal) % PATH_LENGTH;
-            } else if (currentPos >= 52) { // Already in home stretch
+            const homeStretchStart = PLAYER_HOME_STRETCH_START[player.color];
+            
+            if (currentPos >= 52) { // Already in home stretch
                  newPos = currentPos + state.diceVal;
-            } else { // Normal move
-                 newPos = (currentPos + state.diceVal) % PATH_LENGTH;
+            } else { // On main path
+                const nextPathPos = currentPos + state.diceVal;
+
+                // Check for wrap around for players other than Red
+                if (player.color !== 'Red' && currentPos < PLAYER_START_POSITIONS.Red && nextPathPos >= PLAYER_START_POSITIONS.Red) {
+                    // It doesn't wrap into home stretch, it wraps around the main board
+                }
+
+                // Check for entering home stretch
+                if (currentPos < homeStretchStart && nextPathPos >= homeStretchStart && ( (player.color === 'Red' && currentPos < 52) || (player.color !== 'Red' && currentPos > 0) ) ) {
+                     const stepsIntoHome = nextPathPos - homeStretchStart;
+                     newPos = 52 + stepsIntoHome;
+                } else {
+                     newPos = nextPathPos % PATH_LENGTH;
+                     if (newPos === 0) newPos = PATH_LENGTH; // position 52 is 0 in modulo
+                }
             }
         }
         
         if (newPos >= 52 + HOME_STRETCH_LENGTH) newPos = FINISH_POSITION; // Reached home
 
         // check for kill
-        if (newPos < PATH_LENGTH && !SAFE_ZONES.has(newPos)) {
+        if (newPos > 0 && newPos <= PATH_LENGTH && !SAFE_ZONES.has(newPos)) {
             for (let pId = 0; pId < state.players.length; pId++) {
                 if (pId !== playerId) {
                     newTokens[pId] = newTokens[pId].map((pos: number) => pos === newPos ? -1 : pos) as TokenState;
@@ -167,13 +176,12 @@ export const useGameEngine = () => {
             }
         } else {
             // Check for entry into home stretch
-            const pathTurns = (startPos > homeStretchStart) // Red player
-                ? (pos > homeStretchStart)
-                : (pos <= homeStretchStart && (pos + dice) > homeStretchStart);
+            const pathTurns = (pos < homeStretchStart && (pos + dice) >= homeStretchStart);
+            const isRedCrossingFinish = player.color === 'Red' && pos < 52 && (pos + dice) >= 52;
 
-            if (pathTurns) {
+            if (isRedCrossingFinish || (pathTurns && player.color !== 'Red')) {
                 const homeSteps = (pos + dice) - homeStretchStart;
-                newPos = 51 + homeSteps;
+                newPos = 52 + homeSteps;
                 if(homeSteps <= HOME_STRETCH_LENGTH) {
                    moves.push({ tokenIndex: i, newPosition: newPos, isKill: false });
                 } else if (homeSteps === HOME_STRETCH_LENGTH + 1) {
@@ -181,6 +189,7 @@ export const useGameEngine = () => {
                 }
             } else {
                 newPos = (pos + dice) % PATH_LENGTH;
+                if (newPos === 0) newPos = PATH_LENGTH; // Path is 1-52
                 moves.push({ tokenIndex: i, newPosition: newPos, isKill: false });
             }
         }

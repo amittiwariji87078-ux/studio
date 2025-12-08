@@ -16,47 +16,59 @@ interface LudoBoardProps {
     turnPlayerId: number;
 }
 
-const cellColorClasses: { [key: string]: string } = {
-  'base-red': 'bg-red-500/20',
-  'base-blue': 'bg-blue-500/20',
-  'base-green': 'bg-green-500/20',
-  'base-yellow': 'bg-yellow-500/20',
-  'home-red': 'bg-red-500/40',
-  'home-blue': 'bg-blue-500/40',
-  'home-green': 'bg-green-500/40',
-  'home-yellow': 'bg-yellow-500/40',
-  'safe': 'bg-white/10',
-  'path': 'bg-white/5',
-  'home-triangle': 'bg-gradient-to-br from-red-500 via-blue-500 to-yellow-500',
-};
-
-const playerColorCSS: Record<string, string> = {
+export const playerColorCSS: Record<string, string> = {
     Red: 'hsl(var(--p-red))',
     Blue: 'hsl(var(--p-blue))',
     Green: 'hsl(var(--p-green))',
     Yellow: 'hsl(var(--p-yellow))',
 };
 
-// Memoize board cells to prevent re-renders on every token move
-const BoardCells = React.memo(() => {
+const cellColorClasses: { [key: string]: string } = {
+  'base-red': 'bg-red-500/20',
+  'base-blue': 'bg-blue-500/20',
+  'base-green': 'bg-green-500/20',
+  'base-yellow': 'bg-yellow-500/20',
+  'home-red': 'bg-red-500',
+  'home-blue': 'bg-blue-500',
+  'home-green': 'bg-green-500',
+  'home-yellow': 'bg-yellow-500',
+  'safe': 'bg-gray-500/30',
+  'path': 'bg-white/10',
+  'home-triangle': 'bg-transparent',
+};
+
+const BoardCells = React.memo(({ turnPlayerId, players }: { turnPlayerId: number; players: Player[] }) => {
+    const turnColor = players[turnPlayerId]?.color.toLowerCase();
+    
     return (
         <>
             {BOARD_LAYOUT.flat().map((type, i) => {
                 const isStart = Object.values(PLAYER_START_POSITIONS).includes(MAIN_PATH.findIndex(p => p.r * GRID_SIZE + p.c === i));
+                const isTurnHighlightArea = type && turnColor && type.includes(turnColor);
+
                 return (
                     <div
                         key={i}
                         className={cn(
-                            "rounded-md flex items-center justify-center aspect-square",
+                            "flex items-center justify-center aspect-square",
                             type ? cellColorClasses[type] : 'bg-transparent',
+                            isTurnHighlightArea && "animate-pulse ring-2 ring-offset-0 ring-offset-background ring-white/50",
+                             (type?.startsWith('base') || type?.startsWith('home-')) && "border border-black/10"
                         )}
                     >
-                        {type === 'safe' && <Star className="w-3 h-3 text-yellow-300/50" />}
-                        {type === 'home-triangle' && <Home className="w-8 h-8 text-white/80" />}
-                        {isStart && <Star className="w-4 h-4 text-white/70" />}
+                        {type === 'safe' && <Star className="w-4 h-4 text-white/50" />}
+                        {type && type.startsWith('base-') && <div className="w-6 h-6 rounded-full bg-black/10 border-2 border-white/10"></div>}
                     </div>
                 );
             })}
+             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[40%] h-[40%]">
+                <div className="w-full h-full relative">
+                    <div className="absolute top-0 left-0 w-1/2 h-1/2 bg-red-500" style={{clipPath: 'polygon(0 0, 100% 0, 0 100%)'}}></div>
+                    <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-blue-500" style={{clipPath: 'polygon(100% 0, 100% 100%, 0 0)'}}></div>
+                    <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-green-500" style={{clipPath: 'polygon(100% 100%, 0 100%, 100% 0)'}}></div>
+                    <div className="absolute bottom-0 left-0 w-1/2 h-1/2 bg-yellow-500" style={{clipPath: 'polygon(0 100%, 0 0, 100% 100%)'}}></div>
+                </div>
+            </div>
         </>
     );
 });
@@ -67,35 +79,38 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
   const boardRef = React.useRef<HTMLDivElement>(null);
   
   const getTokenPosition = (playerId: number, tokenIndex: number): { top: string; left: string } => {
-    const pos = tokens[playerId][tokenIndex];
+    const pos = tokens[playerId]?.[tokenIndex];
+    if (pos === undefined) return { top: '50%', left: '50%'};
+
     let gridPos: { r: number; c: number } | null = null;
     
     if (pos === -1) {
       gridPos = PLAYER_BASE_POSITIONS[playerId][tokenIndex];
-    } else if (pos >= 52 && pos < FINISH_POSITION) { // Home stretch
+    } else if (pos >= 52 && pos < FINISH_POSITION) {
       const homeIndex = pos - 52;
       if (HOME_STRETCHES[playerId] && HOME_STRETCHES[playerId][homeIndex]) {
         gridPos = HOME_STRETCHES[playerId][homeIndex];
       }
-    } else if (pos === FINISH_POSITION) { // Finished
-      gridPos = { r: 7, c: 7 };
-    } else if (pos >= 0 && pos < MAIN_PATH.length) { // Main path
-      gridPos = MAIN_PATH[pos];
+    } else if (pos === FINISH_POSITION) {
+        const homeStretchEnd = HOME_STRETCHES[playerId][5];
+        const offsets = [{r: -0.5, c: -0.5}, {r: -0.5, c: 0.5}, {r: 0.5, c: -0.5}, {r: 0.5, c: 0.5}];
+        gridPos = { r: homeStretchEnd.r + offsets[tokenIndex].r, c: homeStretchEnd.c + offsets[tokenIndex].c };
+    } else if (pos > 0 && pos <= MAIN_PATH.length) {
+      gridPos = MAIN_PATH[pos-1];
     }
 
     if (!gridPos) return { top: '50%', left: '50%' };
     
-    const top = `${(gridPos.r / GRID_SIZE) * 100}%`;
-    const left = `${(gridPos.c / GRID_SIZE) * 100}%`;
+    const top = `${(gridPos.r / GRID_SIZE) * 100 + (100 / GRID_SIZE / 2)}%`;
+    const left = `${(gridPos.c / GRID_SIZE) * 100 + (100 / GRID_SIZE / 2)}%`;
     
     return { top, left };
   };
 
   return (
-    <div ref={boardRef} className="w-full aspect-square bg-[#07294b] rounded-xl overflow-hidden relative shadow-lg shadow-black/60">
-        <div className="absolute inset-0 bg-no-repeat bg-center bg-cover opacity-5 pointer-events-none" style={{backgroundImage: "url('https://www.transparenttextures.com/patterns/wood-pattern.png')"}}></div>
-        <div className="relative w-[96%] h-[96%] m-auto grid grid-cols-15 grid-rows-15 gap-1 z-10 p-1 md:p-2">
-            <BoardCells />
+    <div ref={boardRef} className="w-full aspect-square bg-[#0c1834] rounded-xl overflow-hidden relative shadow-lg shadow-black/60 border-4 border-gray-800 p-1">
+        <div className="relative w-full h-full grid grid-cols-15 grid-rows-15 gap-0.5 z-0">
+            <BoardCells turnPlayerId={turnPlayerId} players={players} />
             {players.map(player =>
                 tokens[player.id]?.map((pos, ti) => {
                     const isTurnPlayer = player.id === turnPlayerId;
@@ -108,18 +123,17 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
                             style={{
                                 ...getTokenPosition(player.id, ti),
                                 backgroundColor: playerColorCSS[player.color],
-                                width: '6.66%', 
-                                height: '6.66%',
+                                width: '6.0%', 
+                                height: '6.0%',
                             }}
                             className={cn(
-                                "token absolute rounded-full flex items-center justify-center text-white font-black text-xs md:text-sm shadow-lg shadow-black/60 transition-all duration-300 ease-in-out -translate-x-1/2 -translate-y-1/2",
-                                pos === -1 && 'w-[5.5%] h-[5.5%]',
+                                "token absolute rounded-full flex items-center justify-center text-white font-black text-xs md:text-sm shadow-lg shadow-black/60 transition-all duration-300 ease-in-out border-2 border-white/50 -translate-x-1/2 -translate-y-1/2 z-10",
                                 isHumanTurn && isTurnPlayer && 'cursor-pointer',
-                                canMove && "animate-pulse ring-2 ring-white ring-offset-2 ring-offset-black/50 scale-110",
+                                canMove && "animate-pulse ring-4 ring-white ring-offset-2 ring-offset-black/50 scale-125 z-20",
                                 highlightedSuggestion === ti && "ring-4 ring-offset-4 ring-cyan-400"
                             )}
                         >
-                            {pos === FINISH_POSITION ? <Home className="w-4 h-4"/> : (ti + 1) }
+                            <div className="w-3 h-3 rounded-full bg-white/50"></div>
                         </div>
                     )
                 })
