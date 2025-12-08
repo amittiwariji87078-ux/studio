@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { GameState, Player, PossibleMove } from '@/lib/types';
 import LudoBoard from './ludo-board';
 import { Button } from './ui/button';
-import { Dices, Lightbulb } from 'lucide-react';
+import { Dices, HeartPulse } from 'lucide-react';
 import { getAiMove } from '@/ai/flows/ai-opponent';
 import { aiMoveSuggestion } from '@/ai/flows/ai-move-suggestion';
 import { useToast } from '@/hooks/use-toast';
@@ -287,8 +287,8 @@ export default function GameScreen({
             disabled={isSuggestingMove || !canSuggest}
             className="font-bold"
         >
-            <Lightbulb className="mr-2 h-4 w-4" />
-            AI Suggestion
+            <HeartPulse className="mr-2 h-4 w-4" />
+            Lifeline
         </Button>
         
       </div>

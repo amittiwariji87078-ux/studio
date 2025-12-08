@@ -15,7 +15,7 @@ import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare, Crown, Gem } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
@@ -338,32 +338,82 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
     const canAfford = currentUser && currentUser.score >= 100;
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-md bg-card border-border">
+            <DialogContent className="sm:max-w-lg bg-card border-border">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2"><ShoppingCart /> Shop</DialogTitle>
-                    <DialogDescription>
-                        Use your coins to buy items.
-                    </DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-4 py-4">
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
-                        <div className="flex items-center gap-3">
-                             <Shield className="w-8 h-8 text-blue-400" />
-                             <div>
-                                <p className="font-bold text-white">Protection Star</p>
-                                <p className="text-xs text-muted-foreground">Prevents star loss on defeat.</p>
-                             </div>
+
+                <Tabs defaultValue="items" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="items">Items</TabsTrigger>
+                        <TabsTrigger value="lifelines">Lifelines</TabsTrigger>
+                        <TabsTrigger value="memberships">Memberships</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="items">
+                        <div className="grid gap-4 py-4">
+                            <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
+                                <div className="flex items-center gap-3">
+                                     <Shield className="w-8 h-8 text-blue-400" />
+                                     <div>
+                                        <p className="font-bold text-white">Protection Star</p>
+                                        <p className="text-xs text-muted-foreground">Prevents star loss on defeat.</p>
+                                     </div>
+                                </div>
+                                <Button 
+                                    onClick={() => onPurchase('protection_star')}
+                                    disabled={!canAfford}
+                                    className="font-bold"
+                                >
+                                    100 Coins
+                                </Button>
+                            </div>
+                             {/* More items can be added here */}
                         </div>
-                        <Button 
-                            onClick={() => onPurchase('protection_star')}
-                            disabled={!canAfford}
-                            className="font-bold"
-                        >
-                            100 Coins
-                        </Button>
-                    </div>
-                     {/* More items can be added here */}
-                </div>
+                    </TabsContent>
+
+                    <TabsContent value="lifelines">
+                        <div className="text-center py-8 text-muted-foreground">
+                            <p>Lifeline items coming soon!</p>
+                        </div>
+                    </TabsContent>
+
+                    <TabsContent value="memberships">
+                         <div className="grid gap-4 py-4">
+                            {/* Weekly Membership */}
+                            <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-400/20">
+                                <div className="flex items-center gap-3">
+                                     <Gem className="w-8 h-8 text-purple-400" />
+                                     <div>
+                                        <p className="font-bold text-white">Weekly Membership</p>
+                                        <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
+                                            <li>100 Coins Daily</li>
+                                            <li>2 Protection Stars Daily</li>
+                                        </ul>
+                                     </div>
+                                </div>
+                                <Button className="font-bold bg-purple-600 hover:bg-purple-700">₹9 / week</Button>
+                            </div>
+                            {/* Monthly Membership */}
+                            <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border border-yellow-400/20">
+                                <div className="flex items-center gap-3">
+                                     <Crown className="w-8 h-8 text-yellow-400" />
+                                     <div>
+                                        <p className="font-bold text-white">Monthly Membership</p>
+                                        <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
+                                            <li>10,000 Coins Instantly</li>
+                                            <li>100 Coins Daily for 30 days</li>
+                                            <li>2 Lifeline uses per game</li>
+                                        </ul>
+                                     </div>
+                                </div>
+                                <Button className="font-bold bg-yellow-500 hover:bg-yellow-600 text-black">₹49 / month</Button>
+                            </div>
+                        </div>
+                    </TabsContent>
+                </Tabs>
+
+
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Close</Button>
                 </DialogFooter>
