@@ -62,7 +62,7 @@ export default function GameScreen({
   onLeave,
   playSound,
 }: GameScreenProps) {
-  const { turn, players, diceVal, isRolling, winner, tokens, aiDifficulty, scores, gameMode, turnTimer, turnStartTime } =
+  const { turn, players, diceVal, isRolling, winner, tokens, aiDifficulty, scores, gameMode, turnStartTime } =
     gameState;
   const currentPlayer = players[turn];
   const [possibleMoves, setPossibleMoves] = useState<any[]>([]);
@@ -72,9 +72,9 @@ export default function GameScreen({
 
   // Timer logic
   useEffect(() => {
-    if (winner) {
+    if (winner || !turnStartTime) {
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
-      if (turnTimer) clearTimeout(turnTimer);
+      setTimerProgress(100);
       return;
     }
 
@@ -82,20 +82,18 @@ export default function GameScreen({
       clearInterval(timerIntervalRef.current);
     }
 
-    if (turnStartTime) {
-      timerIntervalRef.current = setInterval(() => {
+    timerIntervalRef.current = setInterval(() => {
         const elapsed = Date.now() - turnStartTime;
         const progress = Math.max(0, 100 - (elapsed / TURN_DURATION) * 100);
         setTimerProgress(progress);
-      }, 100);
-    }
+    }, 100);
     
     return () => {
         if (timerIntervalRef.current) {
             clearInterval(timerIntervalRef.current);
         }
     };
-  }, [turn, winner, turnStartTime, turnTimer]);
+  }, [turn, winner, turnStartTime, gameState.gameId]);
 
   const handleRollDice = () => {
     const isMyTurn = (gameMode === 'pass-n-play' && currentPlayer.isHuman) || (gameMode === 'computer' && turn === 0)
@@ -118,7 +116,7 @@ export default function GameScreen({
   };
 
   useEffect(() => {
-    if (winner) return;
+    if (winner || turn < 0) return;
 
     // AI's turn to roll
     if (currentPlayer?.isAI && !isRolling && diceVal === null) {
@@ -181,7 +179,7 @@ export default function GameScreen({
         setAnimatedDice(null);
       }
     }
-  }, [diceVal, turn, currentPlayer?.isAI, isRolling, winner, getPossibleMoves, dispatch, tokens, aiDifficulty, playSound]); 
+  }, [diceVal, turn, currentPlayer?.isAI, isRolling, winner, getPossibleMoves, dispatch, tokens, aiDifficulty, playSound, gameState.gameId]); 
 
   const handleTokenMove = (tokenIndex: number) => {
     if (diceVal === null) return;
