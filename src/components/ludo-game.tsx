@@ -12,6 +12,7 @@ import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
 import { CreateAccountModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
+import GameOverScreen from './game-over-screen';
 
 const useAudio = () => {
     const [audioCtx, setAudioCtx] = useState<AudioContext | null>(null);
@@ -36,7 +37,7 @@ const useAudio = () => {
         const g = audioCtx.createGain();
         g.gain.setValueAtTime(0.1, audioCtx.currentTime);
         o.connect(g);
-        g.connect(audioCtx.destination);
+g.connect(audioCtx.destination);
         
         switch(type) {
             case 'roll': o.frequency.value = 660; break;
@@ -81,16 +82,23 @@ export default function LudoGame() {
 
   const handleLeaveGame = useCallback(() => {
     playSound('click');
-    if (gameState.winner) {
-        const playerWon = gameState.winner.id === 0;
-        updateUser(currentUser!.uid, {
-            games: currentUser!.games + 1,
-            wins: currentUser!.wins + (playerWon ? 1 : 0),
-            score: currentUser!.score + (playerWon ? 50 : -10),
+    if (gameState.winner && currentUser) {
+        const finalScores = gameState.scores;
+        Object.keys(finalScores).forEach(playerIdStr => {
+            const playerId = parseInt(playerIdStr, 10);
+            const player = gameState.players.find(p => p.id === playerId);
+            if (player?.isHuman && player.id === currentUser.id) { // Only update the human user
+                 updateUser(currentUser.uid, {
+                    games: currentUser.games + 1,
+                    wins: currentUser.wins + (gameState.winner?.id === player.id ? 1 : 0),
+                    score: finalScores[playerId], // Update with final score from game state
+                });
+            }
         });
     }
+    dispatchGameAction({ type: 'RESET_GAME' });
     setScreen('lobby');
-  }, [gameState.winner, currentUser, updateUser, playSound]);
+  }, [gameState, currentUser, updateUser, playSound, dispatchGameAction]);
 
   const handleCreateAccount = useCallback((name: string) => {
     const newUser = createUser(name);
@@ -114,45 +122,49 @@ export default function LudoGame() {
     return <SplashScreen />;
   }
 
+  const renderScreen = () => {
+    switch(screen) {
+        case 'lobby':
+            return <Lobby
+                        onStartGame={handleStartGame}
+                        onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
+                    />;
+        case 'game':
+            if (gameState.winner) {
+                 return <GameOverScreen gameState={gameState} onLeave={handleLeaveGame} />;
+            }
+            return <GameScreen
+                        gameState={gameState}
+                        dispatch={dispatchGameAction}
+                        getPossibleMoves={getPossibleMoves}
+                        onLeave={handleLeaveGame}
+                        playSound={playSound}
+                    />
+        case 'profile':
+             return currentUser && <ProfileScreen
+                        user={currentUser}
+                        allUsers={users}
+                        onBack={() => { setScreen('lobby'); playSound('click'); }}
+                        onAddFriend={handleAddFriend}
+                    />
+        case 'leaderboard':
+            return <LeaderboardScreen
+                        users={allUsers}
+                        onClose={() => { setScreen('lobby'); playSound('click'); }}
+                    />
+        default:
+            return <Lobby
+                        onStartGame={handleStartGame}
+                        onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
+                    />;
+    }
+  }
+
   return (
     <>
-      {currentUser && <TopBar user={currentUser} />}
+      {currentUser && <TopBar user={currentUser} onProfileClick={() => { setScreen('profile'); playSound('click'); }} />}
       
-      {screen === 'lobby' && (
-        <Lobby
-          onStartGame={handleStartGame}
-          onShowProfile={() => { setScreen('profile'); playSound('click'); }}
-          onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
-          onShowCreateAccount={() => setCreateAccountModalOpen(true)}
-        />
-      )}
-
-      {screen === 'game' && gameState.gameMode && (
-        <GameScreen
-          gameState={gameState}
-          dispatch={dispatchGameAction}
-          getPossibleMoves={getPossibleMoves}
-          onLeave={handleLeaveGame}
-          updateUser={updateUser}
-          playSound={playSound}
-        />
-      )}
-
-      {screen === 'profile' && currentUser && (
-        <ProfileScreen
-          user={currentUser}
-          allUsers={users}
-          onBack={() => { setScreen('lobby'); playSound('click'); }}
-          onAddFriend={handleAddFriend}
-        />
-      )}
-
-      {screen === 'leaderboard' && (
-        <LeaderboardScreen
-          users={allUsers}
-          onClose={() => { setScreen('lobby'); playSound('click'); }}
-        />
-      )}
+      {renderScreen()}
 
       <CreateAccountModal
         isOpen={isCreateAccountModalOpen}

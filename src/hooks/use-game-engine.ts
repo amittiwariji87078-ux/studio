@@ -10,6 +10,7 @@ import {
   FINISH_POSITION,
   SAFE_ZONES,
 } from '@/lib/game-constants';
+import { isKill } from '@/lib/game-logic';
 
 type GameAction =
   | { type: 'START_GAME'; gameMode: 'computer' | 'pass-n-play'; humanPlayer: User }
@@ -17,7 +18,7 @@ type GameAction =
   | { type: 'START_ROLL' }
   | { type: 'MOVE_TOKEN'; playerId: number; tokenIndex: number }
   | { type: 'NEXT_TURN' }
-  | { type: 'UNDO_MOVE' }
+  | { type: 'RESET_GAME' }
   | { type: 'SET_AI_DIFFICULTY'; difficulty: 'easy' | 'normal' | 'hard' };
 
 const createInitialState = (): GameState => ({
@@ -31,6 +32,8 @@ const createInitialState = (): GameState => ({
   gameId: Date.now(),
   history: [],
   aiDifficulty: 'normal',
+  scores: { 0: 0, 1: 0, 2: 0, 3: 0 },
+  captures: { 0: 0, 1: 0, 2: 0, 3: 0 },
 });
 
 const gameReducer = (state: GameState, action: GameAction): GameState => {
@@ -51,9 +54,14 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         tokens: initialTokens,
         turn: 0,
         gameId: Date.now(),
+        scores: { 0: action.humanPlayer.score, 1: 1000, 2: 1000, 3: 1000 },
       };
     }
     
+    case 'RESET_GAME': {
+        return createInitialState();
+    }
+
     case 'START_ROLL':
       return { ...state, isRolling: true, diceVal: null };
 
@@ -64,10 +72,12 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         const { playerId, tokenIndex } = action;
         if (state.diceVal === null) return state;
 
-        const newTokens = JSON.parse(JSON.stringify(state.tokens));
+        let newTokens = JSON.parse(JSON.stringify(state.tokens));
         const currentPos = newTokens[playerId][tokenIndex];
         let newPos = currentPos;
         const player = state.players[playerId];
+        let newScores = {...state.scores};
+        let newCaptures = {...state.captures};
 
         // Move out of base
         if (currentPos === -1 && state.diceVal === 6) {
@@ -78,62 +88,67 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             if (currentPos >= 52) { // Already in home stretch
                  newPos = currentPos + state.diceVal;
             } else { // On main path
-                const nextPathPos = currentPos + state.diceVal;
+                let nextPathPos = currentPos + state.diceVal;
 
-                // Check for wrap around for players other than Red
-                if (player.color !== 'Red' && currentPos < PLAYER_START_POSITIONS.Red && nextPathPos >= PLAYER_START_POSITIONS.Red) {
-                    // It doesn't wrap into home stretch, it wraps around the main board
+                // Handle path wrapping for non-Red players
+                if(player.color !== 'Red' && currentPos < homeStretchStart && (nextPathPos > PATH_LENGTH)) {
+                    nextPathPos = nextPathPos % PATH_LENGTH;
                 }
-
+                
                 // Check for entering home stretch
-                if (currentPos < homeStretchStart && nextPathPos >= homeStretchStart && ( (player.color === 'Red' && currentPos < 52) || (player.color !== 'Red' && currentPos > 0) ) ) {
+                const entersHome = (pos: number, roll: number, start: number) => {
+                    if (player.color === 'Red') return pos < start && pos + roll >= start;
+                    return pos < start && (pos + roll) >= start;
+                };
+
+                if (entersHome(currentPos, state.diceVal, homeStretchStart)) {
                      const stepsIntoHome = nextPathPos - homeStretchStart;
                      newPos = 52 + stepsIntoHome;
                 } else {
-                     newPos = nextPathPos % PATH_LENGTH;
-                     if (newPos === 0) newPos = PATH_LENGTH; // position 52 is 0 in modulo
+                     newPos = nextPathPos;
                 }
             }
         }
         
-        if (newPos >= 52 + HOME_STRETCH_LENGTH) newPos = FINISH_POSITION; // Reached home
+        if (newPos > 52 + HOME_STRETCH_LENGTH) newPos = FINISH_POSITION; // Cap at finish
+        if (newPos === 52 + HOME_STRETCH_LENGTH) newPos = FINISH_POSITION;
+
 
         // check for kill
         if (newPos > 0 && newPos <= PATH_LENGTH && !SAFE_ZONES.has(newPos)) {
             for (let pId = 0; pId < state.players.length; pId++) {
                 if (pId !== playerId) {
-                    newTokens[pId] = newTokens[pId].map((pos: number) => pos === newPos ? -1 : pos) as TokenState;
+                    newTokens[pId] = newTokens[pId].map((pos: number, tIdx: number) => {
+                       if (pos === newPos) {
+                           const capturedPlayerTokenScore = Math.floor(newScores[pId] / newTokens[pId].filter(t => t !== -1).length);
+                           newScores[playerId] += capturedPlayerTokenScore;
+                           newScores[pId] -= capturedPlayerTokenScore;
+                           newCaptures[playerId]++;
+                           return -1; // Send token back to base
+                       }
+                       return pos;
+                    }) as TokenState;
                 }
             }
         }
         
         newTokens[playerId][tokenIndex] = newPos;
+        if(currentPos !== -1 && newPos !== FINISH_POSITION) {
+             newScores[playerId] += state.diceVal;
+        }
 
         // Check for winner
         const allHome = newTokens[playerId].every((pos: number) => pos === FINISH_POSITION);
         const winner = allHome ? state.players[playerId] : null;
 
-        const history = [...state.history, { tokens: state.tokens, turn: state.turn }];
+        const history = [...state.history, { tokens: state.tokens, scores: state.scores, captures: state.captures, turn: state.turn }];
 
-        return { ...state, tokens: newTokens, winner, history };
+        return { ...state, tokens: newTokens, winner, scores: newScores, captures: newCaptures, history };
     }
 
     case 'NEXT_TURN': {
         const nextTurn = (state.turn + 1) % state.players.length;
         return { ...state, turn: nextTurn, diceVal: null };
-    }
-    
-    case 'UNDO_MOVE': {
-        if(state.history.length === 0) return state;
-        const lastState = state.history[state.history.length - 1];
-        return {
-            ...state,
-            tokens: lastState.tokens,
-            turn: lastState.turn,
-            winner: null,
-            diceVal: null,
-            history: state.history.slice(0, -1),
-        };
     }
 
     case 'SET_AI_DIFFICULTY':
@@ -158,39 +173,46 @@ export const useGameEngine = () => {
 
     playerTokens.forEach((pos, i) => {
       if (pos === FINISH_POSITION) return;
+      let newPos;
 
       if (pos === -1) {
         if (dice === 6) {
-          moves.push({ tokenIndex: i, newPosition: startPos, isKill: false });
+          const killCheck = isKill(startPos, playerId, state.tokens, state.players);
+          moves.push({ tokenIndex: i, newPosition: startPos, ...killCheck });
         }
       } else {
         const homeStretchStart = PLAYER_HOME_STRETCH_START[player.color];
-        let newPos;
-
+        
         if(pos >= 52) { // In home stretch
             newPos = pos + dice;
-            if(newPos < 52 + HOME_STRETCH_LENGTH) {
-                moves.push({tokenIndex: i, newPosition: newPos, isKill: false});
-            } else if (newPos === 52 + HOME_STRETCH_LENGTH) {
-                moves.push({tokenIndex: i, newPosition: FINISH_POSITION, isKill: false});
+            if(newPos <= 52 + HOME_STRETCH_LENGTH) {
+                const finalPos = newPos === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPos;
+                moves.push({tokenIndex: i, newPosition: finalPos, isKill: false});
             }
         } else {
-            // Check for entry into home stretch
-            const pathTurns = (pos < homeStretchStart && (pos + dice) >= homeStretchStart);
-            const isRedCrossingFinish = player.color === 'Red' && pos < 52 && (pos + dice) >= 52;
+            let nextPathPos = pos + dice;
+             if(player.color !== 'Red' && pos > homeStretchStart && nextPathPos > PATH_LENGTH) {
+                nextPathPos %= PATH_LENGTH;
+            }
 
-            if (isRedCrossingFinish || (pathTurns && player.color !== 'Red')) {
-                const homeSteps = (pos + dice) - homeStretchStart;
+            const entersHome = (p: number, r: number, start: number) => {
+                 if (player.color === 'Red') {
+                    return p <= 51 && (p + r) > 51;
+                 }
+                 return p < start && (p + r) >= start;
+            };
+
+            if (entersHome(pos, dice, homeStretchStart)) {
+                const homeSteps = nextPathPos - homeStretchStart;
                 newPos = 52 + homeSteps;
-                if(homeSteps <= HOME_STRETCH_LENGTH) {
-                   moves.push({ tokenIndex: i, newPosition: newPos, isKill: false });
-                } else if (homeSteps === HOME_STRETCH_LENGTH + 1) {
-                   moves.push({ tokenIndex: i, newPosition: FINISH_POSITION, isKill: false });
+                if(newPos <= 52 + HOME_STRETCH_LENGTH) {
+                   const finalPos = newPos === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPos;
+                   moves.push({ tokenIndex: i, newPosition: finalPos, isKill: false });
                 }
             } else {
-                newPos = (pos + dice) % PATH_LENGTH;
-                if (newPos === 0) newPos = PATH_LENGTH; // Path is 1-52
-                moves.push({ tokenIndex: i, newPosition: newPos, isKill: false });
+                newPos = (pos + dice - 1) % PATH_LENGTH + 1;
+                const killCheck = isKill(newPos, playerId, state.tokens, state.players);
+                moves.push({ tokenIndex: i, newPosition: newPos, ...killCheck });
             }
         }
       }

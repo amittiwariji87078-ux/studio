@@ -14,12 +14,14 @@ export interface GameState {
   gameMode: 'computer' | 'pass-n-play' | null;
   players: Player[];
   tokens: Record<number, TokenState>;
+  scores: Record<number, number>;
+  captures: Record<number, number>;
   turn: number;
   diceVal: number | null;
   winner: Player | null;
   isRolling: boolean;
   gameId: number;
-  history: { tokens: Record<number, TokenState>; turn: number }[];
+  history: { tokens: Record<number, TokenState>; scores: Record<number, number>; captures: Record<number, number>, turn: number }[];
   aiDifficulty: 'easy' | 'normal' | 'hard';
 }
 
@@ -37,6 +39,7 @@ export interface PossibleMove {
   tokenIndex: number;
   newPosition: number;
   isKill: boolean;
+  capturedPlayerId?: number;
 }
 
 export type Screen = 'splash' | 'lobby' | 'game' | 'profile' | 'leaderboard';

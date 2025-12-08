@@ -5,18 +5,18 @@ export const HOME_STRETCH_LENGTH = 6;
 export const FINISH_POSITION = 100;
 
 export const PLAYER_COLORS = ['Red', 'Blue', 'Green', 'Yellow'] as const;
-export const PLAYER_START_POSITIONS = {
+export const PLAYER_START_POSITIONS: Record<string, number> = {
   Red: 1,
   Blue: 14,
   Green: 27,
   Yellow: 40,
 };
 
-export const PLAYER_HOME_STRETCH_START = {
-    Red: 51,
-    Blue: 12,
-    Green: 25,
-    Yellow: 38,
+export const PLAYER_HOME_STRETCH_START: Record<string, number> = {
+    Red: 52,
+    Blue: 13,
+    Green: 26,
+    Yellow: 39,
 };
 
 export const PLAYER_BASE_POSITIONS: { [key: number]: { r: number; c: number }[] } = {
@@ -28,7 +28,7 @@ export const PLAYER_BASE_POSITIONS: { [key: number]: { r: number; c: number }[] 
 
 export const SAFE_ZONES = new Set([1, 9, 14, 22, 27, 35, 40, 48]);
 
-// Main path around the board
+// Main path around the board (1-indexed)
 export const MAIN_PATH: { r: number; c: number }[] = [
     { r: 6, c: 1 }, { r: 6, c: 2 }, { r: 6, c: 3 }, { r: 6, c: 4 }, { r: 6, c: 5 }, // 1-5
     { r: 5, c: 6 }, { r: 4, c: 6 }, { r: 3, c: 6 }, { r: 2, c: 6 }, { r: 1, c: 6 }, { r: 0, c: 6 }, // 6-11
@@ -42,7 +42,7 @@ export const MAIN_PATH: { r: number; c: number }[] = [
     { r: 14, c: 6 }, { r: 13, c: 6 }, { r: 12, c: 6 }, { r: 11, c: 6 }, { r: 10, c: 6 }, { r: 9, c: 6 }, // 39-44
     { r: 8, c: 5 }, { r: 8, c: 4 }, { r: 8, c: 3 }, { r: 8, c: 2 }, { r: 8, c: 1 }, { r: 8, c: 0 }, // 45-50
     { r: 7, c: 0 }, // 51
-    { r: 6, c: 0 }, // 52 (same as pos 0)
+    { r: 6, c: 0 }, // 52
 ];
 
 
@@ -73,7 +73,7 @@ for(let i=9; i<15; i++) for(let j=9; j<15; j++) BOARD_LAYOUT[i][j] = 'base-green
 
 // Main Path
 MAIN_PATH.forEach((p, i) => {
-  if (i < PATH_LENGTH && p.r >= 0 && p.r < GRID_SIZE && p.c >= 0 && p.c < GRID_SIZE && BOARD_LAYOUT[p.r]) {
+  if (p.r >= 0 && p.r < GRID_SIZE && p.c >= 0 && p.c < GRID_SIZE && BOARD_LAYOUT[p.r]) {
     BOARD_LAYOUT[p.r][p.c] = 'path';
     if (SAFE_ZONES.has(i + 1)) BOARD_LAYOUT[p.r][p.c] = 'safe';
   }
@@ -90,10 +90,10 @@ HOME_STRETCHES[3].forEach(p => { if (p.r >= 0 && p.r < GRID_SIZE && p.c >= 0 && 
 BOARD_LAYOUT[7][7] = 'home-triangle';
 
 // Start positions markers
-BOARD_LAYOUT[6][1] = 'home-red'; // Red
-BOARD_LAYOUT[1][8] = 'home-blue'; // Blue
-BOARD_LAYOUT[8][13] = 'home-green'; // Green
-BOARD_LAYOUT[13][6] = 'home-yellow'; // Yellow
+BOARD_LAYOUT[PLAYER_START_POSITIONS.Red-1] && (BOARD_LAYOUT[MAIN_PATH[PLAYER_START_POSITIONS.Red-1].r][MAIN_PATH[PLAYER_START_POSITIONS.Red-1].c] = 'home-red');
+BOARD_LAYOUT[PLAYER_START_POSITIONS.Blue-1] && (BOARD_LAYOUT[MAIN_PATH[PLAYER_START_POSITIONS.Blue-1].r][MAIN_PATH[PLAYER_START_POSITIONS.Blue-1].c] = 'home-blue');
+BOARD_LAYOUT[PLAYER_START_POSITIONS.Green-1] && (BOARD_LAYOUT[MAIN_PATH[PLAYER_START_POSITIONS.Green-1].r][MAIN_PATH[PLAYER_START_POSITIONS.Green-1].c] = 'home-green');
+BOARD_LAYOUT[PLAYER_START_POSITIONS.Yellow-1] && (BOARD_LAYOUT[MAIN_PATH[PLAYER_START_POSITIONS.Yellow-1].r][MAIN_PATH[PLAYER_START_POSITIONS.Yellow-1].c] = 'home-yellow');
 
 
 export const playerColorCSS: Record<string, string> = {

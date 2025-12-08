@@ -1,20 +1,23 @@
 "use client";
 
-import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Coins } from 'lucide-react';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 interface TopBarProps {
   user: User;
+  onProfileClick: () => void;
 }
 
-export default function TopBar({ user }: TopBarProps) {
+export default function TopBar({ user, onProfileClick }: TopBarProps) {
   const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
 
   return (
-    <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-gradient-to-b from-white/5 to-white/[.01] mb-3">
+    <div 
+        className="flex items-center gap-2.5 p-2 rounded-2xl bg-gradient-to-b from-white/5 to-white/[.01] mb-3 cursor-pointer hover:bg-white/10 transition-colors"
+        onClick={onProfileClick}
+    >
       <div className="flex gap-3 items-center">
         <Avatar className="h-12 w-12 rounded-xl border-2 border-white/5">
           {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="avatar" data-ai-hint={avatarImg.imageHint}/>}
@@ -22,7 +25,7 @@ export default function TopBar({ user }: TopBarProps) {
         </Avatar>
         <div>
           <div className="font-extrabold text-white">{user.name}</div>
-          <div className="text-xs text-muted-foreground">Welcome</div>
+          <div className="text-xs text-muted-foreground">Click to view profile</div>
         </div>
       </div>
       <div className="ml-auto font-extrabold text-accent flex gap-2 items-center bg-black/20 px-3 py-1.5 rounded-lg">

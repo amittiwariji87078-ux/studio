@@ -4,14 +4,13 @@ import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { Users, Bot, Gamepad, Crown, UserPlus, Mail, ShoppingCart, BarChart, Trophy, Star } from 'lucide-react';
+import { Bot, Gamepad, Mail, ShoppingCart, Trophy, Star, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import OnlineFriends from './online-friends';
 
 interface LobbyProps {
   onStartGame: (mode: 'computer' | 'pass-n-play') => void;
-  onShowProfile: () => void;
   onShowLeaderboard: () => void;
-  onShowCreateAccount: () => void;
 }
 
 const LobbyMenuButton = ({ children, ...props }: React.ComponentProps<typeof Button>) => (
@@ -33,26 +32,21 @@ const GameModeButton = ({ children, className, ...props }: React.ComponentProps<
     </Button>
 );
 
-export default function Lobby({ onStartGame, onShowProfile, onShowLeaderboard, onShowCreateAccount }: LobbyProps) {
+export default function Lobby({ onStartGame, onShowLeaderboard }: LobbyProps) {
     const bannerImg = PlaceHolderImages.find(p => p.id === 'banner');
 
     return (
         <div className="flex flex-col h-[calc(100vh-100px)]">
           <div className="grid grid-cols-[1fr_auto] gap-4">
               <div className="w-48 space-y-2">
-                  <LobbyMenuButton onClick={onShowProfile}><UserPlus className="mr-2" /> Add Friend</LobbyMenuButton>
+                  <LobbyMenuButton onClick={() => {}}><Users className="mr-2" /> Add Friend</LobbyMenuButton>
                   <LobbyMenuButton disabled><ShoppingCart className="mr-2" /> Shop</LobbyMenuButton>
                   <LobbyMenuButton onClick={onShowLeaderboard}><Trophy className="mr-2" /> Leaderboard</LobbyMenuButton>
                   <LobbyMenuButton disabled><Mail className="mr-2" /> Mail</LobbyMenuButton>
                   <LobbyMenuButton disabled><Star className="mr-2" /> Rank</LobbyMenuButton>
               </div>
 
-              <div className="flex flex-col items-center justify-center space-y-2">
-                  <Card className="bg-white/5 border-white/10 p-2">
-                      <div className="text-white text-center font-bold">Online Players</div>
-                      <div className="text-accent text-3xl font-black text-center">12</div>
-                  </Card>
-              </div>
+              <OnlineFriends />
           </div>
           <div className="mt-auto grid grid-cols-2 gap-4">
               <GameModeButton onClick={() => onStartGame('computer')}>
