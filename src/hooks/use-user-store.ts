@@ -119,7 +119,8 @@ export function useUserStore() {
     if (!currentUID || !users[currentUID]) {
       return { success: false, message: "You are not logged in." };
     }
-    if (!users[friendUID]) {
+    const targetUser = users[friendUID];
+    if (!targetUser) {
       return { success: false, message: "User with that UID not found." };
     }
     if (users[currentUID].friends.includes(friendUID)) {
@@ -129,9 +130,28 @@ export function useUserStore() {
       return { success: false, message: "You cannot add yourself as a friend." };
     }
     
+    // If the target is a bot, auto-accept the friendship
+    if (targetUser.isBot) {
+        const currentUser = users[currentUID];
+        const updatedUserFriends = [...currentUser.friends, friendUID];
+        
+        const botUser = users[friendUID];
+        const updatedBotFriends = [...botUser.friends, currentUID];
+        
+        setUsers(prev => ({
+            ...prev,
+            [currentUID]: { ...currentUser, friends: updatedUserFriends },
+            [friendUID]: { ...botUser, friends: updatedBotFriends }
+        }));
+        
+        return { success: true, message: `${targetUser.name} is now your friend!` };
+    }
+
+    // For human players, this would be a request
+    // For now, we'll just add it and simulate a request sent
     const currentUser = users[currentUID];
     const updatedFriends = [...currentUser.friends, friendUID];
-    setUsers(prev => ({
+     setUsers(prev => ({
         ...prev,
         [currentUID]: {
             ...prev[currentUID],
@@ -140,12 +160,7 @@ export function useUserStore() {
     }));
 
 
-    // If the friend is a bot, it automatically 'accepts'
-    if (users[friendUID].isBot) {
-        return { success: true, message: `${users[friendUID].name} is now your friend!` };
-    }
-
-    return { success: true, message: `Friend request sent to ${users[friendUID].name}.` };
+    return { success: true, message: `Friend request sent to ${targetUser.name}.` };
   }, [currentUID, users]);
   
   const currentUser = currentUID ? users[currentUID] : null;

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import type { GameState, Player } from '@/lib/types';
+import type { GameState, Player, PossibleMove } from '@/lib/types';
 import LudoBoard from './ludo-board';
 import { Button } from './ui/button';
 import { Dices, Lightbulb } from 'lucide-react';
@@ -22,7 +22,7 @@ import { Progress } from './ui/progress';
 interface GameScreenProps {
   gameState: GameState;
   dispatch: React.Dispatch<any>;
-  getPossibleMoves: (playerId: number, dice: number) => any[];
+  getPossibleMoves: (playerId: number, dice: number) => PossibleMove[];
   onLeave: () => void;
   playSound: (
     type: 'roll' | 'move' | 'kill' | 'win' | 'click' | 'error'
@@ -65,14 +65,14 @@ export default function GameScreen({
   const { turn, players, diceVal, isRolling, winner, tokens, aiDifficulty, scores, gameMode, turnStartTime } =
     gameState;
   const currentPlayer = players[turn];
-  const [possibleMoves, setPossibleMoves] = useState<any[]>([]);
+  const [possibleMoves, setPossibleMoves] = useState<PossibleMove[]>([]);
   const [animatedDice, setAnimatedDice] = useState<number | null>(null);
   const [timerProgress, setTimerProgress] = useState(100);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Timer logic
   useEffect(() => {
-    if (winner || !turnStartTime) {
+    if (winner || !turnStartTime || turn < 0) {
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
       setTimerProgress(100);
       return;
@@ -117,9 +117,11 @@ export default function GameScreen({
 
   useEffect(() => {
     if (winner || turn < 0) return;
+    
+    if (!currentPlayer) return;
 
     // AI's turn to roll
-    if (currentPlayer?.isAI && !isRolling && diceVal === null) {
+    if (currentPlayer.isAI && !isRolling && diceVal === null) {
       const aiRoll = () => {
         playSound('roll');
         dispatch({ type: 'START_ROLL' });
@@ -147,8 +149,9 @@ export default function GameScreen({
       if (moves.length === 0) {
         setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 1000);
       } else if (moves.length === 1) {
+         // Auto-move if only one option, for both human and AI
         setTimeout(() => handleTokenMove(moves[0].tokenIndex), 1000);
-      } else if (currentPlayer?.isAI) {
+      } else if (currentPlayer.isAI) {
         const getAndPlayAiMove = async () => {
           const aiMoveData = {
             boardState: JSON.stringify(tokens),
@@ -179,15 +182,23 @@ export default function GameScreen({
         setAnimatedDice(null);
       }
     }
-  }, [diceVal, turn, currentPlayer?.isAI, isRolling, winner, getPossibleMoves, dispatch, tokens, aiDifficulty, playSound, gameState.gameId]); 
+  }, [diceVal, turn, currentPlayer, isRolling, winner, getPossibleMoves, dispatch, tokens, aiDifficulty, playSound, gameState.gameId]); 
 
   const handleTokenMove = (tokenIndex: number) => {
     if (diceVal === null) return;
-    const move = possibleMoves.find((m) => m.tokenIndex === tokenIndex);
-    if (!move) {
-      playSound('error');
-      return;
+    const move = getPossibleMoves(turn, diceVal).find((m) => m.tokenIndex === tokenIndex);
+    
+    // Check if it's a human player's turn before allowing a click move.
+    const isHumanTurn = players[turn]?.isHuman;
+    if (gameMode === 'computer' && players[turn]?.isAI) {
+        // AI move is handled in useEffect, don't allow click
+    } else if (isHumanTurn && !move) {
+        playSound('error');
+        return; // Invalid move for human
+    } else if (!move) {
+        return; // Invalid move for AI, should not happen
     }
+
 
     if (move.isKill) {
       playSound('kill');
@@ -236,7 +247,7 @@ export default function GameScreen({
           players={players}
           onTokenClick={handleTokenMove}
           highlightedTokens={possibleMoves.map((m) => m.tokenIndex)}
-          isHumanTurn={isPlayerTurn && diceVal !== null}
+          isHumanTurn={isPlayerTurn && diceVal !== null && possibleMoves.length > 1}
           turnPlayerId={turn}
         />
       </div>
