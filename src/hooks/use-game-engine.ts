@@ -14,7 +14,7 @@ import {
 import { isKill } from '@/lib/game-logic';
 
 type GameAction =
-  | { type: 'START_GAME'; gameMode: 'computer' | 'pass-n-play'; humanPlayer: User, teamConfig?: '1v1' | '1v3' | '2v2' }
+  | { type: 'START_GAME'; gameMode: 'computer' | 'pass-n-play'; humanPlayer: User; allUsers: User[]; teamConfig?: '1v1' | '1v3' | '2v2' }
   | { type: 'SET_DICE_VAL'; value: number }
   | { type: 'START_ROLL' }
   | { type: 'MOVE_TOKEN'; playerId: number; tokenIndex: number }
@@ -40,39 +40,65 @@ const createInitialState = (): GameState => ({
 const gameReducer = (state: GameState, action: GameAction): GameState => {
   switch (action.type) {
     case 'START_GAME': {
-      const { gameMode, humanPlayer, teamConfig = '1v3' } = action;
+      const { gameMode, humanPlayer, allUsers, teamConfig = '1v3' } = action;
       const players: Player[] = [];
+      const botUsers = allUsers.filter(u => u.isBot && u.uid !== humanPlayer.uid);
+      const usedBotIds = new Set<string>();
+
+      const getUniqueBot = (): User => {
+        const availableBots = botUsers.filter(b => !usedBotIds.has(b.uid));
+        if (availableBots.length === 0) {
+            // Fallback if we run out of unique bots
+            return { uid: `BOT${Math.random()}`, name: 'Bot', games: 0, wins: 0, captures: 0, score: 1000, stars: 5, protectionStars: 0, friends: [], isBot: true };
+        }
+        const bot = availableBots[Math.floor(Math.random() * availableBots.length)];
+        usedBotIds.add(bot.uid);
+        return bot;
+      };
       
       // Player 0 is always the human
-      players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false });
+      players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid });
 
       if (gameMode === 'pass-n-play') {
-        players.push({ id: 1, name: 'Player 2', color: 'Blue', isHuman: true, isAI: false });
-        players.push({ id: 2, name: 'Player 3', color: 'Green', isHuman: true, isAI: false });
-        players.push({ id: 3, name: 'Player 4', color: 'Yellow', isHuman: true, isAI: false });
+        players.push({ id: 1, name: 'Player 2', color: 'Blue', isHuman: true, isAI: false, uid: 'p2' });
+        players.push({ id: 2, name: 'Player 3', color: 'Green', isHuman: true, isAI: false, uid: 'p3' });
+        players.push({ id: 3, name: 'Player 4', color: 'Yellow', isHuman: true, isAI: false, uid: 'p4' });
       } else { // Computer mode
         switch (teamConfig) {
-          case '1v1':
-            players.push({ id: 1, name: 'Bot 1', color: 'Blue', isHuman: false, isAI: true });
-            // Deactivate other players
-            players.push({ id: 2, name: 'P3', color: 'Green', isHuman: false, isAI: false, deactivated: true });
-            players.push({ id: 3, name: 'P4', color: 'Yellow', isHuman: false, isAI: false, deactivated: true });
+          case '1v1': {
+            const bot1 = getUniqueBot();
+            players.push({ id: 1, name: bot1.name, color: 'Blue', isHuman: false, isAI: true, uid: bot1.uid });
+            players.push({ id: 2, name: 'P3', color: 'Green', isHuman: false, isAI: false, deactivated: true, uid: 'p3_deactivated' });
+            players.push({ id: 3, name: 'P4', color: 'Yellow', isHuman: false, isAI: false, deactivated: true, uid: 'p4_deactivated' });
             break;
-          case '2v2':
-            players.push({ id: 1, name: 'Bot 1', color: 'Blue', isHuman: false, isAI: true });
-            players.push({ id: 2, name: 'Ally', color: 'Green', isHuman: false, isAI: true }); // Should be human friend ideally
-            players.push({ id: 3, name: 'Bot 2', color: 'Yellow', isHuman: false, isAI: true });
+          }
+          case '2v2': {
+             const bot1 = getUniqueBot();
+             const bot2 = getUniqueBot();
+            // This would ideally be a human friend, but for now, it's an AI ally
+            players.push({ id: 1, name: bot1.name, color: 'Green', isHuman: false, isAI: true, uid: bot1.uid });
+            players.push({ id: 2, name: 'Ally', color: 'Blue', isHuman: false, isAI: true, uid: 'ally_bot' }); 
+            players.push({ id: 3, name: bot2.name, color: 'Yellow', isHuman: false, isAI: true, uid: bot2.uid });
             break;
+          }
           case '1v3':
-          default:
-            players.push({ id: 1, name: 'Bot 1', color: 'Blue', isHuman: false, isAI: true });
-            players.push({ id: 2, name: 'Bot 2', color: 'Green', isHuman: false, isAI: true });
-            players.push({ id: 3, name: 'Bot 3', color: 'Yellow', isHuman: false, isAI: true });
+          default: {
+            const bot1 = getUniqueBot();
+            const bot2 = getUniqueBot();
+            const bot3 = getUniqueBot();
+            players.push({ id: 1, name: bot1.name, color: 'Blue', isHuman: false, isAI: true, uid: bot1.uid });
+            players.push({ id: 2, name: bot2.name, color: 'Green', isHuman: false, isAI: true, uid: bot2.uid });
+            players.push({ id: 3, name: bot3.name, color: 'Yellow', isHuman: false, isAI: true, uid: bot3.uid });
             break;
+          }
         }
       }
 
-      const initialTokens = { 0: [-1,-1,-1,-1], 1: [-1,-1,-1,-1], 2: [-1,-1,-1,-1], 3: [-1,-1,-1,-1] };
+      const initialTokens: GameState['tokens'] = {};
+      players.forEach(p => {
+          initialTokens[p.id] = [-1,-1,-1,-1];
+      });
+
       return {
         ...createInitialState(),
         gameMode: action.gameMode,
@@ -118,14 +144,14 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
                 let endPos = currentPos + state.diceVal;
 
                 // A player must complete a full lap of the board to enter their home stretch.
-                const completedLap = currentPos > homeStretchStart || (player.color === 'Red' && state.history.some(h => h.tokens?.[playerId]?.[tokenIndex] > 0));
+                const hasCompletedLap = currentPos > homeStretchStart || (player.color === 'Red' && endPos <= 52);
 
 
-                if (completedLap && endPos > homeStretchStart && currentPos <= homeStretchStart) {
+                if (hasCompletedLap && endPos > homeStretchStart && currentPos <= homeStretchStart) {
                     const stepsIntoHome = endPos - homeStretchStart;
                     newPos = 52 + stepsIntoHome - 1;
                 } else {
-                    newPos = endPos > PATH_LENGTH ? (endPos - PATH_LENGTH) : endPos;
+                    newPos = endPos >= PATH_LENGTH ? (endPos - PATH_LENGTH) : endPos;
                 }
             }
         }
@@ -137,7 +163,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         if (newPos === currentPos) return state; // invalid move
 
         // check for kill
-        if (newPos > 0 && newPos <= PATH_LENGTH && !SAFE_ZONES.has(newPos)) {
+        if (newPos > 0 && newPos < PATH_LENGTH && !SAFE_ZONES.has(newPos)) {
             for (let pId = 0; pId < state.players.length; pId++) {
                 if (pId !== playerId) {
                     newTokens[pId] = newTokens[pId].map((pos: number, tIndex: number) => {
@@ -240,12 +266,13 @@ export const useGameEngine = () => {
         } else { // On main path
             let endPos = pos + dice;
 
-            const completedLap = pos > homeStretchStart || (player.color === 'Red' && state.history.some(h => h.tokens?.[playerId]?.[i] > 0));
+            // Simplified lap completion logic
+            const completedLap = pos >= PLAYER_START_POSITIONS[player.color] -1 || player.color === 'Red';
 
 
             if (completedLap && endPos > homeStretchStart && pos <= homeStretchStart) {
                  const stepsIntoHome = endPos - homeStretchStart;
-                 newPos = 52 + stepsIntoHome - 1;
+                 newPos = 52 + stepsIntoHome -1;
                  if (newPos <= 52 + HOME_STRETCH_LENGTH) {
                     const finalPos = newPos === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPos;
                     moves.push({ tokenIndex: i, newPosition: finalPos, isKill: false });

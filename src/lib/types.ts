@@ -7,6 +7,7 @@ export interface Player {
   isHuman: boolean;
   isAI?: boolean;
   deactivated?: boolean;
+  uid: string;
 }
 
 export type TokenState = number[]; // Array of 4 token positions, -1 for base

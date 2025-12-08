@@ -96,9 +96,9 @@ export default function LudoGame() {
   const handleStartGame = useCallback((gameMode: 'computer' | 'pass-n-play', teamConfig?: '1v1' | '1v3' | '2v2') => {
     if (!currentUser) return;
     playSound('click');
-    dispatchGameAction({ type: 'START_GAME', gameMode, humanPlayer: currentUser, teamConfig });
+    dispatchGameAction({ type: 'START_GAME', gameMode, humanPlayer: currentUser, allUsers: Object.values(users), teamConfig });
     setScreen('game');
-  }, [currentUser, dispatchGameAction, playSound]);
+  }, [currentUser, dispatchGameAction, playSound, users]);
 
   const handleLeaveGame = useCallback(() => {
     playSound('click');

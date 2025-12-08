@@ -6,7 +6,6 @@ import LudoBoard from './ludo-board';
 import { Button } from './ui/button';
 import { Dices, Lightbulb } from 'lucide-react';
 import { getAiMove } from '@/ai/flows/ai-opponent';
-import { aiMoveSuggestion } from '@/ai/flows/ai-move-suggestion';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +17,6 @@ import {
   AlertDialogTrigger,
 } from './ui/alert-dialog';
 import { playerColorCSS } from '@/lib/game-constants';
-import { useToast } from '@/hooks/use-toast';
 
 interface GameScreenProps {
   gameState: GameState;
@@ -66,12 +64,10 @@ export default function GameScreen({
   const currentPlayer = players[turn];
   const [possibleMoves, setPossibleMoves] = useState<any[]>([]);
   const [animatedDice, setAnimatedDice] = useState<number | null>(null);
-  const { toast } = useToast();
-  const [isSuggesting, setIsSuggesting] = useState(false);
 
   const handleRollDice = () => {
     const isMyTurn = (gameMode === 'pass-n-play' && currentPlayer.isHuman) || (gameMode === 'computer' && turn === 0)
-    if (isRolling || !isMyTurn || winner) return;
+    if (isRolling || !isMyTurn || winner || diceVal !== null) return;
     
     playSound('roll');
     dispatch({ type: 'START_ROLL' });
@@ -90,14 +86,38 @@ export default function GameScreen({
   };
 
   useEffect(() => {
-    if (diceVal !== null && !winner) {
+    if (winner) return;
+
+    // AI's turn to roll
+    if (currentPlayer?.isAI && !isRolling && diceVal === null) {
+      const aiRoll = () => {
+        playSound('roll');
+        dispatch({ type: 'START_ROLL' });
+
+        let rollCount = 0;
+        const rollInterval = setInterval(() => {
+          setAnimatedDice(Math.floor(Math.random() * 6) + 1);
+          rollCount++;
+          if (rollCount > 10) {
+            clearInterval(rollInterval);
+            const roll = Math.floor(Math.random() * 6) + 1;
+            dispatch({ type: 'SET_DICE_VAL', value: roll });
+            setAnimatedDice(roll);
+          }
+        }, 50);
+      };
+      setTimeout(aiRoll, 1000);
+      return;
+    }
+
+    if (diceVal !== null) {
       const moves = getPossibleMoves(turn, diceVal);
       setPossibleMoves(moves);
 
       if (moves.length === 0) {
-        setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 500);
+        setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 1000);
       } else if (moves.length === 1) {
-        setTimeout(() => handleTokenMove(moves[0].tokenIndex), 500);
+        setTimeout(() => handleTokenMove(moves[0].tokenIndex), 1000);
       } else if (currentPlayer?.isAI) {
         const getAndPlayAiMove = async () => {
           const aiMoveData = {
@@ -121,7 +141,7 @@ export default function GameScreen({
             setTimeout(() => handleTokenMove(randomMove.tokenIndex), 500);
           }
         };
-        setTimeout(getAndPlayAiMove, 500);
+        setTimeout(getAndPlayAiMove, 1000);
       }
     } else {
       setPossibleMoves([]);
@@ -129,7 +149,7 @@ export default function GameScreen({
         setAnimatedDice(null);
       }
     }
-  }, [diceVal, turn, currentPlayer?.isAI, winner]); 
+  }, [diceVal, turn, currentPlayer?.isAI, isRolling, winner, getPossibleMoves, dispatch, tokens, aiDifficulty, playSound]); 
 
   const handleTokenMove = (tokenIndex: number) => {
     if (diceVal === null) return;
@@ -147,40 +167,15 @@ export default function GameScreen({
 
     dispatch({ type: 'MOVE_TOKEN', playerId: turn, tokenIndex });
 
-    if (!winner) {
-      if (gameState.getsAnotherTurn) {
-         setTimeout(() => dispatch({ type: 'SET_DICE_VAL', value: null }), 500);
-      } else {
-         setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 500);
-      }
+    // The logic to advance turn or not is now centralized in the reducer
+    // We just need to check if the game is over or not.
+    if (!gameState.winner) {
+        setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 500);
     } else {
         playSound('win');
     }
   };
 
-  const handleSuggestion = async () => {
-    if (!diceVal || possibleMoves.length <= 1 || isSuggesting) return;
-    setIsSuggesting(true);
-    try {
-        const suggestionInput = {
-            boardState: JSON.stringify(tokens),
-            playerTurn: turn,
-            diceRoll: diceVal,
-            possibleMoves: possibleMoves.map(m => ({ tokenIndex: m.tokenIndex, newPosition: m.newPosition })),
-            gameRules: "A player gets an extra turn for rolling a 6, capturing a token, or getting home. Capture is a high priority.",
-        };
-        const result = await aiMoveSuggestion(suggestionInput);
-        toast({
-            title: `💡 AI Suggests: Move Token ${result.suggestedMove.tokenIndex + 1}`,
-            description: result.suggestedMove.reason,
-        });
-    } catch(e) {
-        console.error("Suggestion failed", e);
-        toast({ variant: 'destructive', title: "Suggestion Failed", description: "Couldn't get a suggestion from the AI."});
-    } finally {
-        setIsSuggesting(false);
-    }
-  };
 
   const diceColor = currentPlayer ? playerColorCSS[currentPlayer.color] : 'hsl(var(--primary))';
   const isPlayerTurn = (gameMode === 'pass-n-play' && currentPlayer?.isHuman) || (gameMode === 'computer' && turn === 0);
@@ -211,16 +206,6 @@ export default function GameScreen({
           </AlertDialogContent>
         </AlertDialog>
         
-        <Button 
-            size="sm" 
-            variant="secondary" 
-            onClick={handleSuggestion} 
-            disabled={!isPlayerTurn || diceVal === null || possibleMoves.length <= 1 || isSuggesting}
-            className="font-bold"
-        >
-            <Lightbulb className="w-4 h-4 mr-2" />
-            Hint
-        </Button>
       </div>
 
       <div className="relative w-full max-w-md aspect-square mt-16">
