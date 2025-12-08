@@ -54,7 +54,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         tokens: initialTokens,
         turn: 0,
         gameId: Date.now(),
-        scores: { 0: action.humanPlayer.score, 1: 1000, 2: 1000, 3: 1000 },
+        scores: { 0: 0, 1: 0, 2: 0, 3: 0 },
       };
     }
     
@@ -120,9 +120,10 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
                 if (pId !== playerId) {
                     newTokens[pId] = newTokens[pId].map((pos: number, tIdx: number) => {
                        if (pos === newPos) {
-                           const capturedPlayerTokenScore = Math.floor(newScores[pId] / newTokens[pId].filter(t => t !== -1).length);
-                           newScores[playerId] += capturedPlayerTokenScore;
-                           newScores[pId] -= capturedPlayerTokenScore;
+                           const capturedTokenScore = newScores[pId] > 0 ? Math.floor(newScores[pId] / newTokens[pId].filter((t: number) => t !== -1).length) : 0;
+                           newScores[playerId] += capturedTokenScore;
+                           newScores[pId] -= capturedTokenScore;
+                           if (newScores[pId] < 0) newScores[pId] = 0;
                            newCaptures[playerId]++;
                            return -1; // Send token back to base
                        }

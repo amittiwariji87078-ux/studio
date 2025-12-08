@@ -36,7 +36,7 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
     setTimeout(() => {
       const roll = Math.floor(Math.random() * 6) + 1;
       dispatch({ type: 'SET_DICE_VAL', value: roll });
-    }, 500); // Animation duration for dice roll
+    }, 300); // Animation duration for dice roll
   };
   
   useEffect(() => {
@@ -72,7 +72,7 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
     } else {
       setPossibleMoves([]);
     }
-  }, [diceVal, turn]);
+  }, [diceVal, turn, currentPlayer.isAI, getPossibleMoves, dispatch, tokens, turn, aiDifficulty]);
 
   const handleTokenMove = (tokenIndex: number) => {
     if (diceVal === null) return;
@@ -102,7 +102,7 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
   const diceColor = playerColorCSS[currentPlayer.color];
 
   return (
-    <div className="flex flex-col h-full items-center justify-between p-1">
+    <div className="relative flex flex-col h-full items-center justify-center p-1">
         
         <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30">
             <AlertDialog>
@@ -120,12 +120,12 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
             </AlertDialog>
         </div>
 
-        <div className="w-full flex justify-between items-start absolute top-12 px-2">
+        <div className="w-full max-w-md absolute top-12 flex justify-between items-start px-2">
              <PlayerInfo player={players[0]} score={scores[0]} isTurn={turn === 0}/>
              <PlayerInfo player={players[1]} score={scores[1]} isTurn={turn === 1}/>
         </div>
 
-        <div className="relative w-full max-w-md aspect-square mt-28">
+        <div className="relative w-full max-w-md aspect-square">
             <LudoBoard
                 tokens={tokens}
                 players={players}
@@ -136,7 +136,7 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
             />
         </div>
         
-        <div className="w-full flex justify-between items-end absolute bottom-12 px-2">
+        <div className="w-full max-w-md absolute bottom-12 flex justify-between items-end px-2">
              <PlayerInfo player={players[3]} score={scores[3]} isTurn={turn === 3}/>
              <PlayerInfo player={players[2]} score={scores[2]} isTurn={turn === 2}/>
         </div>
