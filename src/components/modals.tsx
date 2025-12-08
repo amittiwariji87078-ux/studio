@@ -15,8 +15,9 @@ import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 interface CreateAccountModalProps {
     isOpen: boolean;
@@ -130,29 +131,58 @@ export function FriendsListModal({ isOpen, onClose, onInvite }: FriendsListModal
                 <DialogHeader>
                     <DialogTitle>Online Friends</DialogTitle>
                 </DialogHeader>
-                <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
-                    {friends.length > 0 ? friends.map(friend => (
-                        <div key={friend.uid} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
-                            <div className="flex items-center gap-3">
-                                <Avatar className="h-10 w-10 rounded-lg">
-                                    {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt={friend.name} />}
-                                    <AvatarFallback>{friend.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <div>
-                                    <p className="font-bold text-white">{friend.name}</p>
-                                    <div className="flex items-center gap-1 text-xs">
-                                        <span className={`w-2 h-2 rounded-full ${getOnlineStatus(friend.uid) ? 'bg-green-500' : 'bg-gray-500'}`}></span>
-                                        <span className="text-muted-foreground">{getOnlineStatus(friend.uid) ? 'Online' : 'Offline'}</span>
+                 <Tabs defaultValue="friends" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="friends">Friends</TabsTrigger>
+                        <TabsTrigger value="requests">Requests</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="friends">
+                        <div className="mt-4 max-h-[50vh] overflow-y-auto pr-2 space-y-2">
+                            {friends.length > 0 ? friends.map(friend => (
+                                <div key={friend.uid} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                                    <div className="flex items-center gap-3">
+                                        <Avatar className="h-10 w-10 rounded-lg">
+                                            {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt={friend.name} />}
+                                            <AvatarFallback>{friend.name.charAt(0)}</AvatarFallback>
+                                        </Avatar>
+                                        <div>
+                                            <p className="font-bold text-white">{friend.name}</p>
+                                            <div className="flex items-center gap-1 text-xs">
+                                                <span className={`w-2 h-2 rounded-full ${getOnlineStatus(friend.uid) ? 'bg-green-500' : 'bg-gray-500'}`}></span>
+                                                <span className="text-muted-foreground">{getOnlineStatus(friend.uid) ? 'Online' : 'Offline'}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <Button size="sm" disabled={!getOnlineStatus(friend.uid)} onClick={() => onInvite(friend.uid)}>Invite</Button>
+                                </div>
+                            )) : (
+                                <p className="text-muted-foreground text-center py-8">You haven't added any friends yet.</p>
+                            )}
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="requests">
+                         <div className="mt-4 max-h-[50vh] overflow-y-auto pr-2 space-y-2">
+                             <div className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                                <div className="flex items-center gap-3">
+                                    <Avatar className="h-10 w-10 rounded-lg">
+                                        {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="Aditya" />}
+                                        <AvatarFallback>A</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-bold text-white">Aditya</p>
+                                        <p className="text-xs text-muted-foreground">UID: UXYZ123</p>
                                     </div>
                                 </div>
+                                <div className="flex items-center gap-2 text-sm text-yellow-400">
+                                    <Clock className="w-4 h-4"/>
+                                    <span>Pending</span>
+                                </div>
                             </div>
-                            <Button size="sm" disabled={!getOnlineStatus(friend.uid)} onClick={() => onInvite(friend.uid)}>Invite</Button>
+                             <p className="text-muted-foreground text-center text-xs pt-4">This is a mock-up. Full request history will be implemented later.</p>
                         </div>
-                    )) : (
-                        <p className="text-muted-foreground text-center py-8">You haven't added any friends yet.</p>
-                    )}
-                </div>
-                <DialogFooter>
+                    </TabsContent>
+                </Tabs>
+                <DialogFooter className="mt-4">
                     <Button variant="outline" onClick={onClose}>Close</Button>
                 </DialogFooter>
             </DialogContent>

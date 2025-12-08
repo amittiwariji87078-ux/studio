@@ -56,7 +56,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         return bot;
       };
       
-      // Player 0 is always the human
+      // Player 0 is always the human, and always Red
       players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid });
 
       if (gameMode === 'pass-n-play') {
@@ -68,17 +68,18 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
           case '1v1': {
             const bot1 = getUniqueBot();
             players.push({ id: 1, name: bot1.name, color: 'Blue', isHuman: false, isAI: true, uid: bot1.uid });
-            players.push({ id: 2, name: 'P3', color: 'Green', isHuman: false, isAI: false, deactivated: true, uid: 'p3_deactivated' });
-            players.push({ id: 3, name: 'P4', color: 'Yellow', isHuman: false, isAI: false, deactivated: true, uid: 'p4_deactivated' });
+            players.push({ id: 2, name: 'P3_DEACTIVATED', color: 'Green', isHuman: false, isAI: false, deactivated: true, uid: 'p3_deactivated' });
+            players.push({ id: 3, name: 'P4_DEACTIVATED', color: 'Yellow', isHuman: false, isAI: false, deactivated: true, uid: 'p4_deactivated' });
             break;
           }
           case '2v2': {
              const bot1 = getUniqueBot();
-             const bot2 = getUniqueBot();
-            // This would ideally be a human friend, but for now, it's an AI ally
-            players.push({ id: 1, name: bot1.name, color: 'Green', isHuman: false, isAI: true, uid: bot1.uid });
-            players.push({ id: 2, name: 'Ally', color: 'Blue', isHuman: false, isAI: true, uid: 'ally_bot' }); 
-            players.push({ id: 3, name: bot2.name, color: 'Yellow', isHuman: false, isAI: true, uid: bot2.uid });
+             const allyBot = getUniqueBot(); 
+            // Player 2 is the ally (Green), Players 1 and 3 are opponents (Blue, Yellow)
+            players.push({ id: 1, name: bot1.name, color: 'Blue', isHuman: false, isAI: true, uid: bot1.uid });
+            players.push({ id: 2, name: allyBot.name, color: 'Green', isHuman: false, isAI: true, uid: allyBot.uid }); 
+            const bot3 = getUniqueBot();
+            players.push({ id: 3, name: bot3.name, color: 'Yellow', isHuman: false, isAI: true, uid: bot3.uid });
             break;
           }
           case '1v3':
@@ -95,9 +96,10 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
       }
 
       const initialTokens: GameState['tokens'] = {};
-      players.forEach(p => {
-          initialTokens[p.id] = [-1,-1,-1,-1];
-      });
+      // Ensure all 4 player slots are initialized, even if deactivated
+      for (let i = 0; i < 4; i++) {
+        initialTokens[i] = [-1, -1, -1, -1];
+      }
 
       return {
         ...createInitialState(),
@@ -128,6 +130,8 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         const currentPos = newTokens[playerId][tokenIndex];
         let newPos = currentPos;
         const player = state.players[playerId];
+        if (!player) return state; // Player might be deactivated
+        
         let newScores = {...state.scores};
         let newCaptures = {...state.captures};
         let capturedOpponent = false;
@@ -144,10 +148,13 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
                 let endPos = currentPos + state.diceVal;
 
                 // A player must complete a full lap of the board to enter their home stretch.
-                const hasCompletedLap = currentPos > homeStretchStart || (player.color === 'Red' && endPos <= 52);
+                const hasCompletedLap = pos => {
+                    const start = PLAYER_START_POSITIONS[player.color];
+                    if (start === 1) return true; // Red starts at 1, always considered completed lap
+                    return pos >= start;
+                };
 
-
-                if (hasCompletedLap && endPos > homeStretchStart && currentPos <= homeStretchStart) {
+                if (hasCompletedLap(currentPos) && endPos > homeStretchStart && currentPos <= homeStretchStart) {
                     const stepsIntoHome = endPos - homeStretchStart;
                     newPos = 52 + stepsIntoHome - 1;
                 } else {
@@ -165,7 +172,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         // check for kill
         if (newPos > 0 && newPos < PATH_LENGTH && !SAFE_ZONES.has(newPos)) {
             for (let pId = 0; pId < state.players.length; pId++) {
-                if (pId !== playerId) {
+                if (pId !== playerId && state.tokens[pId]) {
                     newTokens[pId] = newTokens[pId].map((pos: number, tIndex: number) => {
                        if (pos === newPos) {
                            capturedOpponent = true;
@@ -239,7 +246,7 @@ export const useGameEngine = () => {
 
   const getPossibleMoves = useCallback((playerId: number, dice: number): PossibleMove[] => {
     if (dice === null) return [];
-    const player = state.players[playerId];
+    const player = state.players.find(p => p.id === playerId);
     const playerTokens = state.tokens[playerId];
     if (!player || !playerTokens || player.deactivated) return [];
 
@@ -266,19 +273,25 @@ export const useGameEngine = () => {
         } else { // On main path
             let endPos = pos + dice;
 
-            // Simplified lap completion logic
-            const completedLap = pos >= PLAYER_START_POSITIONS[player.color] -1 || player.color === 'Red';
+            const hasCompletedLap = () => {
+                const pStartPos = PLAYER_START_POSITIONS[player.color];
+                // Red starts at 1, so their lap is 'complete' relative to the home entry at 52.
+                if (pStartPos === 1) return true;
+                // For others, they must have passed their start position.
+                // This logic is tricky. A simple way: if a token's position is numerically less than its start,
+                // it must have wrapped around.
+                return pos < pStartPos;
+            };
 
-
-            if (completedLap && endPos > homeStretchStart && pos <= homeStretchStart) {
+            if (pos < homeStretchStart && endPos >= homeStretchStart && hasCompletedLap()) {
                  const stepsIntoHome = endPos - homeStretchStart;
-                 newPos = 52 + stepsIntoHome -1;
+                 newPos = 52 + stepsIntoHome;
                  if (newPos <= 52 + HOME_STRETCH_LENGTH) {
                     const finalPos = newPos === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPos;
                     moves.push({ tokenIndex: i, newPosition: finalPos, isKill: false });
                  }
             } else {
-                newPos = endPos > PATH_LENGTH ? endPos - PATH_LENGTH : endPos;
+                newPos = endPos >= PATH_LENGTH ? (endPos - PATH_LENGTH) : endPos;
                 const killCheck = isKill(newPos, playerId, state.tokens, state.players);
                 moves.push({ tokenIndex: i, newPosition: newPos, ...killCheck });
             }
@@ -286,7 +299,7 @@ export const useGameEngine = () => {
       }
     });
     return moves;
-  }, [state.players, state.tokens, state.history]);
+  }, [state.players, state.tokens]);
 
   return { state, dispatch, getPossibleMoves };
 };
