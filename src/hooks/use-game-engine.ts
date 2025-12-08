@@ -23,7 +23,7 @@ type GameAction =
   | { type: 'NEXT_TURN' }
   | { type: 'RESET_GAME' }
   | { type: 'SET_AI_DIFFICULTY'; difficulty: 'easy' | 'normal' | 'hard' }
-  | { type: 'START_TURN_TIMER'; turn: number; timerId: NodeJS.Timeout }
+  | { type: 'START_TURN_TIMER' }
   | { type: 'CLEAR_TURN_TIMER' };
 
 
@@ -46,10 +46,8 @@ const createInitialState = (): GameState => ({
 
 const gameReducer = (state: GameState, action: GameAction): GameState => {
   // Clear any existing timer when an action occurs
-  if (state.turnTimer) {
-      if (action.type !== 'START_TURN_TIMER') {
-        clearTimeout(state.turnTimer);
-      }
+  if (state.turnTimer && action.type !== 'START_TURN_TIMER') {
+      clearTimeout(state.turnTimer);
   }
     
   switch (action.type) {
@@ -74,6 +72,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         return bot;
       };
       
+      // Player 0 is always the human player and is Red
       players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid });
       
       const playerColors = ['Red', 'Blue', 'Green', 'Yellow'];
@@ -87,32 +86,36 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         
         switch (teamConfig) {
           case '1v1':
+            // Human (Red) vs AI (Green)
             playerSetup = [humanPlayer, null, getUniqueBot(), null];
             break;
           case '2v2':
-            playerSetup = [humanPlayer, getUniqueBot(), getUniqueBot(), getUniqueBot()];
+            // Human (Red) & AI (Blue) vs AI (Green) & AI (Yellow)
+             playerSetup = [humanPlayer, getUniqueBot(), getUniqueBot(), getUniqueBot()];
             break;
           case '1v3':
           default:
             playerSetup = [humanPlayer, getUniqueBot(), getUniqueBot(), getUniqueBot()];
             break;
         }
-
+        
+        // Fill players array based on setup
         for (let i = 1; i < 4; i++) {
           const user = playerSetup[i];
           if(user) {
               players.push({ id: i, name: user.name, color: PLAYER_COLORS[i], isHuman: false, isAI: true, uid: user.uid });
           } else {
-              players.push({ id: i, name: `Deactivated`, color: PLAYER_COLORS[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`});
+              // Deactivated player slot
+              players.push({ id: i, name: `Empty`, color: PLAYER_COLORS[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`});
           }
         }
       }
 
       const initialTokens: GameState['tokens'] = {};
-      for (let i = 0; i < 4; i++) {
-        initialTokens[i] = [-1, -1, -1, -1];
-      }
-
+      players.forEach(p => {
+        initialTokens[p.id] = [-1, -1, -1, -1];
+      });
+      
       return {
         ...createInitialState(),
         gameMode: action.gameMode,
@@ -130,10 +133,10 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
     }
 
     case 'START_ROLL':
-      return { ...state, isRolling: true, diceVal: null };
+      return { ...state, isRolling: true, diceVal: null, turnTimer: null };
 
     case 'SET_DICE_VAL':
-      return { ...state, diceVal: action.value, isRolling: false, turnTimer: null };
+      return { ...state, diceVal: action.value, isRolling: false };
 
     case 'MOVE_TOKEN': {
         const { playerId, tokenIndex } = action;
@@ -161,10 +164,10 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
                 
                 const lapCompleted = () => {
                     const startPos = PLAYER_START_POSITIONS[player.color];
-                    if (startPos > homeStretchStart) {
-                       return currentPos < startPos;
+                    if (startPos > homeStretchStart) { // For Blue, Green, Yellow
+                       return endPos >= startPos || currentPos < startPos;
                     }
-                    return true;
+                    return true; // For Red
                 }
                 
                 if (currentPos < homeStretchStart && endPos >= homeStretchStart && lapCompleted()) {
@@ -182,9 +185,9 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         if (newPos === currentPos) return state;
 
         if (newPos > 0 && newPos < PATH_LENGTH && !SAFE_ZONES.has(newPos)) {
-            for (let pId = 0; pId < state.players.length; pId++) {
-                if (pId !== playerId && state.tokens[pId]) {
-                    newTokens[pId] = newTokens[pId].map((pos: number) => {
+            for (const p of state.players) {
+                if (p.id !== playerId && !p.deactivated && newTokens[p.id]) {
+                    newTokens[p.id] = newTokens[p.id].map((pos: number) => {
                        if (pos === newPos) {
                            capturedOpponent = true;
                            const captureBonus = 25;
@@ -222,7 +225,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         const getsAnotherTurn = state.diceVal === 6 || newPos === FINISH_POSITION || capturedOpponent;
         
         let nextTurn = state.turn;
-        let nextState: GameState = { ...state, tokens: newTokens, scores: newScores, captures: newCaptures, history };
+        let nextState: GameState = { ...state, tokens: newTokens, scores: newScores, captures: newCaptures, history, diceVal: null };
 
         if (!getsAnotherTurn) {
             let currentTurn = state.turn;
@@ -230,15 +233,12 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
                 currentTurn = (currentTurn + 1) % state.players.length;
             } while (state.players[currentTurn]?.deactivated || newTokens[currentTurn]?.every(p => p === FINISH_POSITION));
             nextTurn = currentTurn;
-            nextState = { ...nextState, turn: nextTurn, diceVal: null };
-        } else {
-             nextState = { ...nextState, diceVal: null };
+            nextState = { ...nextState, turn: nextTurn };
         }
 
         return {
             ...nextState,
             turnStartTime: Date.now(),
-            turnTimer: null,
         };
     }
 
@@ -255,12 +255,11 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             diceVal: null,
             isRolling: false,
             turnStartTime: Date.now(),
-            turnTimer: null,
         };
     }
 
     case 'START_TURN_TIMER':
-      return { ...state, turnTimer: action.timerId, turnStartTime: Date.now() };
+      return { ...state, turnStartTime: Date.now() };
     
     case 'CLEAR_TURN_TIMER':
       if (state.turnTimer) clearTimeout(state.turnTimer);
@@ -278,22 +277,26 @@ export const useGameEngine = () => {
   const [state, dispatch] = useReducer(gameReducer, createInitialState());
 
   useEffect(() => {
-    if (state.winner || state.gameMode === null || state.turn < 0) {
+    let timerId: NodeJS.Timeout | null = null;
+    if (state.winner || state.gameMode === null || state.turn < 0 || !state.turnStartTime) {
       if (state.turnTimer) clearTimeout(state.turnTimer);
       return;
     }
 
     if (state.turnTimer) clearTimeout(state.turnTimer);
 
-    const timerId = setTimeout(() => {
+    timerId = setTimeout(() => {
         dispatch({ type: 'NEXT_TURN' });
     }, TURN_DURATION);
     
-    dispatch({ type: 'START_TURN_TIMER', turn: state.turn, timerId });
+    // Using a new state object for the timer to avoid direct mutation
+    const newState = {...state, turnTimer: timerId};
     
-    return () => clearTimeout(timerId);
+    return () => {
+        if(timerId) clearTimeout(timerId)
+    };
 
-  }, [state.turn, state.winner, state.gameId]);
+  }, [state.turn, state.winner, state.gameId, state.turnStartTime]);
 
 
   const getPossibleMoves = useCallback((playerId: number, dice: number): PossibleMove[] => {
@@ -327,10 +330,11 @@ export const useGameEngine = () => {
             
             const lapCompleted = () => {
                 const startPosOnPath = PLAYER_START_POSITIONS[player.color];
-                if (startPosOnPath > homeStretchStart) {
-                   return pos < startPosOnPath;
+                // This logic determines if the token has passed its starting point to be eligible for home entry
+                if (startPosOnPath > homeStretchStart) { // For players other than Red
+                    return (pos < startPosOnPath && endPos >= startPosOnPath) || (pos >= startPosOnPath);
                 }
-                return true;
+                return true; // Red completes its lap by default when reaching its home entry
             };
             
 
@@ -352,10 +356,5 @@ export const useGameEngine = () => {
     return moves;
   }, [state.players, state.tokens]);
 
-  const augmentedDispatch = (action: GameAction) => {
-    if(state.turnTimer) clearTimeout(state.turnTimer);
-    dispatch(action);
-  };
-
-  return { state, dispatch: augmentedDispatch, getPossibleMoves };
+  return { state, dispatch, getPossibleMoves };
 };

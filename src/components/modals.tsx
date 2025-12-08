@@ -15,7 +15,7 @@ import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
@@ -173,9 +173,9 @@ export function FriendsListModal({ isOpen, onClose, onInvite }: FriendsListModal
                                         <p className="text-xs text-muted-foreground">UID: UXYZ123</p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2 text-sm text-yellow-400">
-                                    <Clock className="w-4 h-4"/>
-                                    <span>Pending</span>
+                                <div className="flex items-center gap-2">
+                                     <span className="text-xs text-yellow-400 flex items-center gap-1"><Clock className="w-3 h-3"/>Pending</span>
+                                     <Button variant="ghost" size="sm" className="text-xs">Cancel</Button>
                                 </div>
                             </div>
                              <p className="text-muted-foreground text-center text-xs pt-4">This is a mock-up. Full request history will be implemented later.</p>
@@ -196,41 +196,89 @@ interface MailboxModalProps {
 }
 
 export function MailboxModal({ isOpen, onClose }: MailboxModalProps) {
-  // In a real app, these would come from a backend or state management
   const mockRequests = [
     { uid: 'UX12345', name: 'GamerGirl92' },
     { uid: 'UY67890', name: 'LudoKing' },
   ];
+  const mockMessages = [
+    { from: 'Admin', subject: 'Welcome to Ludo Arena!', body: 'Thanks for joining! Enjoy the game.'},
+    { from: 'Rohan', subject: 'Re: Game tomorrow?', body: 'Hey, yeah I am free tomorrow. Let\'s play!'},
+  ]
+  const mockGifts = [
+      { from: 'LudoArena', item: '1000 Coins', reason: 'Welcome Bonus!'}
+  ]
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md bg-card border-border">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Mail/> Mailbox</DialogTitle>
-          <DialogDescription>
-            Here are your pending friend requests. This is a mock-up.
-          </DialogDescription>
         </DialogHeader>
-        <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
-          {mockRequests.length > 0 ? mockRequests.map(req => (
-            <div key={req.uid} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
-              <div>
-                <p className="font-bold text-white">{req.name}</p>
-                <p className="text-xs text-muted-foreground">{req.uid}</p>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" variant="destructive">Reject</Button>
-                <Button size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4 mr-1"/> Accept</Button>
-              </div>
-            </div>
-          )) : (
-            <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
-              <ServerCrash className="w-8 h-8"/>
-              <p>No new mail.</p>
-            </div>
-          )}
-        </div>
-         <DialogFooter>
+        <Tabs defaultValue="requests" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="requests">Requests</TabsTrigger>
+                <TabsTrigger value="messages">Messages</TabsTrigger>
+                <TabsTrigger value="gifts">Gifts</TabsTrigger>
+            </TabsList>
+            <TabsContent value="requests">
+                <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
+                  {mockRequests.length > 0 ? mockRequests.map(req => (
+                    <div key={req.uid} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                      <div>
+                        <p className="font-bold text-white">{req.name}</p>
+                        <p className="text-xs text-muted-foreground">{req.uid}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="destructive">Reject</Button>
+                        <Button size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4 mr-1"/> Accept</Button>
+                      </div>
+                    </div>
+                  )) : (
+                    <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
+                      <ServerCrash className="w-8 h-8"/>
+                      <p>No new friend requests.</p>
+                    </div>
+                  )}
+                </div>
+            </TabsContent>
+            <TabsContent value="messages">
+                <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
+                  {mockMessages.length > 0 ? mockMessages.map((msg, i) => (
+                    <div key={i} className="p-2 rounded-lg bg-white/5">
+                        <p className="font-bold text-white flex justify-between items-center">{msg.subject} <span className="text-xs font-normal text-muted-foreground">from: {msg.from}</span></p>
+                        <p className="text-sm text-muted-foreground mt-1">{msg.body}</p>
+                        <div className="flex justify-end mt-2">
+                            <Button size="sm" variant="ghost"><MessageSquare className="w-4 h-4 mr-1"/> Reply</Button>
+                        </div>
+                    </div>
+                  )) : (
+                    <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
+                      <ServerCrash className="w-8 h-8"/>
+                      <p>No new messages.</p>
+                    </div>
+                  )}
+                </div>
+            </TabsContent>
+            <TabsContent value="gifts">
+                 <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
+                  {mockGifts.length > 0 ? mockGifts.map((gift, i) => (
+                    <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                      <div>
+                        <p className="font-bold text-white">{gift.item}</p>
+                        <p className="text-xs text-muted-foreground">From: {gift.from} ({gift.reason})</p>
+                      </div>
+                      <Button size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4 mr-1"/> Claim</Button>
+                    </div>
+                  )) : (
+                    <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
+                      <Gift className="w-8 h-8"/>
+                      <p>No new gifts.</p>
+                    </div>
+                  )}
+                </div>
+            </TabsContent>
+        </Tabs>
+         <DialogFooter className="mt-4">
             <Button variant="outline" onClick={onClose}>Close</Button>
         </DialogFooter>
       </DialogContent>
