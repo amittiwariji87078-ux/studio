@@ -32,7 +32,7 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
     setTimeout(() => {
       const roll = Math.floor(Math.random() * 6) + 1;
       dispatch({ type: 'SET_DICE_VAL', value: roll });
-    }, 500);
+    }, 100); // Reduced delay for faster response
   };
   
   useEffect(() => {
@@ -43,8 +43,8 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
       if (moves.length === 0) {
         setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 1000);
       } else if (moves.length === 1) {
-        // Automatically move if there's only one possible move for human or AI
-        setTimeout(() => handleTokenMove(moves[0].tokenIndex), 1000);
+        // Automatically move if there's only one possible move
+        setTimeout(() => handleTokenMove(moves[0].tokenIndex), 500);
       } else if (currentPlayer.isAI) {
         const getAndPlayAiMove = async () => {
           const aiMoveData = {
@@ -93,11 +93,7 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
 
   return (
     <div className="flex flex-col h-full items-center justify-between p-4">
-        <div className="w-full flex justify-between items-center absolute top-4 px-4">
-             <h2 className="font-black text-lg text-white bg-black/30 px-3 py-1 rounded-md">{players[0].name}</h2>
-             <h2 className="font-black text-lg text-white bg-black/30 px-3 py-1 rounded-md">{players[1].name}</h2>
-        </div>
-
+        
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30">
             <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -114,8 +110,12 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
             </AlertDialog>
         </div>
 
+        <div className="w-full flex justify-between items-center absolute top-16 px-4">
+             <h2 className="font-black text-lg text-white bg-black/30 px-3 py-1 rounded-md">{players[0].name}</h2>
+             <h2 className="font-black text-lg text-white bg-black/30 px-3 py-1 rounded-md">{players[1].name}</h2>
+        </div>
 
-        <div className="relative w-full max-w-md aspect-square mt-16">
+        <div className="relative w-full max-w-md aspect-square mt-24">
             <LudoBoard
                 tokens={tokens}
                 players={players}
@@ -127,7 +127,12 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
             />
         </div>
         
-        <div className="mb-12">
+        <div className="w-full flex justify-between items-center absolute bottom-16 px-4">
+             <h2 className="font-black text-lg text-white bg-black/30 px-3 py-1 rounded-md">{players[3].name}</h2>
+             <h2 className="font-black text-lg text-white bg-black/30 px-3 py-1 rounded-md">{players[2].name}</h2>
+        </div>
+
+        <div className="absolute bottom-4">
             <Button
               className="w-24 h-24 rounded-full text-5xl font-black shadow-lg border-4 border-white/50"
               style={{ backgroundColor: diceColor }}
@@ -136,11 +141,6 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
             >
               {isRolling ? <Dices className="animate-spin w-10 h-10" /> : diceVal || '🎲'}
             </Button>
-        </div>
-
-        <div className="w-full flex justify-between items-center absolute bottom-4 px-4">
-             <h2 className="font-black text-lg text-white bg-black/30 px-3 py-1 rounded-md">{players[3].name}</h2>
-             <h2 className="font-black text-lg text-white bg-black/30 px-3 py-1 rounded-md">{players[2].name}</h2>
         </div>
         
         {winner && (
