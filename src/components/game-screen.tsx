@@ -103,13 +103,13 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
     
     dispatch({ type: 'MOVE_TOKEN', playerId: turn, tokenIndex });
 
-    if (diceVal !== 6 && !winner) {
+    // The reducer now handles getsAnotherTurn, so we just check that.
+    if (gameState.getsAnotherTurn) {
+        setTimeout(() => dispatch({ type: 'SET_DICE_VAL', value: null }), 500);
+    } else if (!winner) {
       setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 500);
     } else if (winner) {
         playSound('win');
-    } else {
-      // Allow rolling again if 6
-      setTimeout(() => dispatch({ type: 'SET_DICE_VAL', value: null }), 500);
     }
   };
 
@@ -118,7 +118,7 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
   return (
     <div className="relative flex flex-col h-full items-center justify-between py-4">
         
-        <div className="w-full flex justify-between items-center">
+        <div className="w-full flex justify-center items-center">
             <AlertDialog>
                 <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="sm" className="bg-yellow-400 text-black hover:bg-yellow-500 font-bold">Exit</Button>
@@ -134,12 +134,12 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
             </AlertDialog>
         </div>
 
-        <div className="w-full max-w-md flex justify-between items-start px-2">
+        <div className="w-full max-w-md flex justify-between items-start px-2 absolute top-20">
              <PlayerInfo player={players[0]} score={scores[0]} isTurn={turn === 0}/>
              <PlayerInfo player={players[1]} score={scores[1]} isTurn={turn === 1}/>
         </div>
 
-        <div className="relative w-full max-w-md aspect-square my-4">
+        <div className="relative w-full max-w-md aspect-square my-auto">
             <LudoBoard
                 tokens={tokens}
                 players={players}
@@ -150,7 +150,7 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
             />
         </div>
         
-        <div className="w-full max-w-md flex justify-between items-end px-2">
+        <div className="w-full max-w-md flex justify-between items-end px-2 absolute bottom-40">
              <PlayerInfo player={players[2]} score={scores[2]} isTurn={turn === 2}/>
              <PlayerInfo player={players[3]} score={scores[3]} isTurn={turn === 3}/>
         </div>
@@ -160,9 +160,9 @@ export default function GameScreen({ gameState, dispatch, getPossibleMoves, onLe
               className="w-24 h-24 rounded-full text-5xl font-black shadow-lg border-4 border-white/50 flex items-center justify-center"
               style={{ backgroundColor: diceColor }}
               onClick={handleRollDice}
-              disabled={isRolling || winner !== null || !currentPlayer.isHuman}
+              disabled={isRolling || winner !== null || !currentPlayer.isHuman || diceVal !== null}
             >
-              {isRolling ? <Dices className="animate-spin w-12 h-12" /> : animatedDice || diceVal || '🎲'}
+              {isRolling ? <Dices className="animate-spin w-12 h-12" /> : animatedDice || '🎲'}
             </Button>
         </div>
     </div>

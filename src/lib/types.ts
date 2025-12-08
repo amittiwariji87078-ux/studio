@@ -23,6 +23,7 @@ export interface GameState {
   gameId: number;
   history: { tokens: Record<number, TokenState>; scores: Record<number, number>; captures: Record<number, number>, turn: number }[];
   aiDifficulty: 'easy' | 'normal' | 'hard';
+  getsAnotherTurn?: boolean;
 }
 
 export interface User {

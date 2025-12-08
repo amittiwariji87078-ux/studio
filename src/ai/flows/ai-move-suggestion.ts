@@ -19,7 +19,7 @@ const AiMoveSuggestionInputSchema = z.object({
     tokenIndex: z.number().describe('The index of the token to move (0, 1, 2, or 3).'),
     newPosition: z.number().describe('The new position of the token after the move.'),
   })).describe('The list of all possible moves that can be made.'),
-  gameRules: z.string().describe('The rules of Ludo in detail.'),
+  gameRules: z.string().describe('The rules of Ludo in detail. Pay close attention to the conditions for getting an extra turn.'),
 });
 export type AiMoveSuggestionInput = z.infer<typeof AiMoveSuggestionInputSchema>;
 
@@ -43,6 +43,11 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert Ludo strategist. Given the current board state, the player's turn, the dice roll, and the possible moves, you must suggest the optimal move for the player.
 
   Here are the detailed Ludo game rules: {{{gameRules}}}
+
+  Key Rules to remember:
+  - A player gets an extra turn if they roll a 6, capture an opponent's token, or get a token to the finish position (100).
+  - A token must complete a full lap of the board before it can enter its home stretch.
+  - Prioritize moves that lead to capturing an opponent, reaching home, or landing on a safe zone, especially if it gives you an extra turn.
 
   Here is the current board state: {{{boardState}}}
 
