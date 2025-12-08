@@ -10,7 +10,7 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { AddFriendModal, CreateAccountModal, FriendsListModal, MailboxModal, RankModal, ShopModal } from '@/components/modals';
+import { AddFriendModal, CreateAccountModal, FriendsListModal, MailboxModal, RankModal, ShopModal, RedeemCodeModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
@@ -68,6 +68,7 @@ export default function LudoGame() {
   const [isMailboxModalOpen, setMailboxModalOpen] = useState(false);
   const [isRankModalOpen, setRankModalOpen] = useState(false);
   const [isShopModalOpen, setShopModalOpen] = useState(false);
+  const [isRedeemCodeModalOpen, setRedeemCodeModalOpen] = useState(false);
   const { toast } = useToast();
   const playSound = useAudio();
   
@@ -162,6 +163,25 @@ export default function LudoGame() {
     setScreen('friend-lobby');
   }
 
+  const handleRedeemCode = useCallback((code: string) => {
+    if (code === '6393724217aditya' && currentUser) {
+        updateUser(currentUser.uid, {
+            score: (currentUser.score || 0) + 1000
+        });
+        toast({
+            title: "Code Redeemed!",
+            description: "You've received 1000 coins!",
+        });
+    } else {
+        toast({
+            variant: "destructive",
+            title: "Invalid Code",
+            description: "The code you entered is not valid.",
+        });
+    }
+    setRedeemCodeModalOpen(false);
+  }, [currentUser, updateUser, toast]);
+
   if (screen === 'splash') {
     return <SplashScreen />;
   }
@@ -204,6 +224,7 @@ export default function LudoGame() {
                         user={currentUser}
                         allUsers={users}
                         onBack={() => { setScreen('lobby'); playSound('click'); }}
+                        onRedeemClick={() => { setRedeemCodeModalOpen(true); playSound('click'); }}
                     />
         case 'leaderboard':
             return <LeaderboardScreen
@@ -280,6 +301,11 @@ export default function LudoGame() {
             }
         }}
         currentUser={currentUser}
+      />
+       <RedeemCodeModal
+        isOpen={isRedeemCodeModalOpen}
+        onClose={() => setRedeemCodeModalOpen(false)}
+        onRedeem={handleRedeemCode}
       />
     </>
   );

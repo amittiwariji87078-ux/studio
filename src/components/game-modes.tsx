@@ -32,7 +32,7 @@ export default function GameModes({ onStartGame }: GameModesProps) {
                 <DialogTrigger asChild>
                     <GameModeButton>
                         <Bot className="mr-2" />
-                        RANK LUDO MATCH
+                        RANK MATCH
                     </GameModeButton>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-md bg-card border-border">
@@ -55,7 +55,7 @@ export default function GameModes({ onStartGame }: GameModesProps) {
             </Dialog>
             <GameModeButton onClick={() => onStartGame('pass-n-play')}>
                 <Gamepad className="mr-2" />
-                PASS LUDO PLAY
+                PASS PLAY
             </GameModeButton>
         </div>
     );

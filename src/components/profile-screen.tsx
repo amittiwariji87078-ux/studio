@@ -4,13 +4,14 @@ import type { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Check, Swords, Star, Shield } from 'lucide-react';
+import { User as UserIcon, Check, Swords, Star, Shield, Gift } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 interface ProfileScreenProps {
   user: User;
   allUsers: Record<string, User>;
   onBack: () => void;
+  onRedeemClick: () => void;
 }
 
 const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string, value: string | number }) => (
@@ -22,7 +23,7 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
     </div>
 );
 
-export default function ProfileScreen({ user, allUsers, onBack }: ProfileScreenProps) {
+export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick }: ProfileScreenProps) {
   const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
 
   return (
@@ -59,6 +60,12 @@ export default function ProfileScreen({ user, allUsers, onBack }: ProfileScreenP
                 <StatCard icon={<UserIcon className="w-3 h-3"/>} label="Games" value={user?.games || 0} />
                 <StatCard icon={<Check className="w-3 h-3"/>} label="Wins" value={user?.wins || 0} />
                 <StatCard icon={<Swords className="w-3 h-3"/>} label="Captures" value={user?.captures || 0} />
+            </div>
+
+            <div className="mt-4">
+                 <Button onClick={onRedeemClick} className="w-full font-bold" variant="outline">
+                    <Gift className="mr-2 h-4 w-4" /> Redeem Code
+                </Button>
             </div>
 
             <div className="mt-4">

@@ -15,7 +15,7 @@ import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 
 interface CreateAccountModalProps {
@@ -288,6 +288,52 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Close</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+interface RedeemCodeModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onRedeem: (code: string) => void;
+}
+
+export function RedeemCodeModal({ isOpen, onClose, onRedeem }: RedeemCodeModalProps) {
+    const [code, setCode] = useState('');
+
+    const handleRedeem = () => {
+        if(code.trim()) {
+            onRedeem(code.trim());
+            setCode('');
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-[425px] bg-card border-border">
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2"><Gift /> Redeem Code</DialogTitle>
+                    <DialogDescription>
+                        Enter a unique code to receive a reward.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="code" className="text-right">Code</Label>
+                        <Input 
+                            id="code" 
+                            value={code} 
+                            onChange={(e) => setCode(e.target.value)} 
+                            className="col-span-3"
+                            placeholder="Enter your code"
+                        />
+                    </div>
+                </div>
+                <DialogFooter>
+                     <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button type="submit" onClick={handleRedeem} className="bg-accent text-accent-foreground font-bold">Redeem</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
