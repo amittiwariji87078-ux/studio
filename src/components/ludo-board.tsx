@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from '@/lib/utils';
-import { BOARD_LAYOUT, GRID_SIZE } from '@/lib/game-constants';
+import { BOARD_LAYOUT } from '@/lib/game-constants';
 import type { GameState, Player } from '@/lib/types';
 import { Star } from 'lucide-react';
 import React from 'react';
@@ -23,8 +23,8 @@ const cellColorClasses: { [key: string]: string } = {
   'home-blue': 'bg-blue-600/70',
   'home-green': 'bg-green-600/70',
   'home-yellow': 'bg-yellow-500/70',
-  'safe': 'bg-neutral-300',
-  'path': 'bg-neutral-200',
+  'safe': 'bg-neutral-300/20 border-black/10',
+  'path': 'bg-neutral-200/10 border-black/10',
   'home-triangle': 'bg-transparent',
 };
 
@@ -34,14 +34,14 @@ const BoardCells = React.memo(() => {
             {BOARD_LAYOUT.flat().map((type, i) => {
                 let content = null;
                 if (type === 'safe') {
-                    content = <Star className="w-5 h-5 text-gray-500/70" fill="currentColor" />;
+                    content = <Star className="w-5 h-5 text-yellow-300/50" fill="currentColor" />;
                 } else if (type && type.startsWith('base-')) {
                     content = (
-                        <div className="w-10 h-10 bg-black/10 rounded-md grid grid-cols-2 grid-rows-2 gap-1 p-1">
-                            <div className="w-full h-full rounded-full bg-white/20 border-2 border-black/20"></div>
-                            <div className="w-full h-full rounded-full bg-white/20 border-2 border-black/20"></div>
-                            <div className="w-full h-full rounded-full bg-white/20 border-2 border-black/20"></div>
-                            <div className="w-full h-full rounded-full bg-white/20 border-2 border-black/20"></div>
+                        <div className="w-full h-full bg-black/20 rounded-md grid grid-cols-2 grid-rows-2 gap-1 p-1">
+                            <div className="w-full h-full rounded-full bg-white/10 border-2 border-black/20"></div>
+                            <div className="w-full h-full rounded-full bg-white/10 border-2 border-black/20"></div>
+                            <div className="w-full h-full rounded-full bg-white/10 border-2 border-black/20"></div>
+                            <div className="w-full h-full rounded-full bg-white/10 border-2 border-black/20"></div>
                         </div>
                     );
                 }
@@ -88,7 +88,7 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
         <div className="relative w-full h-full grid grid-cols-15 grid-rows-15 gap-0 z-0">
             <BoardCells />
             {players.map(player =>
-                tokens[player.id]?.map((pos, ti) => {
+                player && tokens[player.id]?.map((pos, ti) => {
                     const isTurnPlayer = player.id === turnPlayerId;
                     const canMove = isHumanTurn && isTurnPlayer && highlightedTokens.includes(ti);
 
@@ -97,7 +97,7 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
                             key={`${player.id}-${ti}`}
                             onClick={() => isHumanTurn && isTurnPlayer && onTokenClick(ti)}
                             style={{
-                                ...getTokenPosition(player.id, ti),
+                                ...getTokenPosition(player.id, ti, tokens),
                                 backgroundColor: playerColorCSS[player.color],
                                 width: '6.0%', 
                                 height: '6.0%',

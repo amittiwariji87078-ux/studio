@@ -5,7 +5,10 @@ import type { GameState, Player, PossibleMove } from "./types";
  * Calculates the on-screen pixel position for a token.
  */
 export const getTokenPosition = (playerId: number, tokenIndex: number, tokens: GameState['tokens']): { top: string; left: string } => {
-    const pos = tokens[playerId]?.[tokenIndex];
+    if (!tokens || !tokens[playerId]) {
+      return { top: '50%', left: '50%' };
+    }
+    const pos = tokens[playerId][tokenIndex];
     if (pos === undefined) return { top: '50%', left: '50%' };
 
     let gridPos: { r: number; c: number } | null = null;
@@ -40,7 +43,7 @@ export const isKill = (newPosition: number, currentPlayerId: number, tokens: Gam
     if (newPosition > 0 && newPosition <= MAIN_PATH.length && !SAFE_ZONES.has(newPosition)) {
         for (let pId = 0; pId < players.length; pId++) {
             if (pId !== currentPlayerId) {
-                if (tokens[pId].includes(newPosition)) {
+                if (tokens[pId]?.includes(newPosition)) {
                     return { isKill: true, capturedPlayerId: pId };
                 }
             }
