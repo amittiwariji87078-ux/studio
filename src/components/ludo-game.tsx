@@ -10,11 +10,12 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { CreateAccountModal, AddFriendModal } from '@/components/modals';
+import { AddFriendModal, CreateAccountModal, FriendsListModal, MailboxModal, RankModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
 import GameModes from './game-modes';
+import FriendLobby from './friend-lobby';
 
 const useAudio = () => {
     const [audioCtx, setAudioCtx] = useState<AudioContext | null>(null);
@@ -63,6 +64,9 @@ export default function LudoGame() {
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isCreateAccountModalOpen, setCreateAccountModalOpen] = useState(false);
   const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
+  const [isFriendsListModalOpen, setFriendsListModalOpen] = useState(false);
+  const [isMailboxModalOpen, setMailboxModalOpen] = useState(false);
+  const [isRankModalOpen, setRankModalOpen] = useState(false);
   const { toast } = useToast();
   const playSound = useAudio();
   
@@ -146,11 +150,20 @@ export default function LudoGame() {
               <>
                 <Lobby
                   onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
-                  onAddFriendClick={() => setAddFriendModalOpen(true)}
+                  onAddFriendClick={() => { setAddFriendModalOpen(true); playSound('click'); }}
+                  onMailClick={() => { setMailboxModalOpen(true); playSound('click'); }}
+                  onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
+                  onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                 />
                 <GameModes onStartGame={handleStartGame} />
               </>
             );
+        case 'friend-lobby':
+            return currentUser && <FriendLobby 
+                        currentUser={currentUser} 
+                        onStartGame={handleStartGame}
+                        onLeave={() => setScreen('lobby')}
+                    />;
         case 'game':
             if (gameState.winner) {
                  return <GameOverScreen gameState={gameState} onLeave={handleLeaveGame} />;
@@ -178,7 +191,10 @@ export default function LudoGame() {
               <>
                 <Lobby
                   onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
-                  onAddFriendClick={() => setAddFriendModalOpen(true)}
+                  onAddFriendClick={() => { setAddFriendModalOpen(true); playSound('click'); }}
+                  onMailClick={() => { setMailboxModalOpen(true); playSound('click'); }}
+                  onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
+                  onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                 />
                 <GameModes onStartGame={handleStartGame} />
               </>
@@ -188,7 +204,7 @@ export default function LudoGame() {
 
   return (
     <>
-      {currentUser && screen !== 'game' && <TopBar user={currentUser} onProfileClick={() => { setScreen('profile'); playSound('click'); }} />}
+      {currentUser && !['game', 'splash'].includes(screen) && <TopBar user={currentUser} onProfileClick={() => { setScreen('profile'); playSound('click'); }} />}
       
       {renderScreen()}
 
@@ -201,6 +217,18 @@ export default function LudoGame() {
         isOpen={isAddFriendModalOpen}
         onClose={() => setAddFriendModalOpen(false)}
         onAdd={handleAddFriend}
+      />
+      <FriendsListModal
+        isOpen={isFriendsListModalOpen}
+        onClose={() => setFriendsListModalOpen(false)}
+      />
+      <MailboxModal
+        isOpen={isMailboxModalOpen}
+        onClose={() => setMailboxModalOpen(false)}
+      />
+      <RankModal
+        isOpen={isRankModalOpen}
+        onClose={() => setRankModalOpen(false)}
       />
     </>
   );

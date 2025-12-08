@@ -4,13 +4,15 @@ import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { Bot, Gamepad, Mail, ShoppingCart, Trophy, Star, Users } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Mail, ShoppingCart, Trophy, Star, Users } from 'lucide-react';
 import OnlineFriends from './online-friends';
 
 interface LobbyProps {
   onShowLeaderboard: () => void;
   onAddFriendClick: () => void;
+  onMailClick: () => void;
+  onRankClick: () => void;
+  onOnlineFriendsClick: () => void;
 }
 
 const LobbyMenuButton = ({ children, ...props }: React.ComponentProps<typeof Button>) => (
@@ -23,7 +25,7 @@ const LobbyMenuButton = ({ children, ...props }: React.ComponentProps<typeof But
     </Button>
 );
 
-export default function Lobby({ onShowLeaderboard, onAddFriendClick }: LobbyProps) {
+export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick, onRankClick, onOnlineFriendsClick }: LobbyProps) {
     const bannerImg = PlaceHolderImages.find(p => p.id === 'banner');
 
     return (
@@ -33,11 +35,11 @@ export default function Lobby({ onShowLeaderboard, onAddFriendClick }: LobbyProp
                   <LobbyMenuButton onClick={onAddFriendClick}><Users className="mr-2" /> Add Friend</LobbyMenuButton>
                   <LobbyMenuButton disabled><ShoppingCart className="mr-2" /> Shop</LobbyMenuButton>
                   <LobbyMenuButton onClick={onShowLeaderboard}><Trophy className="mr-2" /> Leaderboard</LobbyMenuButton>
-                  <LobbyMenuButton disabled><Mail className="mr-2" /> Mail</LobbyMenuButton>
-                  <LobbyMenuButton disabled><Star className="mr-2" /> Rank</LobbyMenuButton>
+                  <LobbyMenuButton onClick={onMailClick}><Mail className="mr-2" /> Mail</LobbyMenuButton>
+                  <LobbyMenuButton onClick={onRankClick}><Star className="mr-2" /> Rank</LobbyMenuButton>
               </div>
 
-              <OnlineFriends />
+              <OnlineFriends onOnlineFriendsClick={onOnlineFriendsClick} />
           </div>
         </div>
     );

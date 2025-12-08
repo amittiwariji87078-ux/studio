@@ -43,4 +43,4 @@ export interface PossibleMove {
   capturedPlayerId?: number;
 }
 
-export type Screen = 'splash' | 'lobby' | 'game' | 'profile' | 'leaderboard';
+export type Screen = 'splash' | 'lobby' | 'game' | 'profile' | 'leaderboard' | 'friend-lobby';
