@@ -21,38 +21,118 @@ const useAudio = () => {
     const [audioCtx, setAudioCtx] = useState<AudioContext | null>(null);
 
     useEffect(() => {
-        if (typeof window !== 'undefined' && !audioCtx) {
-            try {
-                const context = new (window.AudioContext || (window as any).webkitAudioContext)();
-                setAudioCtx(context);
-            } catch (e) {
-                console.error("AudioContext not supported");
+        const initAudio = () => {
+             if (typeof window !== 'undefined' && !audioCtx) {
+                try {
+                    const context = new (window.AudioContext || (window as any).webkitAudioContext)();
+                    setAudioCtx(context);
+                } catch (e) {
+                    console.error("AudioContext not supported");
+                }
             }
-        }
+        };
+
+        // AudioContext requires a user gesture to start on many browsers.
+        document.addEventListener('click', initAudio, { once: true });
+
         return () => {
+            document.removeEventListener('click', initAudio);
             audioCtx?.close();
         };
     }, [audioCtx]);
 
     const playSound = useCallback((type: 'roll' | 'move' | 'kill' | 'win' | 'click' | 'error') => {
         if (!audioCtx) return;
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        g.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        o.connect(g);
-g.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
         
         switch(type) {
-            case 'roll': o.frequency.value = 660; break;
-            case 'move': o.frequency.value = 440; break;
-            case 'kill': o.frequency.value = 220; o.type = 'sawtooth'; break;
-            case 'win': o.frequency.value = 880; break;
-            case 'click': o.frequency.value = 523.25; break; // C5
-            case 'error': o.frequency.value = 110; o.type = 'square'; break;
+            case 'roll': {
+                for (let i = 0; i < 5; i++) {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'square';
+                    o.frequency.setValueAtTime(Math.random() * 400 + 200, now + i * 0.04);
+                    g.gain.setValueAtTime(0.05, now + i * 0.04);
+                    g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.04 + 0.05);
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.start(now + i * 0.04);
+                    o.stop(now + i * 0.04 + 0.05);
+                }
+                break;
+            }
+            case 'move': {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(440, now);
+                o.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+                g.gain.setValueAtTime(0.08, now);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start();
+                o.stop(now + 0.1);
+                break;
+            }
+            case 'kill': {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'sawtooth';
+                o.frequency.setValueAtTime(300, now);
+                o.frequency.exponentialRampToValueAtTime(150, now + 0.2);
+                g.gain.setValueAtTime(0.1, now);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start();
+                o.stop(now + 0.2);
+                break;
+            }
+            case 'win': {
+                const freqs = [523, 659, 783, 1046];
+                freqs.forEach((f, i) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'triangle';
+                    o.frequency.value = f;
+                    g.gain.setValueAtTime(0.1, now + i * 0.1);
+                    g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.1 + 0.15);
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.start(now + i * 0.1);
+                    o.stop(now + i * 0.1 + 0.15);
+                });
+                break;
+            }
+            case 'click': {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'sine';
+                o.frequency.value = 800;
+                g.gain.setValueAtTime(0.05, now);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start();
+                o.stop(now + 0.05);
+                break;
+            }
+            case 'error': {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'square';
+                o.frequency.setValueAtTime(120, now);
+                o.frequency.exponentialRampToValueAtTime(100, now + 0.15);
+                g.gain.setValueAtTime(0.1, now);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start();
+                o.stop(now + 0.15);
+                break;
+            }
         }
-
-        o.start();
-        o.stop(audioCtx.currentTime + 0.1);
     }, [audioCtx]);
 
     return playSound;
