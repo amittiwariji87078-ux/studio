@@ -21,6 +21,7 @@ import {
 import { playerColorCSS } from '@/lib/game-constants';
 import { Progress } from './ui/progress';
 import { cn } from '@/lib/utils';
+import { Crown } from 'lucide-react';
 
 interface GameScreenProps {
   gameState: GameState;
@@ -42,7 +43,7 @@ const PlayerInfo = ({
   isTurn: boolean;
 }) => {
     if (!player || score === undefined || player.deactivated) return null;
-    const hasMembership = player.uid && !player.isAI && player.uid.startsWith('U'); // A mock check
+    const hasMembership = player.membership && player.membership.expiresAt > Date.now();
     
     return (
         <div
@@ -150,7 +151,7 @@ export default function GameScreen({
           }
         }, 50);
       };
-      setTimeout(aiRoll, 1000);
+      setTimeout(aiRoll, 500); // Faster AI Roll
       return;
     }
 
@@ -159,10 +160,10 @@ export default function GameScreen({
       setPossibleMoves(moves);
 
       if (moves.length === 0) {
-        setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 1000);
+        setTimeout(() => dispatch({ type: 'NEXT_TURN' }), 500);
       } else if (moves.length === 1) {
          // Auto-move if only one option, for both human and AI
-        setTimeout(() => handleTokenMove(moves[0].tokenIndex), 1000);
+        setTimeout(() => handleTokenMove(moves[0].tokenIndex), 500);
       } else if (currentPlayer.isAI) {
         const getAndPlayAiMove = async () => {
           const aiMoveData = {
@@ -179,14 +180,14 @@ export default function GameScreen({
           };
           try {
             const result = await getAiMove(aiMoveData);
-            setTimeout(() => handleTokenMove(result.tokenIndex), 500);
+            setTimeout(() => handleTokenMove(result.tokenIndex), 300); // Faster AI move
           } catch (e) {
             console.error('AI move failed, picking random', e);
             const randomMove = moves[Math.floor(Math.random() * moves.length)];
-            setTimeout(() => handleTokenMove(randomMove.tokenIndex), 500);
+            setTimeout(() => handleTokenMove(randomMove.tokenIndex), 300);
           }
         };
-        setTimeout(getAndPlayAiMove, 1000);
+        setTimeout(getAndPlayAiMove, 500); // Faster AI thinking
       }
     } else {
       setPossibleMoves([]);

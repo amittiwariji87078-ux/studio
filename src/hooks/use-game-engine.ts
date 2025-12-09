@@ -53,29 +53,28 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
   switch (action.type) {
     case 'START_GAME': {
       const { gameMode, humanPlayer, allUsers, teamConfig = '1v3' } = action;
-      let players: Player[] = [];
-      const botUsers = allUsers.filter(u => u.isBot && u.uid !== humanPlayer.uid);
+      const botUsers = Object.values(allUsers).filter(u => u.isBot && u.uid !== humanPlayer.uid);
       const usedBotIds = new Set<string>();
-
+      
       const getUniqueBot = (): User => {
-        let availableBots = botUsers.filter(b => !usedBotIds.has(b.uid));
-        if (availableBots.length === 0) {
-            // If all unique bots are used, allow reusing them
-            availableBots = botUsers;
-        }
+        const availableBots = botUsers.filter(b => !usedBotIds.has(b.uid));
         if (availableBots.length === 0) {
             // Fallback if no bots exist at all
-            return { uid: `BOT${Math.random()}`, name: 'Bot', games: 0, wins: 0, captures: 0, score: 1000, stars: 5, protectionStars: 0, friends: [], isBot: true };
+            console.warn("No unique bots available, reusing bots.");
+            const randomBot = botUsers[Math.floor(Math.random() * botUsers.length)];
+            if (!randomBot) return { uid: `BOT_FALLBACK`, name: 'Bot', games: 0, wins: 0, captures: 0, score: 1000, stars: 5, protectionStars: 0, friends: [], isBot: true };
+            return randomBot;
         }
         const bot = availableBots[Math.floor(Math.random() * availableBots.length)];
         usedBotIds.add(bot.uid);
         return bot;
       };
       
+      let players: Player[] = [];
+      const playerColors = PLAYER_COLORS;
+
       // Player 0 is always the human player and is Red
       players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid });
-      
-      const playerColors = PLAYER_COLORS;
 
       if (gameMode === 'pass-n-play') {
           for (let i = 1; i < 4; i++) {
@@ -86,20 +85,19 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
         
         switch (teamConfig) {
           case '1v1':
-            // Human (Red) vs AI (Green)
             playerSetup = [humanPlayer, null, getUniqueBot(), null];
             break;
           case '2v2':
-            // Human (Red) & AI (Blue) vs AI (Green) & AI (Yellow)
-             playerSetup = [humanPlayer, getUniqueBot(), getUniqueBot(), getUniqueBot()];
-             // For 2v2, the human's partner is player 2 (Green)
-             // Let's adjust for Red & Blue vs Green & Yellow
-             players = [
+            // Red & Green vs Blue & Yellow (Human partners with Green)
+            const partnerBot = getUniqueBot();
+            players = [
                 { id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid },
                 { id: 1, name: getUniqueBot().name, color: 'Blue', isHuman: false, isAI: true, uid: getUniqueBot().uid },
-                { id: 2, name: getUniqueBot().name, color: 'Green', isHuman: false, isAI: true, uid: getUniqueBot().uid },
-                { id: 3, name: getUniqueBot().name, color: 'Yellow', isHuman: false, isAI: true, uid: getUniqueBot().uid },
-             ];
+                { id: 2, name: partnerBot.name, color: 'Green', isHuman: false, isAI: true, uid: partnerBot.uid, teamId: 0 },
+                { id: 3, name: getUniqueBot().name, color: 'Yellow', isHuman: false, isAI: true, uid: getUniqueBot().uid, teamId: 1 },
+            ];
+            players[0].teamId = 0;
+            players[1].teamId = 1;
             break;
           case '1v3':
           default:
@@ -297,7 +295,7 @@ const getPossibleMoves = (playerId: number, dice: number, tokens: GameState['tok
       } else {
         const homeStretchEntry = PLAYER_HOME_STRETCH_START[player.color];
         
-        if (pos >= 52) { // In home stretch
+        if (pos > 52) { // In home stretch (using > 52 to signify home stretch)
             let newPos = pos + dice;
             if (newPos <= 52 + HOME_STRETCH_LENGTH) {
                 const finalPos = newPos === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPos;
@@ -306,42 +304,24 @@ const getPossibleMoves = (playerId: number, dice: number, tokens: GameState['tok
         } else { // On main path
             let endPos = pos + dice;
 
-            // Check if the token is about to cross its home stretch entry point.
-            // A token has completed a lap if its current position is before its entry point
-            // and its new position is at or after it. This handles the wraparound case for Red.
-            const hasCompletedLap = (player.color === 'Red') 
-                ? true // Red's entry point is after the wrap-around, so any move crossing 52 is a lap
+            // This logic determines if the token should enter the home stretch.
+            // A token is eligible to enter if its current position is before its home stretch entry point
+            // and its new position is at or after it. This needs to handle the wraparound case for Red.
+            const isPassingHomeEntry = (player.color === 'Red')
+                ? (pos <= 52 && endPos > 52) // Red crosses the 52->1 boundary
                 : (pos < homeStretchEntry && endPos >= homeStretchEntry);
 
-            if (hasCompletedLap) {
-                // Check if the token passes its home stretch entry
-                let passesHomeEntry = false;
-                if (player.color === 'Red') {
-                    // Red's home entry is 52. If it wraps around, it's considered passing.
-                    passesHomeEntry = pos > endPos || endPos > homeStretchEntry;
-                } else {
-                    passesHomeEntry = pos < homeStretchEntry && endPos >= homeStretchEntry;
-                }
-                
-                if (passesHomeEntry) {
-                     const stepsIntoHome = endPos - homeStretchEntry;
-                     let newPos = 52 + stepsIntoHome;
-                     if (newPos <= 52 + HOME_STRETCH_LENGTH) {
-                        const finalPos = newPos === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPos;
-                        moves.push({ tokenIndex: i, newPosition: finalPos, isKill: false });
-                     }
-                     // If it overshoots, it's not a valid home stretch move, so we don't add it.
-                } else {
-                    // Does not enter home stretch, just moves along the path
-                    let newPos = endPos >= PATH_LENGTH ? (endPos - PATH_LENGTH + 1) : endPos;
-                     if(newPos === 0) newPos = 52; // Fix for wrapping around to 0
-                    const killCheck = isKill(newPos, playerId, tokens, players);
-                    moves.push({ tokenIndex: i, newPosition: newPos, ...killCheck });
-                }
-
+            if (isPassingHomeEntry) {
+                 const stepsIntoHome = endPos - homeStretchEntry;
+                 let newPosInHome = 52 + 1 + stepsIntoHome;
+                 if (newPosInHome <= 52 + HOME_STRETCH_LENGTH) {
+                    const finalPos = newPosInHome === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPosInHome;
+                    moves.push({ tokenIndex: i, newPosition: finalPos, isKill: false });
+                 }
+                 // If it overshoots, it's not a valid home stretch move, so we don't add it.
             } else {
-                let newPos = endPos >= PATH_LENGTH ? (endPos - PATH_LENGTH + 1) : endPos;
-                 if(newPos === 0) newPos = 52; // Fix for wrapping around to 0
+                // Does not enter home stretch, just moves along the path
+                let newPos = endPos > PATH_LENGTH ? (endPos - PATH_LENGTH) : endPos;
                 const killCheck = isKill(newPos, playerId, tokens, players);
                 moves.push({ tokenIndex: i, newPosition: newPos, ...killCheck });
             }

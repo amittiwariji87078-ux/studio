@@ -8,29 +8,39 @@ const LS_CURRENT_UID_KEY = 'omg_ludo_current_v2';
 
 const createBotUsers = (): Record<string, User> => {
     const botNames = [
+        "Aarav", "Vivaan", "Aditya", "Vihaan", "Arjun", "Sai", "Reyansh", "Ayaan", "Krishna", "Ishaan", 
+        "Shaurya", "Atharv", "Advik", "Pranav", "Ansh", "Rudra", "Parth", "Dhruv", "Kabir", "Ritvik",
         "Aarohi", "Aanya", "Aashi", "Aditi", "Advika", "Aisha", "Alia", "Amara", "Amrita", "Anika",
         "Anushka", "Avani", "Ayesha", "Bhavna", "Charu", "Devika", "Diya", "Esha", "Gauri", "Inaaya",
         "Ira", "Ishani", "Jhanvi", "Jiya", "Kavya", "Khushi", "Kiara", "Kritika", "Larisa", "Lavanya",
         "Mahika", "Maya", "Meera", "Myra", "Navya", "Neha", "Nidhi", "Nisha", "Palak", "Pooja",
-        "Prisha", "Riya", "Saanvi", "Samaira", "Sara", "Shreya", "Siya", "Sonia", "Suhana", "Tara", 
-        "Vanya", "Adah", "Ananya", "Falak", "Heer", "Ishita", "Keya", "Mira", "Priya", "Sia"
+        "Prisha", "Riya", "Saanvi", "Samaira", "Sara", "Shreya", "Siya", "Sonia", "Suhana", "Tara",
+        "Vanya", "Adah", "Ananya", "Falak", "Heer", "Ishita", "Keya", "Mira", "Priya", "Sia",
+        "Rohan", "Amit", "Sumit", "Vikas", "Deepak", "Manoj", "Sandeep", "Rahul", "Pankaj", "Gaurav",
+        "Priya", "Pooja", "Anjali", "Sneha", "Richa", "Swati", "Shweta", "Rani", "Kiran", "Usha"
     ];
 
     const bots: Record<string, User> = {};
     botNames.forEach((name, index) => {
-        const uid = `BOT${(index + 1).toString().padStart(2, '0')}`;
+        const uid = `BOT${(index + 1).toString().padStart(3, '0')}`;
+        const hasMembership = Math.random() < 0.15; // 15% chance of having a membership
+
         bots[uid] = {
             uid,
             name,
             avatar: `https://i.pravatar.cc/150?u=${uid}`,
-            games: Math.floor(Math.random() * 50) + 10,
-            wins: Math.floor(Math.random() * 25) + 5,
-            captures: Math.floor(Math.random() * 100) + 20,
-            score: Math.floor(Math.random() * 1500) + 1000,
-            stars: Math.floor(Math.random() * 15),
+            games: Math.floor(Math.random() * 200) + 20,
+            wins: Math.floor(Math.random() * 100) + 10,
+            captures: Math.floor(Math.random() * 150) + 30,
+            score: Math.floor(Math.random() * 2500) + 1000,
+            stars: Math.floor(Math.random() * 250), // Wider range of stars for more varied ranks
             friends: [],
             isBot: true,
-            protectionStars: 0,
+            protectionStars: Math.random() < 0.3 ? Math.floor(Math.random() * 5) : 0,
+            membership: hasMembership ? {
+                type: 'monthly',
+                expiresAt: Date.now() + 1000 * 60 * 60 * 24 * (Math.floor(Math.random() * 28) + 1) // Expires in 1-28 days
+            } : undefined,
         };
     });
     return bots;
@@ -132,7 +142,7 @@ export function useUserStore() {
       return { success: false, message: "You cannot add yourself as a friend." };
     }
     
-    // If the target is a bot, auto-accept the friendship
+    // Auto-accept the friendship for bots
     if (targetUser.isBot) {
         const currentUser = users[currentUID];
         const updatedUserFriends = [...currentUser.friends, friendUID];

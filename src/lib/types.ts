@@ -8,6 +8,8 @@ export interface Player {
   isAI?: boolean;
   deactivated?: boolean;
   uid: string;
+  teamId?: number;
+  membership?: User['membership'];
 }
 
 export type TokenState = number[]; // Array of 4 token positions, -1 for base
