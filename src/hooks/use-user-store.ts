@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState, useEffect, useCallback } from 'react';
 import type { User, Gift } from '@/lib/types';
@@ -238,55 +238,56 @@ export function useUserStore() {
   }, [currentUID]);
 
   const claimGift = useCallback((uid: string, giftId: string): Gift | null => {
-      let claimedGift: Gift | null = null;
-      setUsers(prev => {
-          const user = prev[uid];
-          if (!user) return prev;
-          
-          let giftToClaim: Gift | undefined;
-          const updatedGifts = user.mail.gifts.map(g => {
-              if (g.id === giftId && !g.claimed) {
-                  giftToClaim = g;
-                  return { ...g, claimed: true };
-              }
-              return g;
-          });
+    let claimedGift: Gift | null = null;
+    setUsers(prev => {
+        const user = prev[uid];
+        if (!user) return prev;
 
-          if (!giftToClaim) return prev;
-          claimedGift = giftToClaim;
+        let giftToClaim: Gift | undefined;
+        const updatedGifts = user.mail.gifts.map(g => {
+            if (g.id === giftId && !g.claimed) {
+                giftToClaim = g;
+                return { ...g, claimed: true };
+            }
+            return g;
+        });
 
-          let updatedUser = { 
-              ...user, 
-              mail: { ...user.mail, gifts: updatedGifts } 
-          };
+        if (!giftToClaim) return prev;
+        claimedGift = giftToClaim;
 
-          if (giftToClaim.type === 'resource' && giftToClaim.amount) {
-              if (giftToClaim.name.includes('Coins')) {
-                  updatedUser.score = (updatedUser.score || 0) + giftToClaim.amount;
-              } else if (giftToClaim.name.includes('Stars')) {
-                  updatedUser.stars = (updatedUser.stars || 0) + giftToClaim.amount;
-              }
-          } else if (giftToClaim.type === 'membership' && giftToClaim.duration) {
-              const now = Date.now();
-              const durations = { 'daily': 1, 'weekly': 7, 'monthly': 30 };
-              const extension = durations[giftToClaim.duration] * 24 * 60 * 60 * 1000;
-              const currentExpiry = (updatedUser.membership && updatedUser.membership.expiresAt > now) ? updatedUser.membership.expiresAt : now;
-              
-              updatedUser.membership = {
-                  type: giftToClaim.duration,
-                  expiresAt: currentExpiry + extension
-              };
-          } else if (giftToClaim.type === 'skin' && giftToClaim.skinId) {
-              if (!updatedUser.inventory?.includes(giftToClaim.skinId)) {
-                   updatedUser.inventory = [...(updatedUser.inventory || []), giftToClaim.skinId];
-              }
-              updatedUser.activeSkin = giftToClaim.skinId;
-          }
+        let updatedUser = {
+            ...user,
+            mail: { ...user.mail, gifts: updatedGifts },
+        };
 
-          return { ...prev, [uid]: updatedUser };
-      });
-      return claimedGift;
-  }, []);
+        if (giftToClaim.type === 'resource' && giftToClaim.amount) {
+            if (giftToClaim.id.includes('coin')) {
+                updatedUser.score = (updatedUser.score || 0) + giftToClaim.amount;
+            } else if (giftToClaim.id.includes('star')) {
+                updatedUser.stars = (updatedUser.stars || 0) + giftToClaim.amount;
+            }
+        } else if (giftToClaim.type === 'membership' && giftToClaim.duration) {
+            const now = Date.now();
+            const durations: { [key in 'daily' | 'weekly' | 'monthly']: number } = { 'daily': 1, 'weekly': 7, 'monthly': 30 };
+            const extension = durations[giftToClaim.duration] * 24 * 60 * 60 * 1000;
+            const currentExpiry = (updatedUser.membership && updatedUser.membership.expiresAt > now) ? updatedUser.membership.expiresAt : now;
+
+            updatedUser.membership = {
+                type: giftToClaim.duration,
+                expiresAt: currentExpiry + extension
+            };
+        } else if (giftToClaim.type === 'skin' && giftToClaim.skinId) {
+            if (!updatedUser.inventory?.includes(giftToClaim.skinId)) {
+                updatedUser.inventory = [...(updatedUser.inventory || []), giftToClaim.skinId];
+            }
+            updatedUser.activeSkin = giftToClaim.skinId;
+        }
+
+        return { ...prev, [uid]: updatedUser };
+    });
+    return claimedGift;
+}, []);
+
 
   const currentUser = currentUID ? users[currentUID] : null;
 
