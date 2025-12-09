@@ -66,6 +66,16 @@ const PlayerInfo = ({
 
 const TURN_DURATION = 15000; // 15 seconds
 
+const getBiasedDiceRoll = (): number => {
+    const rand = Math.random() * 100;
+    if (rand < 40) return 6; // 40% for 6
+    if (rand < 60) return 4; // 20% for 4
+    if (rand < 70) return 5; // 10% for 5
+    if (rand < 80) return 3; // 10% for 3
+    if (rand < 90) return 2; // 10% for 2
+    return 1; // 10% for 1
+}
+
 export default function GameScreen({
   gameState,
   dispatch,
@@ -121,7 +131,7 @@ export default function GameScreen({
       rollCount++;
       if (rollCount > 10) {
         clearInterval(rollInterval);
-        const roll = Math.floor(Math.random() * 6) + 1;
+        const roll = getBiasedDiceRoll();
         dispatch({ type: 'SET_DICE_VAL', value: roll });
         setAnimatedDice(roll);
       }
@@ -145,7 +155,7 @@ export default function GameScreen({
           rollCount++;
           if (rollCount > 10) {
             clearInterval(rollInterval);
-            const roll = Math.floor(Math.random() * 6) + 1;
+            const roll = getBiasedDiceRoll();
             dispatch({ type: 'SET_DICE_VAL', value: roll });
             setAnimatedDice(roll);
           }
@@ -339,3 +349,5 @@ export default function GameScreen({
     </div>
   );
 }
+
+    
