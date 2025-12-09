@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User, Gift, SpinWheelItem, CollectionItem } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck, Briefcase, Coins } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck, Briefcase, Coins, Box } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -569,7 +569,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 description="Your tokens will burn with cosmic fire."
                                 cost={1000}
                                 itemName="fire_effect"
-                                isEquipped={currentUser.activeSkin === 'fire'}
+                                isEquipped={currentUser.activeSkin === 'fire_effect'}
                             />
                              <ShopItem 
                                 icon={<Car className="w-8 h-8 text-cyan-400" />}
@@ -577,7 +577,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 description="Your tokens become stylish cars."
                                 cost={5000}
                                 itemName="car_skin"
-                                isEquipped={currentUser.activeSkin === 'car'}
+                                isEquipped={currentUser.activeSkin === 'car_skin'}
                             />
                              <ShopItem 
                                 icon={<Shield className="w-8 h-8 text-blue-400" />}
@@ -874,23 +874,22 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
     
     if (!currentUser) return null;
 
-    const handleEquip = (itemId: string, itemType: 'skin' | 'effect') => {
-        if (itemType === 'skin') {
-            updateUser(currentUser.uid, { activeSkin: itemId as 'fire' | 'car' });
-            toast({ title: "Skin Equipped!" });
-        }
+    const handleEquip = (itemId: string) => {
+        updateUser(currentUser.uid, { activeSkin: itemId });
+        toast({ title: "Item Equipped!" });
     };
     
-    const tokenSkins: CollectionItem[] = [
+    const allItems: CollectionItem[] = [
         { id: 'default', name: 'Default Token', type: 'token-skin', imageUrl: 'https://i.ibb.co/VMy42dD/rank-1-local.png' },
-        { id: 'car', name: 'Car', type: 'token-skin', imageUrl: 'https://i.ibb.co/gDFsC22/rank-3-superhero.png' },
+        { id: 'car_skin', name: 'Car', type: 'token-skin', imageUrl: 'https://i.ibb.co/gDFsC22/rank-3-superhero.png' },
         { id: 'king', name: 'King', type: 'token-skin', imageUrl: 'https://i.ibb.co/JqDgv7w/rank-4-master.png' },
         { id: 'diamond', name: 'Diamond', type: 'token-skin', imageUrl: 'https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png' },
+        { id: 'fire_effect', name: 'Fire Effect', type: 'effect' },
     ];
-    const effects: CollectionItem[] = [
-        { id: 'default', name: 'No Effect', type: 'effect' },
-        { id: 'fire', name: 'Fire Effect', type: 'effect' },
-    ];
+    
+    const ownedItems = allItems.filter(item => item.id === 'default' || currentUser.inventory?.includes(item.id));
+    const tokenSkins = ownedItems.filter(item => item.type === 'token-skin');
+    const effects = ownedItems.filter(item => item.type === 'effect');
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -908,10 +907,11 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
                          <div className="grid grid-cols-3 gap-4 py-4">
                             {tokenSkins.map(skin => (
                                 <div key={skin.id} className="flex flex-col items-center gap-2">
-                                    <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex items-center justify-center", currentUser.activeSkin === skin.id && "ring-2 ring-accent")}>
+                                    <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex flex-col items-center justify-center", currentUser.activeSkin === skin.id && "ring-2 ring-accent")}>
                                         {skin.imageUrl ? <Image src={skin.imageUrl} alt={skin.name} width={64} height={64} /> : <div className="w-16 h-16 rounded-full bg-primary" />}
+                                        <p className="text-xs text-center mt-1 text-white">{skin.name}</p>
                                     </div>
-                                    <Button size="sm" disabled={currentUser.activeSkin === skin.id} onClick={() => handleEquip(skin.id, 'skin')}>
+                                    <Button size="sm" disabled={currentUser.activeSkin === skin.id || !currentUser.inventory?.includes(skin.id) && skin.id !== 'default' } onClick={() => handleEquip(skin.id)}>
                                         {currentUser.activeSkin === skin.id ? 'Equipped' : 'Equip'}
                                     </Button>
                                 </div>
@@ -920,12 +920,22 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
                     </TabsContent>
                      <TabsContent value="effects">
                          <div className="grid grid-cols-3 gap-4 py-4">
+                             <div className="flex flex-col items-center gap-2">
+                                <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex flex-col items-center justify-center", currentUser.activeSkin === 'default' && "ring-2 ring-accent")}>
+                                    <div className="w-16 h-16 rounded-full bg-primary" />
+                                    <p className="text-xs text-center mt-1 text-white">No Effect</p>
+                                </div>
+                                <Button size="sm" disabled={currentUser.activeSkin === 'default'} onClick={() => handleEquip('default')}>
+                                    {currentUser.activeSkin === 'default' ? 'Equipped' : 'Equip'}
+                                </Button>
+                            </div>
                             {effects.map(effect => (
                                 <div key={effect.id} className="flex flex-col items-center gap-2">
-                                    <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex items-center justify-center", currentUser.activeSkin === effect.id && "ring-2 ring-accent")}>
-                                        <div className="w-16 h-16 rounded-full bg-primary" />
+                                    <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex flex-col items-center justify-center", currentUser.activeSkin === effect.id && "ring-2 ring-accent")}>
+                                        <Sparkles className="w-16 h-16 text-orange-400" />
+                                         <p className="text-xs text-center mt-1 text-white">{effect.name}</p>
                                     </div>
-                                    <Button size="sm" disabled={currentUser.activeSkin === effect.id} onClick={() => handleEquip(effect.id, 'effect')}>
+                                    <Button size="sm" disabled={currentUser.activeSkin === effect.id} onClick={() => handleEquip(effect.id)}>
                                         {currentUser.activeSkin === effect.id ? 'Equipped' : 'Equip'}
                                     </Button>
                                 </div>
@@ -933,14 +943,26 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
                         </div>
                     </TabsContent>
                     <TabsContent value="items">
-                        <div className="space-y-2 py-4">
-                            <div className="flex justify-between items-center bg-white/5 p-2 rounded-lg">
-                                <span className="font-bold">Coins</span>
-                                <span>{currentUser.score}</span>
+                        <div className="space-y-3 py-4 max-h-60 overflow-y-auto">
+                            <div className="flex justify-between items-center bg-white/5 p-3 rounded-lg">
+                                <span className="font-bold flex items-center gap-2"><Coins className="text-yellow-400" /> Coins</span>
+                                <span className="font-bold">{currentUser.score}</span>
                             </div>
-                             <div className="flex justify-between items-center bg-white/5 p-2 rounded-lg">
-                                <span className="font-bold">Protection Stars</span>
-                                <span>{currentUser.protectionStars}</span>
+                             <div className="flex justify-between items-center bg-white/5 p-3 rounded-lg">
+                                <span className="font-bold flex items-center gap-2"><Shield className="text-blue-400" /> Protection Stars</span>
+                                <span className="font-bold">{currentUser.protectionStars}</span>
+                            </div>
+                            <div className="flex justify-between items-center bg-white/5 p-3 rounded-lg">
+                                <span className="font-bold flex items-center gap-2"><Zap className="text-yellow-400" /> Extra Moves</span>
+                                <span className="font-bold">{currentUser.lifelines.extraMoves}</span>
+                            </div>
+                            <div className="flex justify-between items-center bg-white/5 p-3 rounded-lg">
+                                <span className="font-bold flex items-center gap-2"><ShieldCheck className="text-green-400" /> Shields</span>
+                                <span className="font-bold">{currentUser.lifelines.shields}</span>
+                            </div>
+                            <div className="flex justify-between items-center bg-white/5 p-3 rounded-lg">
+                                <span className="font-bold flex items-center gap-2"><Dices className="text-purple-400" /> Extra Rolls</span>
+                                <span className="font-bold">{currentUser.lifelines.extraRolls}</span>
                             </div>
                         </div>
                     </TabsContent>
@@ -973,118 +995,121 @@ const getIconForItem = (item: SpinWheelItem) => {
     }
 };
 
-// Spin Wheel Modal
-const spinItems: SpinWheelItem[] = [
-    { type: 'coins', value: 100, label: '100 Coins' },
-    { type: 'lifeline', value: 'extra_move', label: 'Extra Move' },
-    { type: 'token-skin', value: 'king', label: 'King Token', isGrand: true },
-    { type: 'coins', value: 500, label: '500 Coins' },
-    { type: 'lifeline', value: 'shield', label: 'Shield' },
-    { type: 'effect', value: 'fire', label: 'Fire Effect', isGrand: true },
-    { type: 'coins', value: 200, label: '200 Coins' },
-    { type: 'lifeline', value: 'extra_roll', label: 'Extra Roll' },
-    { type: 'token-skin', value: 'diamond', label: 'Diamond Token', isGrand: true },
-     { type: 'coins', value: 1000, label: '1000 Coins', isGrand: true },
+// Mystery Box Modal
+const mysteryBoxItems: SpinWheelItem[] = [
+    { type: 'coins', value: 100, label: '100 Coins', rarity: 'common' },
+    { type: 'coins', value: 200, label: '200 Coins', rarity: 'common' },
+    { type: 'lifeline', value: 'extra_move', label: 'Extra Move', rarity: 'common' },
+    { type: 'coins', value: 500, label: '500 Coins', rarity: 'uncommon' },
+    { type: 'lifeline', value: 'shield', label: 'Shield', rarity: 'uncommon' },
+    { type: 'lifeline', value: 'extra_roll', label: 'Extra Roll', rarity: 'uncommon' },
+    { type: 'coins', value: 1000, label: '1000 Coins', isGrand: true, rarity: 'rare' },
+    { type: 'effect', value: 'fire_effect', label: 'Fire Effect', isGrand: true, rarity: 'rare' },
+    { type: 'token-skin', value: 'king', label: 'King Token', isGrand: true, rarity: 'epic' },
+    { type: 'token-skin', value: 'diamond', label: 'Diamond Token', isGrand: true, rarity: 'epic' },
+    { type: 'token-skin', value: 'car_skin', label: 'Car Skin', isGrand: true, rarity: 'legendary' },
 ];
 
-interface SpinWheelModalProps {
+interface MysteryBoxModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSpin: (cost: number) => boolean;
+    onOpen: (cost: number) => boolean;
     currentUser: User | null;
 }
 
-export function SpinWheelModal({ isOpen, onClose, onSpin, currentUser }: SpinWheelModalProps) {
-    const [isSpinning, setIsSpinning] = useState(false);
-    const [resultIndex, setResultIndex] = useState<number | null>(null);
-    const [rotation, setRotation] = useState(0);
+export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: MysteryBoxModalProps) {
+    const [isOpening, setIsOpening] = useState(false);
+    const [rewards, setRewards] = useState<SpinWheelItem[]>([]);
     const { updateUser } = useUserStore();
     const { toast } = useToast();
 
-    const handleSpin = (cost: number, spins: number) => {
-        if (!currentUser || isSpinning) return;
-        if (!onSpin(cost)) return;
+    const handleOpen = async (cost: number, count: number) => {
+        if (!currentUser || isOpening) return;
+        if (!onOpen(cost)) return;
 
-        setIsSpinning(true);
-        const spinsCount = 360 * (spins > 1 ? 5 : 3); // More spins for 10x
-        const finalIndex = Math.floor(Math.random() * spinItems.length);
-        const segmentAngle = 360 / spinItems.length;
-        const finalRotation = spinsCount + (360 - (finalIndex * segmentAngle)) - (segmentAngle / 2);
+        setIsOpening(true);
+        setRewards([]);
         
-        setRotation(prev => prev + finalRotation);
-        setResultIndex(finalIndex);
+        let wonRewards: SpinWheelItem[] = [];
 
-        setTimeout(() => {
-            const reward = spinItems[finalIndex];
-            let updatedData: Partial<User> = {};
+        for(let i=0; i<count; i++) {
+            const rand = Math.random() * 100;
+            let chosenItem: SpinWheelItem;
+            if (rand < 50) chosenItem = mysteryBoxItems.filter(i => i.rarity === 'common')[Math.floor(Math.random() * 3)];
+            else if (rand < 80) chosenItem = mysteryBoxItems.filter(i => i.rarity === 'uncommon')[Math.floor(Math.random() * 3)];
+            else if (rand < 95) chosenItem = mysteryBoxItems.filter(i => i.rarity === 'rare')[Math.floor(Math.random() * 2)];
+            else if (rand < 99) chosenItem = mysteryBoxItems.filter(i => i.rarity === 'epic')[Math.floor(Math.random() * 2)];
+            else chosenItem = mysteryBoxItems.find(i => i.rarity === 'legendary')!;
+
+            wonRewards.push(chosenItem);
             
+            // Show one by one
+            await new Promise(res => setTimeout(res, 500));
+            setRewards([...wonRewards]);
+        }
+        
+        let finalUpdate: Partial<User> = {};
+        let totalCoins = 0;
+        let newLifelines = { ...currentUser.lifelines };
+        let newInventory = [...(currentUser.inventory || [])];
+
+        wonRewards.forEach(reward => {
             if (reward.type === 'coins') {
-                updatedData.score = (currentUser.score || 0) + reward.value;
+                totalCoins += reward.value;
             } else if (reward.type === 'lifeline') {
-                const newLifelines = { ...currentUser.lifelines };
                 if (reward.value === 'extra_move') newLifelines.extraMoves++;
                 if (reward.value === 'shield') newLifelines.shields++;
                 if (reward.value === 'extra_roll') newLifelines.extraRolls++;
-                updatedData.lifelines = newLifelines;
-            } else if (reward.type === 'token-skin' || reward.type === 'effect') {
-                const inventory = currentUser.inventory || [];
-                if (!inventory.includes(reward.value as any)) {
-                    updatedData.inventory = [...inventory, reward.value as any];
-                }
+            } else if ((reward.type === 'token-skin' || reward.type === 'effect') && !newInventory.includes(reward.value as any)) {
+                 newInventory.push(reward.value as any);
             }
-            
-            updateUser(currentUser.uid, updatedData);
+        });
 
-            toast({
-                title: "You Won!",
-                description: `You received: ${reward.label}`,
-            });
-            
-            setIsSpinning(false);
-        }, 4000); // Wait for animation to finish
+        finalUpdate.score = (currentUser.score || 0) + totalCoins;
+        finalUpdate.lifelines = newLifelines;
+        finalUpdate.inventory = newInventory;
+        updateUser(currentUser.uid, finalUpdate);
+
+        toast({
+            title: count > 1 ? `You opened ${count} boxes!` : "You opened a box!",
+            description: `Check your collection for new items.`,
+        });
+
+        setTimeout(() => {
+            setIsOpening(false);
+        }, 1000);
     };
     
-    const wheelAngle = 360 / spinItems.length;
-
     return (
-         <Dialog open={isOpen} onOpenChange={onClose}>
+         <Dialog open={isOpen} onOpenChange={(open) => { if(!isOpening) onClose() }}>
             <DialogContent className="sm:max-w-md bg-card border-border">
                 <DialogHeader>
-                    <DialogTitle>Spin the Wheel!</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><Box /> Mystery Box</DialogTitle>
                 </DialogHeader>
-                <div className="relative my-8 flex items-center justify-center">
-                    <div className="absolute w-10 h-10 -top-5 z-10">
-                        <div className="w-0 h-0 border-x-8 border-x-transparent border-t-[16px] border-t-red-500 transform-gpu" />
-                    </div>
-                    <div className="w-72 h-72 rounded-full border-8 border-yellow-400 bg-blue-900/50 shadow-inner overflow-hidden transition-transform duration-[4000ms] ease-out" 
-                         style={{ transform: `rotate(${rotation}deg)` }}>
-                        {spinItems.map((item, index) => (
-                            <div 
-                                key={index} 
-                                className="absolute w-1/2 h-1/2 origin-bottom-right" 
-                                style={{ transform: `rotate(${index * wheelAngle}deg)` }}
-                            >
-                                <div 
-                                    className={cn(
-                                        "w-full h-full text-center text-xs flex flex-col items-center justify-center font-bold", 
-                                        index % 2 === 0 ? 'bg-blue-800/50' : 'bg-purple-800/50'
-                                    )} 
-                                    style={{ transform: `skewX(-${90 - wheelAngle}deg) rotate(-${wheelAngle / 2}deg)`}}
-                                >
-                                    <div className="transform-gpu" style={{ transform: `skewX(${90 - wheelAngle}deg) rotate(${wheelAngle / 2}deg)`}}>
-                                       {getIconForItem(item)}
-                                        <span className={cn("mt-1 text-white", item.isGrand && "text-yellow-300 font-black")}>{item.label}</span>
-                                    </div>
+                <div className="my-8 flex flex-col items-center justify-center min-h-[200px]">
+                    {!isOpening && rewards.length === 0 && (
+                        <div className={cn("relative transition-transform duration-500 hover:scale-110 cursor-pointer", isOpening && "animate-bounce")}>
+                            <Box className="w-32 h-32 text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]" />
+                        </div>
+                    )}
+                    
+                    {rewards.length > 0 && (
+                        <div className="grid grid-cols-3 gap-4">
+                            {rewards.map((reward, i) => (
+                                <div key={i} className="flex flex-col items-center justify-center p-2 bg-white/5 rounded-lg animate-in fade-in zoom-in-90">
+                                   {getIconForItem(reward)}
+                                    <p className={cn("text-xs mt-1 text-center font-bold", reward.isGrand ? 'text-yellow-300' : 'text-white')}>{reward.label}</p>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
                  <DialogFooter>
-                    <Button onClick={() => handleSpin(100, 1)} disabled={isSpinning}>Spin x1 (100 Coins)</Button>
-                    <Button onClick={() => handleSpin(1000, 10)} disabled={isSpinning}>Spin x10 (1000 Coins)</Button>
+                    <Button onClick={() => handleOpen(100, 1)} disabled={isOpening}>Open x1 (100 Coins)</Button>
+                    <Button onClick={() => handleOpen(1000, 10)} disabled={isOpening}>Open x10 (1000 Coins)</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
     )
 }
+export { SpinWheelModal } from './modals-dep';

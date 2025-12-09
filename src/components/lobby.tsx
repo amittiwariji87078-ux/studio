@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { Mail, ShoppingCart, Trophy, Star, Users, Briefcase, Disc } from 'lucide-react';
+import { Mail, ShoppingCart, Trophy, Star, Users, Briefcase, Box } from 'lucide-react';
 import OnlineFriends from './online-friends';
 
 interface LobbyProps {
@@ -41,7 +41,7 @@ export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick
                   <LobbyMenuButton onClick={onShowLeaderboard}><Trophy className="mr-2" /> Leaderboard</LobbyMenuButton>
                   <LobbyMenuButton onClick={onRankClick}><Star className="mr-2" /> Rank</LobbyMenuButton>
                   <LobbyMenuButton onClick={onCollectionClick}><Briefcase className="mr-2" /> Collection</LobbyMenuButton>
-                   <LobbyMenuButton onClick={onSpinClick}><Disc className="mr-2 animate-spin" /> Spin</LobbyMenuButton>
+                   <LobbyMenuButton onClick={onSpinClick}><Box className="mr-2" /> Mystery Box</LobbyMenuButton>
                   <LobbyMenuButton onClick={onMailClick}>
                     <Mail className="mr-2" /> Mail
                     {unreadMailCount > 0 && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center animate-pulse">{unreadMailCount}</span>}

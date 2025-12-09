@@ -53,7 +53,7 @@ export default function LeaderboardScreen({ users, onClose, onViewProfile }: Lea
                                 <Crown className="w-3 h-3 text-white" fill="white" />
                             </div>
                         )}
-                        <Image src={rank.logoUrl} alt={rank.name} width={20} height={20} className="absolute -bottom-2 -right-2" unoptimized />
+                        <Image src={rank.logoUrl} alt={rank.name} width={24} height={24} className="absolute -bottom-2 -right-2" unoptimized />
                     </div>
                     <div>
                         <div className={cn("font-bold", hasMembership ? 'golden-name' : 'text-white')}>{user.name || 'Unknown User'}</div>

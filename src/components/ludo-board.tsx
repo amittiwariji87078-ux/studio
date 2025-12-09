@@ -104,8 +104,8 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
             {players.map(player => {
                 if (!player || player.deactivated) return null;
                 const playerDetails = player as Player;
-                const hasFireEffect = playerDetails.activeSkin === 'fire';
-                const hasCarSkin = playerDetails.activeSkin === 'car';
+                const hasFireEffect = playerDetails.activeSkin === 'fire_effect';
+                const hasCarSkin = playerDetails.activeSkin === 'car_skin';
 
                 return tokens[player.id]?.map((pos, ti) => {
                     const isTurnPlayer = player.id === turnPlayerId;

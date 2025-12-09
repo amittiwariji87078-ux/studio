@@ -65,13 +65,13 @@ export interface User {
     type: 'monthly' | 'weekly' | 'daily';
     expiresAt: number;
   };
-  inventory?: ('fire_effect' | 'car_skin' | 'protection_star' | 'extra_move' | 'shield' | 'extra_roll' | 'king' | 'diamond')[];
+  inventory?: string[];
   lifelines: {
     extraMoves: number;
     shields: number;
     extraRolls: number;
   };
-  activeSkin?: 'fire' | 'car' | 'default' | 'king' | 'diamond';
+  activeSkin?: string;
   lastCoinClaim?: number;
   lastStarClaim?: number;
   mail: {
@@ -106,6 +106,7 @@ export interface SpinWheelItem {
     value: number | string;
     label: string;
     isGrand?: boolean;
+    rarity?: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 }
 
 export interface CollectionItem {

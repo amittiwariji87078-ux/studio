@@ -10,7 +10,7 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, SpinWheelModal, AdminCoinModal } from '@/components/modals';
+import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, MysteryBoxModal, AdminCoinModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
@@ -197,7 +197,7 @@ export default function LudoGame() {
   const [isAdminGiftModalOpen, setAdminGiftModalOpen] = useState(false);
   const [isAdminCoinModalOpen, setAdminCoinModalOpen] = useState(false);
   const [isCollectionModalOpen, setCollectionModalOpen] = useState(false);
-  const [isSpinWheelModalOpen, setSpinWheelModalOpen] = useState(false);
+  const [isMysteryBoxModalOpen, setMysteryBoxModalOpen] = useState(false);
   const [claimedGift, setClaimedGift] = useState<Gift | null>(null);
   const [friendLobbyPlayers, setFriendLobbyPlayers] = useState<(User | null)[]>([null, null, null, null]);
   const { toast } = useToast();
@@ -412,10 +412,10 @@ export default function LudoGame() {
     if (item === 'fire_effect' || item === 'car_skin') {
          if (!currentUser.inventory?.includes(item as 'fire_effect' | 'car_skin')) {
             updatedData.inventory = [...(currentUser.inventory || []), item as 'fire_effect' | 'car_skin'];
-            updatedData.activeSkin = item as 'fire' | 'car';
+            updatedData.activeSkin = item;
             description = `You unlocked and equipped the ${item === 'fire_effect' ? 'Fire Effect' : 'Car Skin'}!`;
         } else {
-            updatedData.activeSkin = item as 'fire' | 'car';
+            updatedData.activeSkin = item;
             description = `You equipped the ${item === 'fire_effect' ? 'Fire Effect' : 'Car Skin'}.`;
         }
     } else if (item === 'protection_star') {
@@ -499,8 +499,8 @@ export default function LudoGame() {
     }
   };
   
-  const handleSpin = (cost: number) => {
-     if (!currentUser) return;
+  const handleOpenMysteryBox = (cost: number) => {
+     if (!currentUser) return false;
      if (currentUser.score < cost) {
          toast({ title: "Not enough coins!", variant: "destructive" });
          return false;
@@ -533,7 +533,7 @@ export default function LudoGame() {
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onCollectionClick={() => { setCollectionModalOpen(true); playSound('click'); }}
-                  onSpinClick={() => { setSpinWheelModalOpen(true); playSound('click'); }}
+                  onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
                 <GameModes onStartGame={handleStartGame} onFriendMatchClick={() => setScreen('friend-lobby')} />
@@ -584,7 +584,7 @@ export default function LudoGame() {
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onCollectionClick={() => { setCollectionModalOpen(true); playSound('click'); }}
-                  onSpinClick={() => { setSpinWheelModalOpen(true); playSound('click'); }}
+                  onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
                 <GameModes onStartGame={handleStartGame} onFriendMatchClick={() => setScreen('friend-lobby')} />
@@ -666,10 +666,10 @@ export default function LudoGame() {
         onClose={() => setCollectionModalOpen(false)}
         currentUser={currentUser}
       />
-      <SpinWheelModal
-        isOpen={isSpinWheelModalOpen}
-        onClose={() => setSpinWheelModalOpen(false)}
-        onSpin={handleSpin}
+      <MysteryBoxModal
+        isOpen={isMysteryBoxModalOpen}
+        onClose={() => setMysteryBoxModalOpen(false)}
+        onOpen={handleOpenMysteryBox}
         currentUser={currentUser}
       />
     </div>
