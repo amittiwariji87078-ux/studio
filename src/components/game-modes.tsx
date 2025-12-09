@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Gamepad, User, Users } from "lucide-react";
+import { Bot, Gamepad, User, Users, Swords } from "lucide-react";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -14,6 +14,7 @@ import {
 
 interface GameModesProps {
     onStartGame: (mode: 'computer' | 'pass-n-play', teamConfig?: '1v1' | '1v3' | '2v2') => void;
+    onFriendMatchClick: () => void;
 }
 
 const GameModeButton = ({ children, className, ...props }: React.ComponentProps<typeof Button>) => (
@@ -25,7 +26,7 @@ const GameModeButton = ({ children, className, ...props }: React.ComponentProps<
     </Button>
 );
 
-export default function GameModes({ onStartGame }: GameModesProps) {
+export default function GameModes({ onStartGame, onFriendMatchClick }: GameModesProps) {
     return (
         <div className="mt-8 grid grid-cols-2 gap-4">
             <Dialog>
@@ -53,9 +54,9 @@ export default function GameModes({ onStartGame }: GameModesProps) {
                     </div>
                 </DialogContent>
             </Dialog>
-            <GameModeButton onClick={() => onStartGame('pass-n-play')}>
-                <Gamepad className="mr-2" />
-                PASS PLAY
+            <GameModeButton onClick={onFriendMatchClick}>
+                <Swords className="mr-2" />
+                FRIENDS
             </GameModeButton>
         </div>
     );

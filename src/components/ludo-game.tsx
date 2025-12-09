@@ -140,7 +140,8 @@ const useAudio = () => {
 
 export default function LudoGame() {
   const [screen, setScreen] = useState<Screen>('splash');
-  const { users, currentUser, createUser, ensureGuestUser, updateUser, addFriend } = useUserStore();
+  const [viewingProfile, setViewingProfile] = useState<User | null>(null);
+  const { users, currentUser, createUser, ensureGuestUser, updateUser, addFriend, addSentRequest } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isCreateAccountModalOpen, setCreateAccountModalOpen] = useState(false);
   const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
@@ -150,6 +151,7 @@ export default function LudoGame() {
   const [isShopModalOpen, setShopModalOpen] = useState(false);
   const [isRedeemCodeModalOpen, setRedeemCodeModalOpen] = useState(false);
   const [isRankModalOpen, setRankModalOpen] = useState(false);
+  const [friendLobbyPlayers, setFriendLobbyPlayers] = useState<(User | null)[]>([null, null, null, null]);
   const { toast } = useToast();
   const playSound = useAudio();
   
@@ -162,6 +164,14 @@ export default function LudoGame() {
     }, 2500);
     return () => clearTimeout(timer);
   }, [ensureGuestUser]);
+
+  useEffect(() => {
+    if (currentUser && friendLobbyPlayers[0] === null) {
+      const newLobby = [...friendLobbyPlayers];
+      newLobby[0] = currentUser;
+      setFriendLobbyPlayers(newLobby);
+    }
+  }, [currentUser, friendLobbyPlayers]);
   
   useEffect(() => {
     const body = document.body;
@@ -177,9 +187,10 @@ export default function LudoGame() {
   const handleStartGame = useCallback((gameMode: 'computer' | 'pass-n-play', teamConfig?: '1v1' | '1v3' | '2v2') => {
     if (!currentUser) return;
     playSound('click');
-    dispatchGameAction({ type: 'START_GAME', gameMode, humanPlayer: currentUser, allUsers: Object.values(users), teamConfig });
+    const playersForGame = screen === 'friend-lobby' ? friendLobbyPlayers.filter((p): p is User => p !== null) : [currentUser];
+    dispatchGameAction({ type: 'START_GAME', gameMode, players: playersForGame, allUsers: Object.values(users), teamConfig });
     setScreen('game');
-  }, [currentUser, dispatchGameAction, playSound, users]);
+  }, [currentUser, dispatchGameAction, playSound, users, screen, friendLobbyPlayers]);
 
   const handleLeaveGame = useCallback(() => {
     playSound('click');
@@ -236,6 +247,9 @@ export default function LudoGame() {
 
   const handleAddFriend = useCallback((friendUID: string) => {
     const result = addFriend(friendUID);
+    if(result.success && result.requestSentTo) {
+        addSentRequest(result.requestSentTo);
+    }
     toast({
         title: result.success ? "Friend Added" : "Error",
         description: result.message,
@@ -244,15 +258,40 @@ export default function LudoGame() {
     if (result.success) {
       setAddFriendModalOpen(false);
     }
-  }, [addFriend, toast]);
+  }, [addFriend, addSentRequest, toast]);
   
-  const handleFriendInvite = () => {
-    // This is a mock implementation. In a real app, this would involve WebSockets.
+  const handleFriendInviteToLobby = (user: User) => {
+    if (user.isBot) {
+        // Find the first empty slot and add the bot
+        const emptyIndex = friendLobbyPlayers.findIndex(p => p === null);
+        if (emptyIndex !== -1) {
+            const newLobby = [...friendLobbyPlayers];
+            newLobby[emptyIndex] = user;
+            setFriendLobbyPlayers(newLobby);
+        } else {
+            toast({ title: "Lobby is full!", variant: 'destructive'});
+        }
+        return;
+    }
+    
+    // This is a mock implementation for human players. In a real app, this would involve WebSockets.
     toast({
       title: "Friend Invite Sent!",
-      description: "Your friend has been invited to the lobby.",
+      description: `${user.name} has been invited to the lobby.`,
     });
-    setScreen('friend-lobby');
+  }
+
+  const handleLobbyLeave = () => {
+    if (currentUser) {
+       setFriendLobbyPlayers([currentUser, null, null, null]);
+    }
+    setScreen('lobby');
+  }
+
+  const handleRemovePlayerFromLobby = (playerIndex: number) => {
+    const newLobby = [...friendLobbyPlayers];
+    newLobby[playerIndex] = null;
+    setFriendLobbyPlayers(newLobby);
   }
 
   const handleRedeemCode = useCallback((code: string) => {
@@ -325,6 +364,18 @@ export default function LudoGame() {
     }
   };
 
+  const handleViewProfile = (user: User) => {
+      setViewingProfile(user);
+      setScreen('profile');
+      playSound('click');
+  }
+
+  const handleBackToLobby = () => {
+      setViewingProfile(null);
+      setScreen('lobby');
+      playSound('click');
+  }
+
   if (screen === 'splash') {
     return <SplashScreen />;
   }
@@ -342,14 +393,17 @@ export default function LudoGame() {
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                 />
-                <GameModes onStartGame={handleStartGame} />
+                <GameModes onStartGame={handleStartGame} onFriendMatchClick={() => setScreen('friend-lobby')} />
               </>
             );
         case 'friend-lobby':
             return currentUser && <FriendLobby 
                         currentUser={currentUser} 
+                        lobbyPlayers={friendLobbyPlayers}
                         onStartGame={handleStartGame}
-                        onLeave={() => setScreen('lobby')}
+                        onLeave={handleLobbyLeave}
+                        onInvite={handleFriendInviteToLobby}
+                        onRemovePlayer={handleRemovePlayerFromLobby}
                     />;
         case 'game':
             if (gameState.winner) {
@@ -363,16 +417,18 @@ export default function LudoGame() {
                         playSound={playSound}
                     />
         case 'profile':
-             return currentUser && <ProfileScreen
-                        user={currentUser}
-                        onBack={() => { setScreen('lobby'); playSound('click'); }}
+             return viewingProfile && <ProfileScreen
+                        user={viewingProfile}
+                        onBack={handleBackToLobby}
                         onRedeemClick={() => { setRedeemCodeModalOpen(true); playSound('click'); }}
                         onEditProfileClick={() => { setEditProfileModalOpen(true); playSound('click'); }}
+                        isCurrentUser={currentUser?.uid === viewingProfile.uid}
                     />
         case 'leaderboard':
             return <LeaderboardScreen
                         users={allUsers}
-                        onClose={() => { setScreen('lobby'); playSound('click'); }}
+                        onClose={handleBackToLobby}
+                        onViewProfile={handleViewProfile}
                     />
         default:
              return (
@@ -385,15 +441,15 @@ export default function LudoGame() {
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                 />
-                <GameModes onStartGame={handleStartGame} />
+                <GameModes onStartGame={handleStartGame} onFriendMatchClick={() => setScreen('friend-lobby')} />
               </>
             );
     }
   }
 
   return (
-    <div className={cn('app max-w-md mx-auto min-h-dvh', screen !== 'game' && 'p-3')}>
-      {currentUser && !['game', 'splash', 'friend-lobby'].includes(screen) && <TopBar user={currentUser} onProfileClick={() => { setScreen('profile'); playSound('click'); }} />}
+    <div className={cn('app max-w-md mx-auto min-h-dvh', !['game', 'splash'].includes(screen) && 'p-3')}>
+      {currentUser && !['game', 'splash', 'friend-lobby'].includes(screen) && <TopBar user={currentUser} onProfileClick={() => handleViewProfile(currentUser)} />}
       
       {renderScreen()}
 
@@ -416,7 +472,14 @@ export default function LudoGame() {
       <FriendsListModal
         isOpen={isFriendsListModalOpen}
         onClose={() => setFriendsListModalOpen(false)}
-        onInvite={handleFriendInvite}
+        onInvite={handleFriendInviteToLobby}
+        onViewProfile={(uid) => {
+            const user = users[uid];
+            if (user) {
+                setFriendsListModalOpen(false);
+                handleViewProfile(user);
+            }
+        }}
       />
       <MailboxModal
         isOpen={isMailboxModalOpen}

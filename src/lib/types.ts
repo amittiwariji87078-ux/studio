@@ -43,6 +43,7 @@ export interface User {
   stars: number;
   protectionStars: number;
   friends: string[];
+  sentRequests?: string[];
   isBot?: boolean;
   membership?: {
     type: 'monthly' | 'weekly' | 'daily';

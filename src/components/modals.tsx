@@ -15,7 +15,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare, Crown, Gem, PlayCircle, Edit } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
@@ -196,14 +195,15 @@ export function AddFriendModal({ isOpen, onClose, onAdd }: AddFriendModalProps) 
 interface FriendsListModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onInvite: (uid: string) => void;
+    onInvite: (user: User) => void;
+    onViewProfile: (uid: string) => void;
 }
 
-export function FriendsListModal({ isOpen, onClose, onInvite }: FriendsListModalProps) {
+export function FriendsListModal({ isOpen, onClose, onInvite, onViewProfile }: FriendsListModalProps) {
     const { users, currentUser } = useUserStore();
-    const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
-
+    
     const friends = currentUser?.friends.map(fid => users[fid]).filter(Boolean) || [];
+    const sentRequests = currentUser?.sentRequests?.map(uid => users[uid]).filter(Boolean) || [];
     
     // Mock online status
     const getOnlineStatus = (uid: string) => parseInt(uid.replace(/\D/g,''), 10) % 2 === 0;
@@ -223,7 +223,7 @@ export function FriendsListModal({ isOpen, onClose, onInvite }: FriendsListModal
                         <div className="mt-4 max-h-[50vh] overflow-y-auto pr-2 space-y-2">
                             {friends.length > 0 ? friends.map(friend => (
                                 <div key={friend.uid} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
-                                    <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => onViewProfile(friend.uid)}>
                                         <Avatar className="h-10 w-10 rounded-lg">
                                             <AvatarImage src={friend.avatar || `https://i.pravatar.cc/150?u=${friend.uid}`} alt={friend.name} />
                                             <AvatarFallback>{friend.name.charAt(0)}</AvatarFallback>
@@ -236,7 +236,7 @@ export function FriendsListModal({ isOpen, onClose, onInvite }: FriendsListModal
                                             </div>
                                         </div>
                                     </div>
-                                    <Button size="sm" disabled={!getOnlineStatus(friend.uid)} onClick={() => onInvite(friend.uid)}>Invite</Button>
+                                    <Button size="sm" disabled={!getOnlineStatus(friend.uid)} onClick={() => onInvite(friend)}>Invite</Button>
                                 </div>
                             )) : (
                                 <p className="text-muted-foreground text-center py-8">You haven't added any friends yet.</p>
@@ -245,23 +245,26 @@ export function FriendsListModal({ isOpen, onClose, onInvite }: FriendsListModal
                     </TabsContent>
                     <TabsContent value="requests">
                          <div className="mt-4 max-h-[50vh] overflow-y-auto pr-2 space-y-2">
-                             <div className="flex items-center justify-between p-2 rounded-lg bg-white/5">
-                                <div className="flex items-center gap-3">
-                                    <Avatar className="h-10 w-10 rounded-lg">
-                                        {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="Aditya" />}
-                                        <AvatarFallback>A</AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <p className="font-bold text-white">Aditya</p>
-                                        <p className="text-xs text-muted-foreground">UID: UXYZ123</p>
+                            {sentRequests.length > 0 ? sentRequests.map(req => (
+                                 <div key={req.uid} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => onViewProfile(req.uid)}>
+                                        <Avatar className="h-10 w-10 rounded-lg">
+                                            <AvatarImage src={req.avatar || `https://i.pravatar.cc/150?u=${req.uid}`} alt={req.name} />
+                                            <AvatarFallback>{req.name.charAt(0)}</AvatarFallback>
+                                        </Avatar>
+                                        <div>
+                                            <p className="font-bold text-white">{req.name}</p>
+                                            <p className="text-xs text-muted-foreground">UID: {req.uid}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                         <span className="text-xs text-yellow-400 flex items-center gap-1"><Clock className="w-3 h-3"/>Pending</span>
+                                         <Button variant="ghost" size="sm" className="text-xs">Cancel</Button>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                     <span className="text-xs text-yellow-400 flex items-center gap-1"><Clock className="w-3 h-3"/>Pending</span>
-                                     <Button variant="ghost" size="sm" className="text-xs">Cancel</Button>
-                                </div>
-                            </div>
-                             <p className="text-muted-foreground text-center text-xs pt-4">This is a mock-up. Full request history will be implemented later.</p>
+                            )) : (
+                                <p className="text-muted-foreground text-center text-xs pt-4">No pending requests.</p>
+                            )}
                         </div>
                     </TabsContent>
                 </Tabs>
@@ -279,14 +282,6 @@ interface MailboxModalProps {
 }
 
 export function MailboxModal({ isOpen, onClose }: MailboxModalProps) {
-  const mockRequests = [
-    { uid: 'UX12345', name: 'GamerGirl92' },
-    { uid: 'UY67890', name: 'LudoKing' },
-  ];
-  const mockMessages = [
-    { from: 'Admin', subject: 'Welcome to Ludo Arena!', body: 'Thanks for joining! Enjoy the game.'},
-    { from: 'Rohan', subject: 'Re: Game tomorrow?', body: 'Hey, yeah I am free tomorrow. Let\'s play!'},
-  ]
   const mockGifts = [
       { from: 'LudoArena', item: '1000 Coins', reason: 'Welcome Bonus!'}
   ]
@@ -297,49 +292,22 @@ export function MailboxModal({ isOpen, onClose }: MailboxModalProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Mail/> Mailbox</DialogTitle>
         </DialogHeader>
-        <Tabs defaultValue="requests" className="w-full">
+        <Tabs defaultValue="gifts" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="requests">Requests</TabsTrigger>
                 <TabsTrigger value="messages">Messages</TabsTrigger>
                 <TabsTrigger value="gifts">Gifts</TabsTrigger>
             </TabsList>
             <TabsContent value="requests">
-                <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
-                  {mockRequests.length > 0 ? mockRequests.map(req => (
-                    <div key={req.uid} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
-                      <div>
-                        <p className="font-bold text-white">{req.name}</p>
-                        <p className="text-xs text-muted-foreground">{req.uid}</p>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="destructive">Reject</Button>
-                        <Button size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4 mr-1"/> Accept</Button>
-                      </div>
-                    </div>
-                  )) : (
-                    <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
-                      <ServerCrash className="w-8 h-8"/>
-                      <p>No new friend requests.</p>
-                    </div>
-                  )}
+                <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
+                  <ServerCrash className="w-8 h-8"/>
+                  <p>No new friend requests.</p>
                 </div>
             </TabsContent>
             <TabsContent value="messages">
-                <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
-                  {mockMessages.length > 0 ? mockMessages.map((msg, i) => (
-                    <div key={i} className="p-2 rounded-lg bg-white/5">
-                        <p className="font-bold text-white flex justify-between items-center">{msg.subject} <span className="text-xs font-normal text-muted-foreground">from: {msg.from}</span></p>
-                        <p className="text-sm text-muted-foreground mt-1">{msg.body}</p>
-                        <div className="flex justify-end mt-2">
-                            <Button size="sm" variant="ghost"><MessageSquare className="w-4 h-4 mr-1"/> Reply</Button>
-                        </div>
-                    </div>
-                  )) : (
-                    <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
-                      <ServerCrash className="w-8 h-8"/>
-                      <p>No new messages.</p>
-                    </div>
-                  )}
+                <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
+                  <ServerCrash className="w-8 h-8"/>
+                  <p>No new messages.</p>
                 </div>
             </TabsContent>
             <TabsContent value="gifts">

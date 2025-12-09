@@ -12,9 +12,10 @@ import { cn } from '@/lib/utils';
 interface LeaderboardScreenProps {
   users: User[];
   onClose: () => void;
+  onViewProfile: (user: User) => void;
 }
 
-export default function LeaderboardScreen({ users, onClose }: LeaderboardScreenProps) {
+export default function LeaderboardScreen({ users, onClose, onViewProfile }: LeaderboardScreenProps) {
   const rankColors = [
     'text-yellow-400',
     'text-gray-300',
@@ -36,7 +37,7 @@ export default function LeaderboardScreen({ users, onClose }: LeaderboardScreenP
             const rank = getRank(user.stars || 0);
             const hasMembership = user.membership && user.membership.expiresAt > Date.now();
             return (
-                <div key={user.uid || index} className="flex justify-between items-center p-2 rounded-lg bg-white/5 border-b border-white/5 last:border-b-0">
+                <div key={user.uid || index} className="flex justify-between items-center p-2 rounded-lg bg-white/5 border-b border-white/5 last:border-b-0 cursor-pointer hover:bg-white/10" onClick={() => onViewProfile(user)}>
                 <div className="flex items-center gap-3">
                     <span className={`font-black text-lg w-6 text-center ${rankColors[index] || 'text-muted-foreground'}`}>{index + 1}</span>
                     <div className="relative">

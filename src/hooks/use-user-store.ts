@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { User } from '@/lib/types';
 
-const LS_USERS_KEY = 'omg_ludo_users_v2';
-const LS_CURRENT_UID_KEY = 'omg_ludo_current_v2';
+const LS_USERS_KEY = 'omg_ludo_users_v3';
+const LS_CURRENT_UID_KEY = 'omg_ludo_current_v3';
 
 const createBotUsers = (): Record<string, User> => {
     const botNames = [
@@ -17,23 +17,25 @@ const createBotUsers = (): Record<string, User> => {
         "Prisha", "Riya", "Saanvi", "Samaira", "Sara", "Shreya", "Siya", "Sonia", "Suhana", "Tara",
         "Vanya", "Adah", "Ananya", "Falak", "Heer", "Ishita", "Keya", "Mira", "Priya", "Sia",
         "Rohan", "Amit", "Sumit", "Vikas", "Deepak", "Manoj", "Sandeep", "Rahul", "Pankaj", "Gaurav",
-        "Priya", "Pooja", "Anjali", "Sneha", "Richa", "Swati", "Shweta", "Rani", "Kiran", "Usha"
+        "Priya", "Pooja", "Anjali", "Sneha", "Richa", "Swati", "Shweta", "Rani", "Kiran", "Usha",
+        "Reena", "Pina", "Hasina", "Meena", "Tina"
     ];
 
     const bots: Record<string, User> = {};
     botNames.forEach((name, index) => {
         const uid = `BOT${(index + 1).toString().padStart(3, '0')}`;
         const hasMembership = Math.random() < 0.15; // 15% chance of having a membership
+        const stars = Math.floor(Math.random() * (hasMembership ? 300 : 150));
 
         bots[uid] = {
             uid,
             name,
             avatar: `https://i.pravatar.cc/150?u=${uid}`,
             games: Math.floor(Math.random() * 200) + 20,
-            wins: Math.floor(Math.random() * 100) + 10,
+            wins: Math.floor(Math.random() * (stars / 2)) + 10,
             captures: Math.floor(Math.random() * 150) + 30,
             score: Math.floor(Math.random() * 2500) + 1000,
-            stars: Math.floor(Math.random() * 250), // Wider range of stars for more varied ranks
+            stars: stars,
             friends: [],
             isBot: true,
             protectionStars: Math.random() < 0.3 ? Math.floor(Math.random() * 5) : 0,
@@ -41,6 +43,7 @@ const createBotUsers = (): Record<string, User> => {
                 type: 'monthly',
                 expiresAt: Date.now() + 1000 * 60 * 60 * 24 * (Math.floor(Math.random() * 28) + 1) // Expires in 1-28 days
             } : undefined,
+            sentRequests: [],
         };
     });
     return bots;
@@ -99,6 +102,7 @@ export function useUserStore() {
       stars: 0,
       protectionStars: 0,
       friends: [],
+      sentRequests: [],
     };
     setUsers(prev => ({ ...prev, [uid]: newUser }));
     setCurrentUID(uid);
@@ -127,7 +131,7 @@ export function useUserStore() {
     });
   }, []);
 
-  const addFriend = useCallback((friendUID: string): { success: boolean; message: string } => {
+  const addFriend = useCallback((friendUID: string): { success: boolean; message: string; requestSentTo?: string } => {
     if (!currentUID || !users[currentUID]) {
       return { success: false, message: "You are not logged in." };
     }
@@ -142,36 +146,38 @@ export function useUserStore() {
       return { success: false, message: "You cannot add yourself as a friend." };
     }
     
+    const currentUser = users[currentUID];
+
     // Auto-accept the friendship for bots
     if (targetUser.isBot) {
-        const currentUser = users[currentUID];
         const updatedUserFriends = [...currentUser.friends, friendUID];
-        
-        // Bots don't need a friend list in this implementation, but if they did, you'd update it here.
-        
         setUsers(prev => ({
             ...prev,
             [currentUID]: { ...currentUser, friends: updatedUserFriends },
         }));
-        
         return { success: true, message: `${targetUser.name} is now your friend!` };
     }
 
     // For human players, this would be a request
-    // For now, we'll just add it and simulate a request sent
-    const currentUser = users[currentUID];
-    const updatedFriends = [...currentUser.friends, friendUID];
-     setUsers(prev => ({
-        ...prev,
-        [currentUID]: {
-            ...prev[currentUID],
-            friends: updatedFriends
-        }
-    }));
-
-
-    return { success: true, message: `Friend request sent to ${targetUser.name}.` };
+    return { success: true, message: `Friend request sent to ${targetUser.name}.`, requestSentTo: targetUser.uid };
   }, [currentUID, users]);
+
+  const addSentRequest = useCallback((targetUID: string) => {
+    if(!currentUID) return;
+     setUsers(prev => {
+        const currentUser = prev[currentUID];
+        if(!currentUser || currentUser.sentRequests?.includes(targetUID)) return prev;
+
+        const updatedRequests = [...(currentUser.sentRequests || []), targetUID];
+        return {
+            ...prev,
+            [currentUID]: {
+                ...currentUser,
+                sentRequests: updatedRequests
+            }
+        }
+     });
+  }, [currentUID]);
   
   const currentUser = currentUID ? users[currentUID] : null;
 
@@ -182,5 +188,6 @@ export function useUserStore() {
     ensureGuestUser,
     updateUser,
     addFriend,
+    addSentRequest,
   };
 }
