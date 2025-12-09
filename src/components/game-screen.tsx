@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import type { GameState, Player, PossibleMove } from '@/lib/types';
+import type { GameState, Player, PossibleMove, Lifeline } from '@/lib/types';
 import LudoBoard from './ludo-board';
 import { Button } from './ui/button';
-import { Dices, HeartPulse } from 'lucide-react';
+import { Dices, Zap, ShieldCheck, HeartPulse, X, ChevronDown } from 'lucide-react';
 import { getAiMove } from '@/ai/flows/ai-opponent';
 import { aiMoveSuggestion } from '@/ai/flows/ai-move-suggestion';
 import { useToast } from '@/hooks/use-toast';
@@ -16,12 +16,14 @@ import {
   AlertDialogDescription,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from './ui/alert-dialog';
 import { playerColorCSS } from '@/lib/game-constants';
 import { Progress } from './ui/progress';
 import { cn } from '@/lib/utils';
 import { Crown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { useUserStore } from '@/hooks/use-user-store';
+
 
 interface GameScreenProps {
   gameState: GameState;
@@ -29,7 +31,7 @@ interface GameScreenProps {
   getPossibleMoves: (playerId: number, dice: number) => PossibleMove[];
   onLeave: () => void;
   playSound: (
-    type: 'roll' | 'move' | 'kill' | 'win' | 'click' | 'error'
+    type: 'roll' | 'move' | 'kill' | 'win' | 'click' | 'error' | 'shield'
   ) => void;
 }
 
@@ -47,12 +49,15 @@ const PlayerInfo = ({
     
     return (
         <div
-            className="font-black text-xs text-white bg-black/50 px-2 py-1 rounded-md text-center flex-1"
+            className="font-black text-xs text-white bg-black/50 px-2 py-1 rounded-md text-center flex-1 relative"
             style={{
                 borderColor: isTurn ? playerColorCSS[player.color] : 'transparent',
                 borderWidth: 2,
             }}
         >
+            {player.isShielded && (
+                <ShieldCheck className="w-3 h-3 text-cyan-300 absolute -top-1 -right-1" />
+            )}
             <div 
                 className={cn("truncate", hasMembership ? "golden-name" : "")} 
                 style={{ color: hasMembership ? undefined : playerColorCSS[player.color] }}
@@ -83,7 +88,7 @@ export default function GameScreen({
   onLeave,
   playSound,
 }: GameScreenProps) {
-  const { turn, players, diceVal, isRolling, winner, tokens, aiDifficulty, scores, gameMode, turnStartTime } =
+  const { turn, players, diceVal, isRolling, winner, tokens, aiDifficulty, scores, gameMode, turnStartTime, usedExtraRoll } =
     gameState;
   const currentPlayer = players[turn];
   const [possibleMoves, setPossibleMoves] = useState<PossibleMove[]>([]);
@@ -92,6 +97,9 @@ export default function GameScreen({
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const [isSuggestingMove, setIsSuggestingMove] = useState(false);
   const { toast } = useToast();
+  const { useLifeline } = useUserStore();
+  const [showLifelineMenu, setShowLifelineMenu] = useState(false);
+  const [showExtraMoveSelector, setShowExtraMoveSelector] = useState(false);
 
   // Timer logic
   useEffect(() => {
@@ -211,7 +219,6 @@ export default function GameScreen({
     if (diceVal === null) return;
     const move = getPossibleMoves(turn, diceVal).find((m) => m.tokenIndex === tokenIndex);
     
-    // Check if it's a human player's turn before allowing a click move.
     const isHumanTurn = players[turn]?.isHuman;
     if (gameMode === 'computer' && players[turn]?.isAI) {
         // AI move is handled in useEffect, don't allow click
@@ -268,10 +275,53 @@ export default function GameScreen({
     }
   };
 
+  const handleUseLifeline = (lifeline: Lifeline) => {
+    if (!currentPlayer.uid || !currentPlayer.lifelines) return;
+    setShowLifelineMenu(false);
+
+    switch (lifeline) {
+        case 'extra_move':
+            if (currentPlayer.lifelines.extraMoves > 0) {
+                setShowExtraMoveSelector(true);
+            } else {
+                toast({ title: "No Extra Moves left!", variant: "destructive" });
+            }
+            break;
+        case 'shield':
+            if (currentPlayer.lifelines.shields > 0) {
+                useLifeline(currentPlayer.uid, 'shield');
+                dispatch({ type: 'ACTIVATE_SHIELD', playerId: currentPlayer.id });
+                playSound('shield');
+                toast({ title: "Shield Activated!", description: "You are safe for 20 seconds." });
+            } else {
+                toast({ title: "No Shields left!", variant: "destructive" });
+            }
+            break;
+        case 'extra_roll':
+             if (currentPlayer.lifelines.extraRolls > 0 && !usedExtraRoll) {
+                useLifeline(currentPlayer.uid, 'extra_roll');
+                dispatch({ type: 'USE_EXTRA_ROLL' });
+                toast({ title: "Extra Roll!", description: "You get another roll after this." });
+            } else {
+                toast({ title: usedExtraRoll ? "Already used this turn" : "No Extra Rolls left!", variant: "destructive" });
+            }
+            break;
+    }
+  };
+
+  const handleExtraMoveSelect = (value: number) => {
+    if (!currentPlayer.uid) return;
+    setShowExtraMoveSelector(false);
+    useLifeline(currentPlayer.uid, 'extra_move');
+    dispatch({ type: 'SET_DICE_VAL', value: value });
+    setAnimatedDice(value);
+    toast({ title: "Extra Move Used!", description: `You chose to move ${value} steps.` });
+  };
+
 
   const diceColor = currentPlayer ? playerColorCSS[currentPlayer.color] : 'hsl(var(--primary))';
   const isPlayerTurn = (gameMode === 'pass-n-play' && currentPlayer?.isHuman) || (gameMode === 'computer' && turn === 0);
-  const canSuggest = isPlayerTurn && diceVal !== null && possibleMoves.length > 1;
+  const canRoll = !isRolling && winner === null && isPlayerTurn && diceVal === null;
 
   return (
     <div className="relative flex flex-col h-full items-center justify-between py-2">
@@ -282,7 +332,6 @@ export default function GameScreen({
             <Button
               variant="destructive"
               size="sm"
-              className="bg-yellow-400 text-black hover:bg-yellow-500 font-bold"
             >
               Exit
             </Button>
@@ -299,18 +348,52 @@ export default function GameScreen({
           </AlertDialogContent>
         </AlertDialog>
         
-        <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleSuggestion}
-            disabled={isSuggestingMove || !canSuggest}
-            className="font-bold"
-        >
-            <HeartPulse className="mr-2 h-4 w-4" />
-            Lifeline
-        </Button>
+        <Popover open={showLifelineMenu} onOpenChange={setShowLifelineMenu}>
+          <PopoverTrigger asChild>
+             <Button
+                variant="secondary"
+                size="sm"
+                className="font-bold"
+                disabled={!isPlayerTurn || winner !== null}
+            >
+                <HeartPulse className="mr-2 h-4 w-4" />
+                Lifelines
+                <ChevronDown className="ml-1 h-4 w-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-56 p-2">
+            <div className="grid gap-2">
+                <Button variant="ghost" className="w-full justify-start" onClick={() => { handleSuggestion(); setShowLifelineMenu(false); }}>
+                    <HeartPulse className="mr-2 h-4 w-4" /> AI Suggestion
+                </Button>
+                 <Button variant="ghost" className="w-full justify-start" onClick={() => handleUseLifeline('extra_move')} disabled={(currentPlayer?.lifelines?.extraMoves || 0) <= 0 || diceVal !== null}>
+                    <Zap className="mr-2 h-4 w-4" /> Extra Move ({currentPlayer?.lifelines?.extraMoves || 0})
+                </Button>
+                 <Button variant="ghost" className="w-full justify-start" onClick={() => handleUseLifeline('shield')} disabled={(currentPlayer?.lifelines?.shields || 0) <= 0}>
+                    <ShieldCheck className="mr-2 h-4 w-4" /> Shield ({currentPlayer?.lifelines?.shields || 0})
+                </Button>
+                 <Button variant="ghost" className="w-full justify-start" onClick={() => handleUseLifeline('extra_roll')} disabled={(currentPlayer?.lifelines?.extraRolls || 0) <= 0 || usedExtraRoll}>
+                    <Dices className="mr-2 h-4 w-4" /> Extra Roll ({currentPlayer?.lifelines?.extraRolls || 0})
+                </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
         
       </div>
+
+      {showExtraMoveSelector && (
+        <div className="absolute inset-0 bg-black/80 z-30 flex items-center justify-center">
+            <div className="bg-card p-4 rounded-lg shadow-lg">
+                <h3 className="font-bold text-center mb-4">Choose Your Move</h3>
+                <div className="grid grid-cols-3 gap-2">
+                    {[1, 2, 3, 4, 5, 6].map(num => (
+                        <Button key={num} onClick={() => handleExtraMoveSelect(num)} className="text-2xl h-14 w-14">{num}</Button>
+                    ))}
+                </div>
+                <Button variant="ghost" size="sm" className="w-full mt-4" onClick={() => setShowExtraMoveSelector(false)}>Cancel</Button>
+            </div>
+        </div>
+      )}
 
       <div className="relative w-full max-w-md aspect-square mt-16">
         <LudoBoard
@@ -337,7 +420,7 @@ export default function GameScreen({
           className="w-24 h-24 rounded-full text-5xl font-black shadow-lg border-4 border-white/50 flex items-center justify-center"
           style={{ backgroundColor: diceColor }}
           onClick={handleRollDice}
-          disabled={isRolling || winner !== null || !isPlayerTurn || diceVal !== null}
+          disabled={!canRoll}
         >
           {isRolling ? (
             <Dices className="animate-spin w-12 h-12" />

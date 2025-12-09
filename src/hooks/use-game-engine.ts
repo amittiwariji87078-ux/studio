@@ -27,7 +27,10 @@ type GameAction =
   | { type: 'SET_AI_DIFFICULTY'; difficulty: 'easy' | 'normal' | 'hard' }
   | { type: 'START_TURN_TIMER' }
   | { type: 'GAME_OVER_REWARD' }
-  | { type: 'CLEAR_TURN_TIMER' };
+  | { type: 'CLEAR_TURN_TIMER' }
+  | { type: 'ACTIVATE_SHIELD'; playerId: number }
+  | { type: 'DEACTIVATE_SHIELD'; playerId: number }
+  | { type: 'USE_EXTRA_ROLL' };
 
 
 const createInitialState = (): GameState => ({
@@ -45,6 +48,8 @@ const createInitialState = (): GameState => ({
   captures: { 0: 0, 1: 0, 2: 0, 3: 0 },
   turnStartTime: null,
   turnTimer: null,
+  shieldTimers: {},
+  usedExtraRoll: false,
 });
 
 const gameReducer = (state: GameState, action: GameAction): GameState => {
@@ -69,7 +74,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             // Fallback if no bots exist at all
             console.warn("No unique bots available, reusing bots.");
             const randomBot = botUsers[Math.floor(Math.random() * botUsers.length)];
-            if (!randomBot) return { uid: `BOT_FALLBACK`, name: 'Bot', games: 0, wins: 0, captures: 0, score: 1000, stars: 5, protectionStars: 0, friends: [], isBot: true, mail: {gifts: []} };
+            if (!randomBot) return { uid: `BOT_FALLBACK`, name: 'Bot', games: 0, wins: 0, captures: 0, score: 1000, stars: 5, protectionStars: 0, friends: [], isBot: true, mail: {gifts: []}, lifelines: { extraMoves: 0, shields: 0, extraRolls: 0 } };
             return randomBot;
         }
         const bot = availableBots[Math.floor(Math.random() * availableBots.length)];
@@ -85,7 +90,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
 
       if (gameMode === 'pass-n-play') {
           for (let i = 1; i < 4; i++) {
-              players.push({ id: i, name: `Player ${i+1}`, color: playerColors[i], isHuman: true, isAI: false, uid: `p${i+1}` });
+              players.push({ id: i, name: `Player ${i+1}`, color: playerColors[i], isHuman: true, isAI: false, uid: `p${i+1}`, lifelines: { extraMoves: 0, shields: 0, extraRolls: 0 } });
           }
       } else { // Computer mode
         let playerSetup: (User | null)[];
@@ -126,7 +131,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
                     const isHuman = i === 0 && gameMode === 'computer';
                     players.push({ id: i, name: user.name, color: playerColors[i], isHuman: isHuman, isAI: !isHuman, uid: user.uid, ...user });
                 } else {
-                    players.push({ id: i, name: `Empty`, color: playerColors[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`});
+                    players.push({ id: i, name: `Empty`, color: playerColors[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`, lifelines: { extraMoves: 0, shields: 0, extraRolls: 0 }});
                 }
             }
         }
@@ -154,6 +159,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
     
     case 'RESET_GAME': {
         if(state.turnTimer) clearTimeout(state.turnTimer);
+        Object.values(state.shieldTimers).forEach(timer => timer && clearTimeout(timer));
         return createInitialState();
     }
     
@@ -198,11 +204,11 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
 
         if (newPos === currentPos) return state; // No change in position means invalid move logic somewhere
 
-        if (newPos > 0 && newPos < FINISH_POSITION && !SAFE_ZONES.has(newPos)) {
-            for (const p of state.players) {
+        if (move.isKill) {
+             for (const p of state.players) {
                 if (p.id !== playerId && !p.deactivated && newTokens[p.id]) {
-                    newTokens[p.id] = newTokens[p.id].map((pos: number) => {
-                       if (pos === newPos) {
+                    newTokens[p.id] = newTokens[p.id].map((pos: number, tIndex: number) => {
+                       if (pos === newPos && !state.players[p.id].isShielded) {
                            capturedOpponent = true;
                            const captureBonus = 25;
                            newScores[playerId] += captureBonus;
@@ -242,10 +248,10 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
 
         const history = [...state.history, { tokens: state.tokens, scores: state.scores, captures: state.captures, turn: state.turn }];
 
-        const getsAnotherTurn = state.diceVal === 6 || newPos === FINISH_POSITION || capturedOpponent;
+        const getsAnotherTurn = state.diceVal === 6 || newPos === FINISH_POSITION || capturedOpponent || state.usedExtraRoll;
         
         let nextTurn = state.turn;
-        let nextState: GameState = { ...state, tokens: newTokens, scores: newScores, captures: newCaptures, history, diceVal: null };
+        let nextState: GameState = { ...state, tokens: newTokens, scores: newScores, captures: newCaptures, history, diceVal: null, usedExtraRoll: false };
 
         if (!getsAnotherTurn) {
             let currentTurn = state.turn;
@@ -279,6 +285,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             turn: nextTurn,
             diceVal: null,
             isRolling: false,
+            usedExtraRoll: false,
             turnStartTime: Date.now(),
         };
     }
@@ -292,6 +299,24 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
 
     case 'SET_AI_DIFFICULTY':
       return { ...state, aiDifficulty: action.difficulty };
+      
+    case 'ACTIVATE_SHIELD': {
+        const newPlayers = state.players.map(p =>
+            p.id === action.playerId ? { ...p, isShielded: true } : p
+        );
+        return { ...state, players: newPlayers };
+    }
+
+    case 'DEACTIVATE_SHIELD': {
+        const newPlayers = state.players.map(p =>
+            p.id === action.playerId ? { ...p, isShielded: false } : p
+        );
+        return { ...state, players: newPlayers, shieldTimers: { ...state.shieldTimers, [action.playerId]: null } };
+    }
+    
+    case 'USE_EXTRA_ROLL': {
+        return { ...state, usedExtraRoll: true };
+    }
 
     default:
       return state;
@@ -382,6 +407,24 @@ export const useGameEngine = () => {
     };
 
   }, [state.turn, state.winner, state.gameId, state.turnStartTime]);
+
+  useEffect(() => {
+      state.players.forEach(player => {
+          if (player.isShielded && !state.shieldTimers[player.id]) {
+              const shieldTimer = setTimeout(() => {
+                  dispatch({ type: 'DEACTIVATE_SHIELD', playerId: player.id });
+              }, 20000); // 20 seconds
+              
+              // This is a bit of a hack to store the timer without dispatching
+              // A better solution might involve a more complex state management for timers
+              state.shieldTimers[player.id] = shieldTimer;
+          }
+      });
+
+      return () => {
+          Object.values(state.shieldTimers).forEach(timer => timer && clearTimeout(timer));
+      }
+  }, [state.players, state.shieldTimers]);
 
 
   const getMoves = useCallback((playerId: number, dice: number): PossibleMove[] => {

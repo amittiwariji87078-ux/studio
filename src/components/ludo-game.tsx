@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import type { Screen, User, Gift } from '@/lib/types';
+import type { Screen, User, Gift, Lifeline } from '@/lib/types';
 import { useUserStore } from '@/hooks/use-user-store';
 import { useGameEngine } from '@/hooks/use-game-engine';
 import SplashScreen from '@/components/splash-screen';
@@ -41,7 +41,7 @@ const useAudio = () => {
         };
     }, [audioCtx]);
 
-    const playSound = useCallback((type: 'roll' | 'move' | 'kill' | 'win' | 'click' | 'error' | 'gift') => {
+    const playSound = useCallback((type: 'roll' | 'move' | 'kill' | 'win' | 'click' | 'error' | 'gift' | 'shield') => {
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
         
@@ -119,6 +119,20 @@ const useAudio = () => {
                     o.start(now + i * 0.1);
                     o.stop(now + i * 0.1 + 0.2);
                 });
+                break;
+            }
+             case 'shield': {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(1000, now);
+                o.frequency.exponentialRampToValueAtTime(2000, now + 0.2);
+                g.gain.setValueAtTime(0.1, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start();
+                o.stop(now + 0.2);
                 break;
             }
             case 'click': {
@@ -350,56 +364,50 @@ export default function LudoGame() {
         'protection_star': 100,
         'fire_effect': 1000,
         'car_skin': 5000,
+        'extra_move': 250,
+        'shield': 500,
+        'extra_roll': 300,
     };
     const cost = costMap[item as keyof typeof costMap];
 
+    if ((currentUser.score || 0) < cost) {
+        toast({ variant: 'destructive', title: 'Not enough coins!', description: `You need at least ${cost} coins to buy this item.` });
+        return;
+    }
+
+    const newScore = (currentUser.score || 0) - cost;
+    let description = '';
+    let updatedData: Partial<User> = { score: newScore };
+
     if (item === 'fire_effect' || item === 'car_skin') {
          if (!currentUser.inventory?.includes(item as 'fire_effect' | 'car_skin')) {
-            // This is a purchase
-            if ((currentUser.score || 0) < cost) {
-                toast({ variant: 'destructive', title: 'Not enough coins!', description: `You need at least ${cost} coins to buy this item.` });
-                return;
-            }
-            const newScore = (currentUser.score || 0) - cost;
-            const newInventory = [...(currentUser.inventory || []), item as 'fire_effect' | 'car_skin'];
-            updateUser(currentUser.uid, { score: newScore, inventory: newInventory, activeSkin: item as 'fire' | 'car' });
-            toast({ title: 'Purchase Successful!', description: `You unlocked and equipped the ${item === 'fire_effect' ? 'Fire Effect' : 'Car Skin'}!` });
+            updatedData.inventory = [...(currentUser.inventory || []), item as 'fire_effect' | 'car_skin'];
+            updatedData.activeSkin = item as 'fire' | 'car';
+            description = `You unlocked and equipped the ${item === 'fire_effect' ? 'Fire Effect' : 'Car Skin'}!`;
         } else {
-            // This is just equipping
-            updateUser(currentUser.uid, { activeSkin: item as 'fire' | 'car' });
-            toast({ title: 'Equipped!', description: `You equipped the ${item === 'fire_effect' ? 'Fire Effect' : 'Car Skin'}.` });
+            updatedData.activeSkin = item as 'fire' | 'car';
+            description = `You equipped the ${item === 'fire_effect' ? 'Fire Effect' : 'Car Skin'}.`;
         }
-        return;
+    } else if (item === 'protection_star') {
+        updatedData.protectionStars = (currentUser.protectionStars || 0) + 1;
+        description = 'You bought 1 Protection Star!';
+    } else if (item === 'extra_move' || item === 'shield' || item === 'extra_roll') {
+        const newLifelines = { ...currentUser.lifelines };
+        if(item === 'extra_move') newLifelines.extraMoves += 1;
+        if(item === 'shield') newLifelines.shields += 1;
+        if(item === 'extra_roll') newLifelines.extraRolls += 1;
+        updatedData.lifelines = newLifelines;
+        description = `You bought 1 ${item.replace('_', ' ')}!`;
+    } else if (item === 'daily_trial_ad') {
+        updatedData.membership = {
+            type: 'daily',
+            expiresAt: Date.now() + 24 * 60 * 60 * 1000 // 24 hours
+        };
+        description = 'You have membership benefits for 24 hours.';
     }
 
-    if (item === 'protection_star') {
-        if ((currentUser.score || 0) < cost) {
-            toast({ variant: 'destructive', title: 'Not enough coins!', description: `You need at least ${cost} coins to buy this item.` });
-            return;
-        }
-        const newScore = (currentUser.score || 0) - cost;
-        updateUser(currentUser.uid, {
-            score: newScore,
-            protectionStars: (currentUser.protectionStars || 0) + 1,
-        });
-        toast({ title: 'Purchase Successful!', description: 'You bought 1 Protection Star!' });
-        return;
-    }
-
-
-    if (item === 'daily_trial_ad') {
-        // This is a placeholder for watching an ad
-        updateUser(currentUser.uid, {
-            membership: {
-                type: 'daily',
-                expiresAt: Date.now() + 24 * 60 * 60 * 1000 // 24 hours
-            }
-        });
-        toast({
-            title: 'Daily Trial Activated!',
-            description: 'You have membership benefits for 24 hours.',
-        });
-    }
+    updateUser(currentUser.uid, updatedData);
+    toast({ title: 'Purchase Successful!', description });
   };
 
   const handleClaimReward = (type: 'coins' | 'stars') => {

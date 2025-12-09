@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User, Gift } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -493,7 +493,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
         setForceUpdate(Date.now());
     };
 
-    const ShopItem = ({ icon, name, description, cost, itemName, isEquipped }: { icon: React.ReactNode, name: string, description: string, cost: number, itemName: string, isEquipped?: boolean}) => (
+    const ShopItem = ({ icon, name, description, cost, itemName, isEquipped, isLifeline }: { icon: React.ReactNode, name: string, description: string, cost: number, itemName: string, isEquipped?: boolean, isLifeline?: boolean}) => (
         <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
             <div className="flex items-center gap-3">
                  {icon}
@@ -502,7 +502,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                     <p className="text-xs text-muted-foreground">{description}</p>
                  </div>
             </div>
-            {hasItem(itemName) ? (
+            {hasItem(itemName) && !isLifeline ? (
                  <Button 
                     onClick={() => onPurchase(itemName)}
                     className="font-bold"
@@ -566,8 +566,31 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                     </TabsContent>
 
                     <TabsContent value="lifelines">
-                        <div className="text-center py-8 text-muted-foreground">
-                            <p>Lifeline items coming soon!</p>
+                        <div className="grid gap-4 py-4">
+                           <ShopItem 
+                                icon={<Zap className="w-8 h-8 text-yellow-400" />}
+                                name="Extra Move"
+                                description="Choose your dice number (1-6)."
+                                cost={250}
+                                itemName="extra_move"
+                                isLifeline
+                            />
+                            <ShopItem 
+                                icon={<ShieldCheck className="w-8 h-8 text-green-400" />}
+                                name="Shield"
+                                description="Your tokens are safe for 20 seconds."
+                                cost={500}
+                                itemName="shield"
+                                isLifeline
+                            />
+                            <ShopItem 
+                                icon={<Dices className="w-8 h-8 text-purple-400" />}
+                                name="Extra Roll"
+                                description="Get an extra dice roll in your turn."
+                                cost={300}
+                                itemName="extra_roll"
+                                isLifeline
+                            />
                         </div>
                     </TabsContent>
 

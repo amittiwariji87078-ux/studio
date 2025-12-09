@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import type { User, Gift } from '@/lib/types';
+import type { User, Gift, Lifeline } from '@/lib/types';
 
 const LS_USERS_KEY = 'omg_ludo_users_v3';
 const LS_CURRENT_UID_KEY = 'omg_ludo_current_uid_v3';
@@ -45,6 +45,11 @@ const createBotUsers = (): Record<string, User> => {
             } : undefined,
             sentRequests: [],
             inventory: [],
+            lifelines: {
+                extraMoves: Math.floor(Math.random() * 3),
+                shields: Math.floor(Math.random() * 2),
+                extraRolls: Math.floor(Math.random() * 4),
+            },
             activeSkin: Math.random() < 0.1 ? 'fire' : (Math.random() < 0.05 ? 'car' : undefined),
             mail: { gifts: [] },
         };
@@ -65,6 +70,7 @@ const defaultUser: User = {
     friends: [],
     sentRequests: [],
     inventory: [],
+    lifelines: { extraMoves: 3, shields: 1, extraRolls: 2 },
     mail: { gifts: [] },
 };
 
@@ -83,10 +89,13 @@ const getInitialState = (): { users: Record<string, User>, currentUID: string | 
         allUsers[defaultUser.uid] = defaultUser;
     }
     
-    // Ensure all users have the mail property
+    // Ensure all users have the mail property and lifelines
     for (const uid in allUsers) {
         if (!allUsers[uid].mail) {
             allUsers[uid].mail = { gifts: [] };
+        }
+        if (!allUsers[uid].lifelines) {
+            allUsers[uid].lifelines = { extraMoves: 0, shields: 0, extraRolls: 0 };
         }
     }
 
@@ -297,7 +306,30 @@ export function useUserStore() {
         return { ...prev, [uid]: updatedUser };
     });
     return claimedGift;
-}, []);
+  }, []);
+
+  const useLifeline = useCallback((uid: string, lifeline: Lifeline) => {
+    setUsers(prev => {
+        const user = prev[uid];
+        if (!user) return prev;
+
+        const newLifelines = { ...user.lifelines };
+        if (lifeline === 'extra_move' && newLifelines.extraMoves > 0) {
+            newLifelines.extraMoves -= 1;
+        } else if (lifeline === 'shield' && newLifelines.shields > 0) {
+            newLifelines.shields -= 1;
+        } else if (lifeline === 'extra_roll' && newLifelines.extraRolls > 0) {
+            newLifelines.extraRolls -= 1;
+        } else {
+            return prev; // Not enough of the lifeline
+        }
+
+        return {
+            ...prev,
+            [uid]: { ...user, lifelines: newLifelines }
+        };
+    });
+  }, []);
 
 
   const currentUser = currentUID ? users[currentUID] : null;
@@ -313,5 +345,6 @@ export function useUserStore() {
     logout,
     sendGift,
     claimGift,
+    useLifeline,
   };
 }

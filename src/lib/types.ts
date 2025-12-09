@@ -22,6 +22,8 @@ export interface Player {
   teamId?: number;
   membership?: User['membership'];
   activeSkin?: User['activeSkin'];
+  lifelines?: User['lifelines'];
+  isShielded?: boolean;
 }
 
 export type TokenState = number[]; // Array of 4 token positions, -1 for base
@@ -42,6 +44,8 @@ export interface GameState {
   getsAnotherTurn?: boolean;
   turnStartTime: number | null;
   turnTimer: NodeJS.Timeout | null;
+  shieldTimers: Record<number, NodeJS.Timeout | null>;
+  usedExtraRoll: boolean;
 }
 
 export interface User {
@@ -61,7 +65,12 @@ export interface User {
     type: 'monthly' | 'weekly' | 'daily';
     expiresAt: number;
   };
-  inventory?: ('fire_effect' | 'car_skin' | 'protection_star')[];
+  inventory?: ('fire_effect' | 'car_skin' | 'protection_star' | 'extra_move' | 'shield' | 'extra_roll')[];
+  lifelines: {
+    extraMoves: number;
+    shields: number;
+    extraRolls: number;
+  };
   activeSkin?: 'fire' | 'car';
   lastCoinClaim?: number;
   lastStarClaim?: number;
@@ -86,3 +95,5 @@ export interface PossibleMove {
 }
 
 export type Screen = 'splash' | 'lobby' | 'game' | 'profile' | 'leaderboard' | 'friend-lobby';
+
+export type Lifeline = 'extra_move' | 'shield' | 'extra_roll';
