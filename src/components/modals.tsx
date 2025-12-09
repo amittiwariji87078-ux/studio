@@ -757,6 +757,9 @@ export function ClaimRewardModal({ isOpen, onClose, gift }: ClaimRewardModalProp
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-sm bg-card border-border">
+                <DialogHeader>
+                    <DialogTitle className="sr-only">Claim Reward</DialogTitle>
+                </DialogHeader>
                  <div className="flex flex-col items-center justify-center text-center p-6">
                     <GiftIcon className="w-16 h-16 text-yellow-400 animate-bounce" />
                     <h2 className="text-2xl font-black text-accent mt-4">Congratulations!</h2>
