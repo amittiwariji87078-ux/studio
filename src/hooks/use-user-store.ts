@@ -226,12 +226,10 @@ export function useUserStore() {
                 claimed: false,
             };
 
-            // Add correct duration for memberships
             if (item.id === 'membership_daily') gift.duration = 'daily';
             else if (item.id === 'membership_weekly') gift.duration = 'weekly';
             else if (item.id === 'membership_monthly') gift.duration = 'monthly';
 
-            // Add correct skinId for skins
             if (item.id === 'fire_effect') gift.skinId = 'fire_effect';
             else if (item.id === 'car_skin') gift.skinId = 'car_skin';
 
@@ -277,7 +275,7 @@ export function useUserStore() {
             if (giftToClaim.id.includes('coin')) {
                 updatedUser.score = (updatedUser.score || 0) + giftToClaim.amount;
             } else if (giftToClaim.id.includes('star')) {
-                updatedUser.stars = (updatedUser.stars || 0) + giftToClaim.amount;
+                updatedUser.protectionStars = (updatedUser.protectionStars || 0) + giftToClaim.amount;
             }
         } else if (giftToClaim.type === 'membership' && giftToClaim.duration) {
             const now = Date.now();

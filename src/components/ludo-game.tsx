@@ -217,7 +217,7 @@ export default function LudoGame() {
     playSound('click');
     
     // Add 100 coins for finishing a game
-    if (currentUser) {
+    if (currentUser && (!currentUser.lastGameRewardClaimed || Date.now() - currentUser.lastGameRewardClaimed > 1000 * 60)) {
         updateUser(currentUser.uid, { 
             score: (currentUser.score || 0) + 100,
             lastGameRewardClaimed: Date.now(),
