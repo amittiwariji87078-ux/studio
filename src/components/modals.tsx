@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User, Gift } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, Crown, LogOut, Send } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -486,7 +486,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
     const membershipItems = [
         { name: '1 Day Membership Trial', description: 'Get all membership benefits for 24 hours.', type: 'daily', icon: <PlayCircle className="w-8 h-8 text-green-400" />, actionText: 'Watch Ad', actionStyle: 'bg-green-600 hover:bg-green-700', purchaseKey: 'daily_trial_ad', price: null },
         { name: 'Weekly Membership', description: '100 Coins & 2 Protection Stars Daily.', type: 'weekly', icon: <Gem className="w-8 h-8 text-purple-400" />, actionText: '₹9 / week', actionStyle: 'bg-purple-600 hover:bg-purple-700', purchaseKey: 'weekly_membership', price: 9 },
-        { name: 'Monthly Membership', description: '10k Coins, 100 daily coins, 2 lifelines per game.', type: 'monthly', icon: <Crown className="w-8 h-8 text-yellow-400" />, actionText: '₹49 / month', actionStyle: 'bg-yellow-500 hover:bg-yellow-600 text-black', purchaseKey: 'monthly_membership', price: 49 },
+        { name: 'Monthly Membership', description: '10k Coins, 100 daily coins, 2 lifelines per game.', type: 'monthly', icon: <GiftIcon className="w-8 h-8 text-yellow-400" />, actionText: '₹49 / month', actionStyle: 'bg-yellow-500 hover:bg-yellow-600 text-black', purchaseKey: 'monthly_membership', price: 49 },
     ].sort((a) => (hasMembership && currentUser.membership?.type === a.type ? -1 : 1));
 
     const handleMembershipEnd = () => {
@@ -678,14 +678,11 @@ export function AdminGiftModal({ isOpen, onClose, onSend, currentUser }: AdminGi
             .filter(([_, isSelected]) => isSelected)
             .map(([itemId]) => {
                 const item = giftableItems.find(i => i.id === itemId)!;
-                let details: any = { id: item.id, name: item.name };
+                let details: any = { id: item.id, name: item.name, type: item.type };
                 if (item.id === '1000_coins') details.amount = 1000;
                 if (item.id === '10000_coins') details.amount = 10000;
                 if (item.id === '10_stars') details.amount = 10;
                 if (item.id === '100_stars') details.amount = 100;
-                if (item.id === 'membership_daily') details.type = 'daily';
-                if (item.id === 'membership_weekly') details.type = 'weekly';
-                if (item.id === 'membership_monthly') details.type = 'monthly';
                 return details;
             });
 

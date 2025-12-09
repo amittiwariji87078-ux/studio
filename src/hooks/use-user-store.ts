@@ -218,12 +218,25 @@ export function useUserStore() {
           const sender = prev[currentUID!];
           if (!recipient) return prev;
           
-          const newGifts: Gift[] = items.map(item => ({
-              ...item,
-              id: `${Date.now()}-${Math.random()}`,
-              from: sender.name,
-              claimed: false,
-          }));
+          const newGifts: Gift[] = items.map(item => {
+            let gift: Gift = {
+                ...item,
+                id: `${Date.now()}-${Math.random()}`,
+                from: sender.name,
+                claimed: false,
+            };
+
+            // Add correct duration for memberships
+            if (item.id === 'membership_daily') gift.duration = 'daily';
+            else if (item.id === 'membership_weekly') gift.duration = 'weekly';
+            else if (item.id === 'membership_monthly') gift.duration = 'monthly';
+
+            // Add correct skinId for skins
+            if (item.id === 'fire_effect') gift.skinId = 'fire_effect';
+            else if (item.id === 'car_skin') gift.skinId = 'car_skin';
+
+            return gift;
+          });
 
           const updatedRecipient = {
               ...recipient,
@@ -280,7 +293,7 @@ export function useUserStore() {
             if (!updatedUser.inventory?.includes(giftToClaim.skinId)) {
                 updatedUser.inventory = [...(updatedUser.inventory || []), giftToClaim.skinId];
             }
-            updatedUser.activeSkin = giftToClaim.skinId;
+            updatedUser.activeSkin = giftToClaim.skinId === 'fire_effect' ? 'fire' : 'car';
         }
 
         return { ...prev, [uid]: updatedUser };
