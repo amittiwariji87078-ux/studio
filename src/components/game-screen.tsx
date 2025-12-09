@@ -16,6 +16,7 @@ import {
   AlertDialogDescription,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from './ui/alert-dialog';
 import { playerColorCSS } from '@/lib/game-constants';
 import { Progress } from './ui/progress';
