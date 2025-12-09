@@ -14,8 +14,6 @@ interface ProfileScreenProps {
   user: User;
   onBack: () => void;
   onEditProfile: () => void;
-  onRedeemCode: () => void;
-  onLogout: () => void;
 }
 
 const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string, value: string | number }) => (
@@ -27,7 +25,7 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
     </div>
 );
 
-export default function ProfileScreen({ user, onBack, onEditProfile, onRedeemCode, onLogout }: ProfileScreenProps) {
+export default function ProfileScreen({ user, onBack, onEditProfile }: ProfileScreenProps) {
   const { currentUser } = useUserStore();
   const isOwnProfile = currentUser?.uid === user.uid;
   const hasMembership = user.membership && user.membership.expiresAt > Date.now();
@@ -86,10 +84,8 @@ export default function ProfileScreen({ user, onBack, onEditProfile, onRedeemCod
                     </div>
 
                     {isOwnProfile && (
-                        <div className="grid grid-cols-2 gap-3 mt-4">
+                        <div className="grid grid-cols-1 gap-3 mt-4">
                             <Button variant="outline" onClick={onEditProfile}><Edit className="w-4 h-4 mr-2" /> Edit Profile</Button>
-                            <Button variant="outline" onClick={onRedeemCode}><Gift className="w-4 h-4 mr-2" /> Redeem Code</Button>
-                            <Button variant="destructive" className="col-span-2" onClick={onLogout}><LogOut className="w-4 h-4 mr-2" /> Logout</Button>
                         </div>
                     )}
                 </CardContent>

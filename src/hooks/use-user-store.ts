@@ -78,7 +78,30 @@ export function useUserStore() {
   useEffect(() => {
     const { users: initialUsers, currentUID: initialUID } = getInitialState();
     setUsers(initialUsers);
-    setCurrentUID(initialUID);
+    if (initialUID && initialUsers[initialUID]) {
+        setCurrentUID(initialUID);
+    } else {
+        // If no current user or user data is inconsistent, set up a default user.
+        const defaultUserUID = 'U12345678';
+        if (!initialUsers[defaultUserUID]) {
+             const defaultUser = {
+                uid: defaultUserUID,
+                name: "Player 1",
+                avatar: `https://i.pravatar.cc/150?u=${defaultUserUID}`,
+                games: 0,
+                wins: 0,
+                captures: 0,
+                score: 1000,
+                stars: 0,
+                protectionStars: 0,
+                friends: [],
+                sentRequests: [],
+                inventory: [],
+            };
+             setUsers(prev => ({...prev, [defaultUserUID]: defaultUser}));
+        }
+        setCurrentUID(defaultUserUID);
+    }
   }, []);
 
   useEffect(() => {
@@ -156,17 +179,16 @@ export function useUserStore() {
     
     const currentUser = users[currentUID];
 
-    // Auto-accept the friendship for bots
+    const updatedUserFriends = [...currentUser.friends, friendUID];
+    setUsers(prev => ({
+        ...prev,
+        [currentUID]: { ...currentUser, friends: updatedUserFriends },
+    }));
+
     if (targetUser.isBot) {
-        const updatedUserFriends = [...currentUser.friends, friendUID];
-        setUsers(prev => ({
-            ...prev,
-            [currentUID]: { ...currentUser, friends: updatedUserFriends },
-        }));
         return { success: true, message: `${targetUser.name} is now your friend!` };
     }
 
-    // For human players, this would be a request
     return { success: true, message: `Friend request sent to ${targetUser.name}.`, requestSentTo: targetUser.uid };
   }, [currentUID, users]);
 
@@ -188,8 +210,7 @@ export function useUserStore() {
   }, [currentUID]);
 
   const logout = useCallback(() => {
-    setCurrentUID(null);
-    localStorage.removeItem(LS_CURRENT_UID_KEY);
+    // This function is no longer needed as there's no login/logout flow
   }, []);
 
   const currentUser = currentUID ? users[currentUID] : null;

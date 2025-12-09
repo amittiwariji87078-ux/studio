@@ -141,7 +141,7 @@ const useAudio = () => {
 export default function LudoGame() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [viewingProfile, setViewingProfile] = useState<User | null>(null);
-  const { users, currentUser, updateUser, addFriend, addSentRequest, logout } = useUserStore();
+  const { users, currentUser, updateUser, addFriend, addSentRequest, logout, createUser } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
   const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
@@ -160,16 +160,21 @@ export default function LudoGame() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsInitialLoad(false);
-      if (!currentUser) {
-          // This should ideally not happen with the new flow, but as a fallback
-          setScreen('splash'); // Or a dedicated "create account" screen
-      } else {
-          setScreen('lobby');
-      }
+      setScreen('lobby');
     }, 2500);
     return () => clearTimeout(timer);
-  }, [currentUser]);
+  }, []);
 
+  useEffect(() => {
+    if (!currentUser) {
+      // Create a default user if none exists
+      const defaultUserUID = 'U12345678';
+      const defaultUser = users[defaultUserUID];
+      if (!defaultUser) {
+        createUser("Player 1", defaultUserUID, `https://i.pravatar.cc/150?u=${defaultUserUID}`);
+      }
+    }
+  }, [currentUser, users, createUser]);
 
   useEffect(() => {
     if (currentUser && friendLobbyPlayers[0] === null) {
@@ -264,17 +269,14 @@ export default function LudoGame() {
         return;
     }
 
-    if (user.isBot) {
-        const newLobby = [...friendLobbyPlayers];
-        newLobby[emptyIndex] = user;
-        setFriendLobbyPlayers(newLobby);
-    } else {
-        // This is a mock implementation for human players. In a real app, this would involve WebSockets.
-        toast({
-        title: "Friend Invite Sent!",
-        description: `${user.name} has been invited to the lobby.`,
-        });
-    }
+    // Auto-accept for both bot and human for simplicity in this version
+    const newLobby = [...friendLobbyPlayers];
+    newLobby[emptyIndex] = user;
+    setFriendLobbyPlayers(newLobby);
+    toast({
+        title: "Player Joined!",
+        description: `${user.name} has joined the lobby.`,
+    });
   }
 
   const handleLobbyLeave = () => {
@@ -391,7 +393,7 @@ export default function LudoGame() {
         toast({ title: "You claimed 1000 coins!"});
       } else {
         updateUser(currentUser.uid, {
-            protectionStars: currentUser.protectionStars + 5,
+            protectionStars: (currentUser.protectionStars || 0) + 5,
             lastStarClaim: Date.now(),
         });
         toast({ title: "You claimed 5 protection stars!"});
@@ -412,8 +414,6 @@ export default function LudoGame() {
 
   const handleLogout = () => {
     logout();
-    setScreen('splash');
-    // We don't need to create a new user, the store will handle it on next load
     toast({ title: "You have been logged out." });
   }
 
@@ -422,7 +422,7 @@ export default function LudoGame() {
   }
   
   if (!currentUser) {
-    return <SplashScreen />; // Or a dedicated create account screen
+    return <SplashScreen />; // Should be brief, then useEffect creates a user
   }
 
   const renderScreen = () => {
@@ -466,8 +466,6 @@ export default function LudoGame() {
                         user={viewingProfile}
                         onBack={handleBackToLobby}
                         onEditProfile={() => setEditProfileModalOpen(true)}
-                        onRedeemCode={() => setRedeemCodeModalOpen(true)}
-                        onLogout={handleLogout}
                     />
         case 'leaderboard':
             return <LeaderboardScreen
