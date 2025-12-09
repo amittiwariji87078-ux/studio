@@ -236,10 +236,27 @@ export default function LudoGame() {
     }
   }, [screen]);
 
-  const handleStartGame = useCallback((gameMode: 'computer' | 'pass-n-play', teamConfig?: '1v1' | '1v3' | '2v2') => {
+  const handleStartGame = useCallback((gameMode: 'computer' | 'pass-n-play', numPlayers?: 2 | 3 | 4, teamConfig?: '1v1' | '1v3' | '2v2') => {
     if (!currentUser) return;
     playSound('click');
-    const playersForGame = screen === 'friend-lobby' ? friendLobbyPlayers.filter((p): p is User => p !== null) : [currentUser];
+    let playersForGame: User[] = [];
+
+    if (gameMode === 'pass-n-play' && numPlayers) {
+        playersForGame = [currentUser];
+        for (let i = 1; i < numPlayers; i++) {
+            playersForGame.push({
+                ...defaultUser,
+                uid: `P${i + 1}`,
+                name: `Player ${i + 1}`,
+                isBot: false,
+                isHuman: true,
+            });
+        }
+    } else if (screen === 'friend-lobby') {
+        playersForGame = friendLobbyPlayers.filter((p): p is User => p !== null)
+    } else {
+        playersForGame = [currentUser];
+    }
     dispatchGameAction({ type: 'START_GAME', gameMode, players: playersForGame, allUsers: Object.values(users), teamConfig });
     setScreen('game');
   }, [currentUser, dispatchGameAction, playSound, users, screen, friendLobbyPlayers]);
@@ -392,6 +409,8 @@ export default function LudoGame() {
         'protection_star': 100,
         'fire_effect': 1000,
         'car_skin': 5000,
+        'king': 2000,
+        'diamond': 2500,
         'extra_move': 50,
         'shield': 50,
         'extra_roll': 50,
@@ -409,14 +428,14 @@ export default function LudoGame() {
     let description = '';
     let updatedData: Partial<User> = { score: newScore };
 
-    if (item === 'fire_effect' || item === 'car_skin') {
-         if (!currentUser.inventory?.includes(item as 'fire_effect' | 'car_skin')) {
-            updatedData.inventory = [...(currentUser.inventory || []), item as 'fire_effect' | 'car_skin'];
+    if (item === 'fire_effect' || item === 'car_skin' || item === 'king' || item === 'diamond') {
+         if (!currentUser.inventory?.includes(item)) {
+            updatedData.inventory = [...(currentUser.inventory || []), item];
             updatedData.activeSkin = item;
-            description = `You unlocked and equipped the ${item === 'fire_effect' ? 'Fire Effect' : 'Car Skin'}!`;
+            description = `You unlocked and equipped the ${item.replace('_', ' ')}!`;
         } else {
             updatedData.activeSkin = item;
-            description = `You equipped the ${item === 'fire_effect' ? 'Fire Effect' : 'Car Skin'}.`;
+            description = `You equipped the ${item.replace('_', ' ')}.`;
         }
     } else if (item === 'protection_star') {
         updatedData.protectionStars = (currentUser.protectionStars || 0) + 1;
@@ -519,6 +538,20 @@ export default function LudoGame() {
   }
 
   const unreadGifts = currentUser?.mail.gifts.filter(g => !g.claimed).length || 0;
+  
+  const defaultUser = {
+    uid: 'P1',
+    name: 'Player 1',
+    score: 0,
+    games: 0,
+    wins: 0,
+    captures: 0,
+    stars: 0,
+    protectionStars: 0,
+    friends: [],
+    lifelines: { extraMoves: 0, shields: 0, extraRolls: 0 },
+    mail: { gifts: [] },
+  };
 
   const renderScreen = () => {
     switch(screen) {
@@ -536,7 +569,7 @@ export default function LudoGame() {
                   onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
-                <GameModes onStartGame={handleStartGame} onFriendMatchClick={() => setScreen('friend-lobby')} />
+                <GameModes onStartGame={handleStartGame} />
               </>
             );
         case 'friend-lobby':
@@ -587,7 +620,7 @@ export default function LudoGame() {
                   onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
-                <GameModes onStartGame={handleStartGame} onFriendMatchClick={() => setScreen('friend-lobby')} />
+                <GameModes onStartGame={handleStartGame} />
               </>
             );
     }

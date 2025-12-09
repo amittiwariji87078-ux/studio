@@ -125,7 +125,7 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
                             className={cn(
                                 "token absolute rounded-full flex items-center justify-center text-white font-black text-xs md:text-sm shadow-lg shadow-black/60 transition-all duration-300 ease-in-out border-2 border-white/80 -translate-x-1/2 -translate-y-1/2 z-10",
                                 isHumanTurn && isTurnPlayer && 'cursor-pointer',
-                                canMove && "ring-4 ring-offset-2 ring-offset-black/50 scale-125 z-20",
+                                canMove && "ring-4 ring-offset-2 ring-offset-black/50 scale-125 z-20 animate-pulse",
                                 canMove && moveData?.isSuggestion ? "ring-yellow-400" : "ring-white",
                                 hasCarSkin && "!bg-transparent !border-0"
                             )}
@@ -141,7 +141,7 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
                             )}
                             {hasCarSkin ? (
                                 <Car 
-                                    className="w-full h-full transform-gpu transition-transform group-hover:scale-110 -rotate-90" 
+                                    className="w-full h-full transform-gpu transition-transform group-hover:scale-110 -rotate-90 drop-shadow-lg" 
                                     style={{ color: playerColorCSS[player.color] }}
                                     strokeWidth={1.5}
                                 />

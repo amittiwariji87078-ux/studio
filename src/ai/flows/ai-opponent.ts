@@ -31,6 +31,20 @@ const GetAiMoveOutputSchema = z.object({
 export type GetAiMoveOutput = z.infer<typeof GetAiMoveOutputSchema>;
 
 export async function getAiMove(input: GetAiMoveInput): Promise<GetAiMoveOutput> {
+  // Hardcoded logic for easy and normal difficulty to save on API calls
+  if (input.difficulty === 'easy') {
+    const move = input.possibleMoves[Math.floor(Math.random() * input.possibleMoves.length)];
+    return { tokenIndex: move.tokenIndex, reasoning: "Easy mode: Picked a random move." };
+  }
+  if (input.difficulty === 'normal') {
+     const killMove = input.possibleMoves.find(m => m.killsOpponent);
+     if (killMove) return { tokenIndex: killMove.tokenIndex, reasoning: "Normal mode: Prioritized a kill." };
+     const homeMove = input.possibleMoves.find(m => m.reachesHome);
+     if (homeMove) return { tokenIndex: homeMove.tokenIndex, reasoning: "Normal mode: Prioritized reaching home." };
+     const move = input.possibleMoves[Math.floor(Math.random() * input.possibleMoves.length)];
+     return { tokenIndex: move.tokenIndex, reasoning: "Normal mode: No special move, picked random." };
+  }
+  // Only use Genkit for 'hard' difficulty
   return getAiMoveFlow(input);
 }
 

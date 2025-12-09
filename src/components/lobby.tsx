@@ -6,6 +6,7 @@ import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { Mail, ShoppingCart, Trophy, Star, Users, Briefcase, Box } from 'lucide-react';
 import OnlineFriends from './online-friends';
+import { cn } from '@/lib/utils';
 
 interface LobbyProps {
   onShowLeaderboard: () => void;
@@ -19,10 +20,10 @@ interface LobbyProps {
   unreadMailCount: number;
 }
 
-const LobbyMenuButton = ({ children, ...props }: React.ComponentProps<typeof Button>) => (
+const LobbyMenuButton = ({ children, className, ...props }: React.ComponentProps<typeof Button>) => (
     <Button 
         variant="secondary"
-        className="w-full justify-start text-left font-bold text-sm bg-white/5 hover:bg-white/10 border border-white/10 relative"
+        className={cn("w-full justify-start text-left font-bold text-sm bg-white/5 hover:bg-white/10 border border-white/10 relative", className)}
         {...props}
     >
         {children}
@@ -30,18 +31,19 @@ const LobbyMenuButton = ({ children, ...props }: React.ComponentProps<typeof But
 );
 
 export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick, onShopClick, onOnlineFriendsClick, onRankClick, onCollectionClick, onSpinClick, unreadMailCount }: LobbyProps) {
-    const bannerImg = PlaceHolderImages.find(p => p.id === 'banner');
 
     return (
         <div className="flex flex-col">
           <div className="grid grid-cols-[1fr_auto] gap-4">
-              <div className="w-48 space-y-2">
+              <div className="w-full space-y-2">
                   <LobbyMenuButton onClick={onAddFriendClick}><Users className="mr-2" /> Add Friend</LobbyMenuButton>
                   <LobbyMenuButton onClick={onShopClick}><ShoppingCart className="mr-2" /> Shop</LobbyMenuButton>
                   <LobbyMenuButton onClick={onShowLeaderboard}><Trophy className="mr-2" /> Leaderboard</LobbyMenuButton>
-                  <LobbyMenuButton onClick={onRankClick}><Star className="mr-2" /> Rank</LobbyMenuButton>
-                  <LobbyMenuButton onClick={onCollectionClick}><Briefcase className="mr-2" /> Collection</LobbyMenuButton>
-                   <LobbyMenuButton onClick={onSpinClick}><Box className="mr-2" /> Mystery Box</LobbyMenuButton>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button onClick={onRankClick} className="font-bold text-xs h-12 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><Star />Rank</Button>
+                    <Button onClick={onCollectionClick} className="font-bold text-xs h-12 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><Briefcase />Collection</Button>
+                  </div>
+                   <LobbyMenuButton onClick={onSpinClick} className="bg-yellow-500/10 border-yellow-500/20 hover:bg-yellow-500/20"><Box className="mr-2 text-yellow-400"/> Mystery Box</LobbyMenuButton>
                   <LobbyMenuButton onClick={onMailClick}>
                     <Mail className="mr-2" /> Mail
                     {unreadMailCount > 0 && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center animate-pulse">{unreadMailCount}</span>}

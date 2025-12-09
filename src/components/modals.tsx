@@ -493,7 +493,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
         setForceUpdate(Date.now());
     };
 
-    const ShopItem = ({ icon, name, description, cost, itemName, isEquipped, isLifeline }: { icon: React.ReactNode, name: string, description: string, cost: number, itemName: string, isEquipped?: boolean, isLifeline?: boolean}) => (
+    const ShopItem = ({ icon, name, description, cost, itemName, isEquipped, isLifeline, isOwned }: { icon: React.ReactNode, name: string, description: string, cost: number, itemName: string, isEquipped?: boolean, isLifeline?: boolean, isOwned?: boolean }) => (
         <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
             <div className="flex items-center gap-3">
                  {icon}
@@ -502,7 +502,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                     <p className="text-xs text-muted-foreground">{description}</p>
                  </div>
             </div>
-            {hasItem(itemName) && !isLifeline ? (
+            {isOwned && !isLifeline ? (
                  <Button 
                     onClick={() => onPurchase(itemName)}
                     className="font-bold"
@@ -562,7 +562,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                     </TabsList>
                     
                     <TabsContent value="items">
-                        <div className="grid gap-4 py-4">
+                        <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
                             <ShopItem 
                                 icon={<Sparkles className="w-8 h-8 text-orange-400" />}
                                 name="Fire Effect"
@@ -570,6 +570,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 cost={1000}
                                 itemName="fire_effect"
                                 isEquipped={currentUser.activeSkin === 'fire_effect'}
+                                isOwned={hasItem('fire_effect')}
                             />
                              <ShopItem 
                                 icon={<Car className="w-8 h-8 text-cyan-400" />}
@@ -578,6 +579,25 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 cost={5000}
                                 itemName="car_skin"
                                 isEquipped={currentUser.activeSkin === 'car_skin'}
+                                isOwned={hasItem('car_skin')}
+                            />
+                             <ShopItem 
+                                icon={<Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} />}
+                                name="King Token"
+                                description="Rule the board with the King token."
+                                cost={2000}
+                                itemName="king"
+                                isEquipped={currentUser.activeSkin === 'king'}
+                                isOwned={hasItem('king')}
+                            />
+                             <ShopItem 
+                                icon={<Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} />}
+                                name="Diamond Token"
+                                description="Shine bright with the Diamond token."
+                                cost={2500}
+                                itemName="diamond"
+                                isEquipped={currentUser.activeSkin === 'diamond'}
+                                isOwned={hasItem('diamond')}
                             />
                              <ShopItem 
                                 icon={<Shield className="w-8 h-8 text-blue-400" />}
@@ -585,6 +605,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 description="Prevents star loss on defeat. (Consumable)"
                                 cost={100}
                                 itemName="protection_star"
+                                isLifeline
                             />
                         </div>
                     </TabsContent>
@@ -880,7 +901,7 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
     };
     
     const allItems: CollectionItem[] = [
-        { id: 'default', name: 'Default Token', type: 'token-skin', imageUrl: 'https://i.ibb.co/VMy42dD/rank-1-local.png' },
+        { id: 'default', name: 'Default Token', type: 'token-skin' },
         { id: 'car_skin', name: 'Car', type: 'token-skin', imageUrl: 'https://i.ibb.co/gDFsC22/rank-3-superhero.png' },
         { id: 'king', name: 'King', type: 'token-skin', imageUrl: 'https://i.ibb.co/JqDgv7w/rank-4-master.png' },
         { id: 'diamond', name: 'Diamond', type: 'token-skin', imageUrl: 'https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png' },
@@ -908,10 +929,10 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
                             {tokenSkins.map(skin => (
                                 <div key={skin.id} className="flex flex-col items-center gap-2">
                                     <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex flex-col items-center justify-center", currentUser.activeSkin === skin.id && "ring-2 ring-accent")}>
-                                        {skin.imageUrl ? <Image src={skin.imageUrl} alt={skin.name} width={64} height={64} /> : <div className="w-16 h-16 rounded-full bg-primary" />}
+                                        {skin.imageUrl ? <Image src={skin.imageUrl} alt={skin.name} width={64} height={64} unoptimized /> : <div className="w-16 h-16 rounded-full bg-primary" />}
                                         <p className="text-xs text-center mt-1 text-white">{skin.name}</p>
                                     </div>
-                                    <Button size="sm" disabled={currentUser.activeSkin === skin.id || !currentUser.inventory?.includes(skin.id) && skin.id !== 'default' } onClick={() => handleEquip(skin.id)}>
+                                    <Button size="sm" disabled={currentUser.activeSkin === skin.id} onClick={() => handleEquip(skin.id)}>
                                         {currentUser.activeSkin === skin.id ? 'Equipped' : 'Equip'}
                                     </Button>
                                 </div>
@@ -921,11 +942,11 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
                      <TabsContent value="effects">
                          <div className="grid grid-cols-3 gap-4 py-4">
                              <div className="flex flex-col items-center gap-2">
-                                <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex flex-col items-center justify-center", currentUser.activeSkin === 'default' && "ring-2 ring-accent")}>
-                                    <div className="w-16 h-16 rounded-full bg-primary" />
+                                <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex flex-col items-center justify-center", !currentUser.activeSkin || currentUser.activeSkin === 'default' || currentUser.activeSkin === 'car_skin' || currentUser.activeSkin === 'king' || currentUser.activeSkin === 'diamond' ? "ring-2 ring-accent" : "")}>
+                                    <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center"><Sparkles className="w-8 h-8 text-muted-foreground" /></div>
                                     <p className="text-xs text-center mt-1 text-white">No Effect</p>
                                 </div>
-                                <Button size="sm" disabled={currentUser.activeSkin === 'default'} onClick={() => handleEquip('default')}>
+                                <Button size="sm" disabled={!currentUser.activeSkin || currentUser.activeSkin === 'default' || currentUser.activeSkin === 'car_skin' || currentUser.activeSkin === 'king' || currentUser.activeSkin === 'diamond'} onClick={() => handleEquip('default')}>
                                     {currentUser.activeSkin === 'default' ? 'Equipped' : 'Equip'}
                                 </Button>
                             </div>
@@ -985,8 +1006,8 @@ const getIconForItem = (item: SpinWheelItem) => {
             if (item.value === 'extra_roll') return <Dices className="w-8 h-8 text-purple-400" />;
             return <Star className="w-8 h-8 text-gray-400" />;
         case 'token-skin':
-            if (item.value === 'king') return <Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} />;
-            if (item.value === 'diamond') return <Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} />;
+            if (item.value === 'king') return <Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} unoptimized />;
+            if (item.value === 'diamond') return <Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} unoptimized />;
             return <Star className="w-8 h-8 text-gray-400" />;
         case 'effect':
             return <Sparkles className="w-8 h-8 text-orange-400" />;
@@ -1020,6 +1041,7 @@ interface MysteryBoxModalProps {
 export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: MysteryBoxModalProps) {
     const [isOpening, setIsOpening] = useState(false);
     const [rewards, setRewards] = useState<SpinWheelItem[]>([]);
+    const [showCongrats, setShowCongrats] = useState(false);
     const { updateUser } = useUserStore();
     const { toast } = useToast();
 
@@ -1029,6 +1051,7 @@ export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: Myster
 
         setIsOpening(true);
         setRewards([]);
+        setShowCongrats(false);
         
         let wonRewards: SpinWheelItem[] = [];
 
@@ -1042,11 +1065,12 @@ export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: Myster
             else chosenItem = mysteryBoxItems.find(i => i.rarity === 'legendary')!;
 
             wonRewards.push(chosenItem);
-            
-            // Show one by one
-            await new Promise(res => setTimeout(res, 500));
-            setRewards([...wonRewards]);
         }
+        
+        setShowCongrats(true);
+        await new Promise(res => setTimeout(res, 1500)); // Show congrats message
+        setShowCongrats(false);
+        setRewards(wonRewards);
         
         let finalUpdate: Partial<User> = {};
         let totalCoins = 0;
@@ -1074,39 +1098,50 @@ export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: Myster
             title: count > 1 ? `You opened ${count} boxes!` : "You opened a box!",
             description: `Check your collection for new items.`,
         });
-
-        setTimeout(() => {
-            setIsOpening(false);
-        }, 1000);
     };
     
+    const resetAndClose = () => {
+        setRewards([]);
+        setIsOpening(false);
+        onClose();
+    }
+    
     return (
-         <Dialog open={isOpen} onOpenChange={(open) => { if(!isOpening) onClose() }}>
+         <Dialog open={isOpen} onOpenChange={(open) => { if(!isOpening) resetAndClose() }}>
             <DialogContent className="sm:max-w-md bg-card border-border">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2"><Box /> Mystery Box</DialogTitle>
                 </DialogHeader>
                 <div className="my-8 flex flex-col items-center justify-center min-h-[200px]">
                     {!isOpening && rewards.length === 0 && (
-                        <div className={cn("relative transition-transform duration-500 hover:scale-110 cursor-pointer", isOpening && "animate-bounce")}>
+                        <div className={cn("relative transition-transform duration-500 hover:scale-110 cursor-pointer")}>
                             <Box className="w-32 h-32 text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]" />
                         </div>
                     )}
+
+                    {isOpening && showCongrats && (
+                        <div className="animate-in fade-in zoom-in-95">
+                            <h2 className="text-2xl font-black text-accent text-center">Congratulations!</h2>
+                        </div>
+                    )}
                     
-                    {rewards.length > 0 && (
-                        <div className="grid grid-cols-3 gap-4">
-                            {rewards.map((reward, i) => (
-                                <div key={i} className="flex flex-col items-center justify-center p-2 bg-white/5 rounded-lg animate-in fade-in zoom-in-90">
-                                   {getIconForItem(reward)}
-                                    <p className={cn("text-xs mt-1 text-center font-bold", reward.isGrand ? 'text-yellow-300' : 'text-white')}>{reward.label}</p>
-                                </div>
-                            ))}
+                    {rewards.length > 0 && !showCongrats && (
+                        <div className="flex flex-col items-center gap-4">
+                            <div className="grid grid-cols-3 gap-4">
+                                {rewards.map((reward, i) => (
+                                    <div key={i} className="flex flex-col items-center justify-center p-2 bg-white/5 rounded-lg animate-in fade-in zoom-in-90">
+                                    {getIconForItem(reward)}
+                                        <p className={cn("text-xs mt-1 text-center font-bold", reward.isGrand ? 'text-yellow-300' : 'text-white')}>{reward.label}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <Button onClick={() => { setRewards([]); setIsOpening(false); }}>OK</Button>
                         </div>
                     )}
                 </div>
                  <DialogFooter>
-                    <Button onClick={() => handleOpen(100, 1)} disabled={isOpening}>Open x1 (100 Coins)</Button>
-                    <Button onClick={() => handleOpen(1000, 10)} disabled={isOpening}>Open x10 (1000 Coins)</Button>
+                    <Button onClick={() => handleOpen(100, 1)} disabled={isOpening || rewards.length > 0}>Open x1 (100 Coins)</Button>
+                    <Button onClick={() => handleOpen(1000, 10)} disabled={isOpening || rewards.length > 0}>Open x10 (1000 Coins)</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

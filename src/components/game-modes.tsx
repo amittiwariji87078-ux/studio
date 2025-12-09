@@ -13,8 +13,7 @@ import {
 } from "./ui/dialog";
 
 interface GameModesProps {
-    onStartGame: (mode: 'computer' | 'pass-n-play', teamConfig?: '1v1' | '1v3' | '2v2') => void;
-    onFriendMatchClick: () => void;
+    onStartGame: (mode: 'computer' | 'pass-n-play', numPlayers?: 2 | 3 | 4, teamConfig?: '1v1' | '1v3' | '2v2') => void;
 }
 
 const GameModeButton = ({ children, className, ...props }: React.ComponentProps<typeof Button>) => (
@@ -26,7 +25,7 @@ const GameModeButton = ({ children, className, ...props }: React.ComponentProps<
     </Button>
 );
 
-export default function GameModes({ onStartGame, onFriendMatchClick }: GameModesProps) {
+export default function GameModes({ onStartGame }: GameModesProps) {
     return (
         <div className="mt-8 grid grid-cols-2 gap-4">
             <Dialog>
@@ -42,22 +41,43 @@ export default function GameModes({ onStartGame, onFriendMatchClick }: GameModes
                         <DialogDescription>Choose how you want to play.</DialogDescription>
                     </DialogHeader>
                     <div className="flex flex-col gap-3 py-4">
-                        <Button size="lg" className="font-bold text-base" onClick={() => onStartGame('computer', '1v1')}>
+                        <Button size="lg" className="font-bold text-base" onClick={() => onStartGame('computer', undefined, '1v1')}>
                             <User className="mr-2"/> 1 vs 1
                         </Button>
-                         <Button size="lg" className="font-bold text-base" onClick={() => onStartGame('computer', '1v3')}>
+                         <Button size="lg" className="font-bold text-base" onClick={() => onStartGame('computer', undefined, '1v3')}>
                             <Users className="mr-2"/> 1 vs 3
                         </Button>
-                         <Button size="lg" className="font-bold text-base" onClick={() => onStartGame('computer', '2v2')}>
+                         <Button size="lg" className="font-bold text-base" onClick={() => onStartGame('computer', undefined, '2v2')}>
                             <Users className="mr-2"/> 2 vs 2
                         </Button>
                     </div>
                 </DialogContent>
             </Dialog>
-            <GameModeButton onClick={onFriendMatchClick}>
-                <Swords className="mr-2" />
-                FRIENDS
-            </GameModeButton>
+            <Dialog>
+                <DialogTrigger asChild>
+                    <GameModeButton>
+                        <Gamepad className="mr-2" />
+                        PASS-N-PLAY
+                    </GameModeButton>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-md bg-card border-border">
+                    <DialogHeader>
+                        <DialogTitle>Select Players</DialogTitle>
+                        <DialogDescription>How many players will be playing?</DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-3 py-4">
+                        <Button size="lg" className="font-bold text-base" onClick={() => onStartGame('pass-n-play', 2)}>
+                            <Users className="mr-2"/> 2 Players
+                        </Button>
+                         <Button size="lg" className="font-bold text-base" onClick={() => onStartGame('pass-n-play', 3)}>
+                            <Users className="mr-2"/> 3 Players
+                        </Button>
+                         <Button size="lg" className="font-bold text-base" onClick={() => onStartGame('pass-n-play', 4)}>
+                            <Users className="mr-2"/> 4 Players
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

@@ -32,6 +32,20 @@ type GameAction =
   | { type: 'DEACTIVATE_SHIELD'; playerId: number }
   | { type: 'USE_EXTRA_ROLL' };
 
+const defaultUser = {
+    uid: 'P_DEFAULT',
+    name: 'Player',
+    avatar: '',
+    games: 0,
+    wins: 0,
+    captures: 0,
+    score: 0,
+    stars: 0,
+    protectionStars: 0,
+    friends: [],
+    mail: { gifts: [] },
+    lifelines: { extraMoves: 0, shields: 0, extraRolls: 0 },
+};
 
 const createInitialState = (): GameState => ({
   gameMode: null,
@@ -71,7 +85,6 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
       const getUniqueBot = (): User => {
         const availableBots = botUsers.filter(b => !usedBotIds.has(b.uid));
         if (availableBots.length === 0) {
-            // Fallback if no bots exist at all
             console.warn("No unique bots available, reusing bots.");
             const randomBot = botUsers[Math.floor(Math.random() * botUsers.length)];
             if (!randomBot) return { uid: `BOT_FALLBACK`, name: 'Bot', games: 0, wins: 0, captures: 0, score: 1000, stars: 5, protectionStars: 0, friends: [], isBot: true, mail: {gifts: []}, lifelines: { extraMoves: 0, shields: 0, extraRolls: 0 } };
@@ -85,14 +98,17 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
       let players: Player[] = [];
       const playerColors = PLAYER_COLORS;
 
-      // Player 0 is always the human player and is Red
-      players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid, ...humanPlayer });
-
       if (gameMode === 'pass-n-play') {
-          for (let i = 1; i < 4; i++) {
-              players.push({ id: i, name: `Player ${i+1}`, color: playerColors[i], isHuman: true, isAI: false, uid: `p${i+1}`, lifelines: { extraMoves: 0, shields: 0, extraRolls: 0 } });
+          for (let i = 0; i < 4; i++) {
+              if (i < playerUsers.length) {
+                  const user = playerUsers[i];
+                  players.push({ ...defaultUser, ...user, id: i, color: playerColors[i], isHuman: true, isAI: false });
+              } else {
+                  players.push({ id: i, name: `Empty`, color: playerColors[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`, ...defaultUser });
+              }
           }
       } else { // Computer mode
+        players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid, ...humanPlayer });
         let playerSetup: (User | null)[];
         
         switch (teamConfig) {
@@ -100,7 +116,6 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             playerSetup = [humanPlayer, null, getUniqueBot(), null];
             break;
           case '2v2':
-            // Red & Green vs Blue & Yellow (Human partners with Green)
             const partnerBot = getUniqueBot();
             players = [
                 { id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid, ...humanPlayer },
@@ -124,14 +139,13 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
 
         if (teamConfig !== '2v2') {
             players = [];
-            // Fill player slots
             for (let i = 0; i < 4; i++) {
                 const user = playerSetup[i];
                 if (user) {
                     const isHuman = i === 0 && gameMode === 'computer';
                     players.push({ id: i, name: user.name, color: playerColors[i], isHuman: isHuman, isAI: !isHuman, uid: user.uid, ...user });
                 } else {
-                    players.push({ id: i, name: `Empty`, color: playerColors[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`, lifelines: { extraMoves: 0, shields: 0, extraRolls: 0 }});
+                    players.push({ id: i, name: `Empty`, color: playerColors[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`, ...defaultUser });
                 }
             }
         }
