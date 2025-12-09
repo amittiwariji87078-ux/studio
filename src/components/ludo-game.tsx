@@ -152,7 +152,7 @@ export default function LudoGame() {
   const { toast } = useToast();
   const playSound = useAudio();
   
-  const allUsers = useMemo(() => Object.values(users).sort((a,b) => (b.stars || 0) - (a.stars || 0)), [users]);
+  const allUsers = useMemo(() => Object.values(users).filter(u => !u.isBot).sort((a,b) => (b.stars || 0) - (a.stars || 0)), [users]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

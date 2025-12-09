@@ -1,9 +1,10 @@
 "use client";
 
 import type { User } from '@/lib/types';
+import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Coins, Check } from 'lucide-react';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { getRank } from '@/lib/rank-constants';
 
 interface TopBarProps {
   user: User;
@@ -11,8 +12,8 @@ interface TopBarProps {
 }
 
 export default function TopBar({ user, onProfileClick }: TopBarProps) {
-  const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
   const hasMembership = user.membership && user.membership.expiresAt > Date.now();
+  const rank = getRank(user.stars || 0);
 
   return (
     <div 
@@ -22,7 +23,7 @@ export default function TopBar({ user, onProfileClick }: TopBarProps) {
       <div className="flex gap-3 items-center">
         <div className="relative">
             <Avatar className="h-12 w-12 rounded-xl border-2 border-white/5">
-                {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="avatar" data-ai-hint={avatarImg.imageHint}/>}
+                <AvatarImage src={`https://i.pravatar.cc/150?u=${user.uid}`} alt="avatar" />
                 <AvatarFallback className="bg-primary/20 rounded-xl">{user.name.charAt(0)}</AvatarFallback>
             </Avatar>
             {hasMembership && (
@@ -32,7 +33,10 @@ export default function TopBar({ user, onProfileClick }: TopBarProps) {
             )}
         </div>
         <div>
-          <div className="font-extrabold text-white">{user.name}</div>
+          <div className="font-extrabold text-white flex items-center gap-2">
+            {user.name}
+            <Image src={rank.logoUrl} alt={rank.name} width={20} height={20} unoptimized />
+          </div>
           <div className="text-xs text-muted-foreground">Click to view profile</div>
         </div>
       </div>

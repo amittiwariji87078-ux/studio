@@ -47,6 +47,12 @@ export interface User {
   };
 }
 
+export interface Rank {
+    name: string;
+    minStars: number;
+    logoUrl: string;
+}
+
 export interface PossibleMove {
   tokenIndex: number;
   newPosition: number;

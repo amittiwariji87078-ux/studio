@@ -1,12 +1,12 @@
 "use client";
 
 import type { User } from '@/lib/types';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
+import Image from 'next/image';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { User as UserIcon, Check, Swords, Star, Shield, Gift } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { cn } from '@/lib/utils';
+import { getRank } from '@/lib/rank-constants';
 
 interface ProfileScreenProps {
   user: User;
@@ -25,8 +25,8 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
 );
 
 export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick }: ProfileScreenProps) {
-  const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
   const hasMembership = user.membership && user.membership.expiresAt > Date.now();
+  const rank = getRank(user.stars || 0);
 
   return (
     <Card className="bg-gradient-to-b from-white/5 to-transparent border-white/10 mt-3">
@@ -35,7 +35,8 @@ export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick }:
                 <div className="flex gap-4 items-center">
                      <div className="relative">
                         <Avatar className="h-16 w-16 rounded-xl border-2 border-white/5">
-                            {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="profile avatar" />}
+                            {/* Using standard img for external URLs in Avatars as next/image can be tricky */}
+                            <AvatarImage src={`https://i.pravatar.cc/150?u=${user.uid}`} alt="profile avatar" />
                             <AvatarFallback className="rounded-xl bg-primary/20">{user?.name?.charAt(0) || '?'}</AvatarFallback>
                         </Avatar>
                         {hasMembership && (
@@ -55,6 +56,10 @@ export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick }:
             </div>
             
             <div className="flex items-center justify-center my-4 bg-white/5 p-2 rounded-lg gap-6">
+                 <div className="flex flex-col items-center justify-center">
+                    <Image src={rank.logoUrl} alt={rank.name} width={40} height={40} unoptimized />
+                    <span className="text-xs font-bold text-white mt-1">{rank.name}</span>
+                </div>
                 <div className="flex items-center gap-2">
                     <Star className="w-6 h-6 text-yellow-400" fill="currentColor"/>
                     <span className="text-2xl font-black text-white">{user?.stars || 0} Stars</span>
