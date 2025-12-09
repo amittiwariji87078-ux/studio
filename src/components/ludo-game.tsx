@@ -10,7 +10,7 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { AddFriendModal, CreateAccountModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal } from '@/components/modals';
+import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
@@ -141,9 +141,8 @@ const useAudio = () => {
 export default function LudoGame() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [viewingProfile, setViewingProfile] = useState<User | null>(null);
-  const { users, currentUser, createUser, updateUser, addFriend, addSentRequest, checkUIDExists, logout } = useUserStore();
+  const { users, currentUser, updateUser, addFriend, addSentRequest } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
-  const [isCreateAccountModalOpen, setCreateAccountModalOpen] = useState(false);
   const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
   const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
   const [isFriendsListModalOpen, setFriendsListModalOpen] = useState(false);
@@ -161,14 +160,10 @@ export default function LudoGame() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsInitialLoad(false);
-      if (currentUser) {
-        setScreen('lobby');
-      } else {
-        setCreateAccountModalOpen(true);
-      }
+      setScreen('lobby');
     }, 2500);
     return () => clearTimeout(timer);
-  }, [currentUser]);
+  }, []);
 
 
   useEffect(() => {
@@ -230,16 +225,6 @@ export default function LudoGame() {
     dispatchGameAction({ type: 'RESET_GAME' });
     setScreen('lobby');
   }, [gameState, currentUser, updateUser, playSound, dispatchGameAction]);
-
-  const handleCreateAccount = useCallback((details: { name: string; uid: string; avatar: string; }) => {
-    const newUser = createUser(details);
-    toast({
-        title: "Account Created!",
-        description: `Welcome, ${details.name}! Your UID is ${details.uid}.`,
-    });
-    setCreateAccountModalOpen(false);
-    setScreen('lobby');
-  }, [createUser, toast]);
 
   const handleSaveProfile = useCallback((name: string, avatar: string) => {
     if (currentUser) {
@@ -405,9 +390,7 @@ export default function LudoGame() {
   }
 
   const handleLogout = () => {
-    logout();
-    setScreen('splash');
-    setIsInitialLoad(true); // Re-trigger the initial load sequence
+    // This feature is removed.
   }
 
   if (isInitialLoad) {
@@ -415,16 +398,9 @@ export default function LudoGame() {
   }
   
   if (!currentUser) {
-      return (
-        <div className="flex flex-col h-full p-3 game-bg">
-            <CreateAccountModal
-                isOpen={isCreateAccountModalOpen}
-                onClose={() => {}} /* Prevent closing */
-                onCreate={handleCreateAccount}
-                checkUIDExists={checkUIDExists}
-            />
-        </div>
-    );
+    // This state should not be reached anymore with the simplified user store.
+    // However, as a fallback, we can show the splash screen or a generic error.
+    return <SplashScreen />;
   }
 
   const renderScreen = () => {

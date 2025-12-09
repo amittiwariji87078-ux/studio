@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { User } from '@/lib/types';
 
 const LS_USERS_KEY = 'omg_ludo_users_v3';
-const LS_CURRENT_UID_KEY = 'omg_ludo_current_v3';
+const DEFAULT_UID = 'PLAYER1';
 
 const createBotUsers = (): Record<string, User> => {
     const botNames = [
@@ -56,21 +56,36 @@ const getInitialUsers = (): Record<string, User> => {
   if (typeof window === 'undefined') return {};
   try {
     const localUsers = JSON.parse(localStorage.getItem(LS_USERS_KEY) || '{}');
-    // Ensure bots are always present and up-to-date
-    return { ...createBotUsers(), ...localUsers };
+    const bots = createBotUsers();
+    
+    // Create a default user if none exists
+    if (!localUsers[DEFAULT_UID]) {
+        localUsers[DEFAULT_UID] = {
+          uid: DEFAULT_UID,
+          name: 'Player 1',
+          avatar: 'https://i.pravatar.cc/150?u=player1',
+          games: 0,
+          wins: 0,
+          captures: 0,
+          score: 1000,
+          stars: 0,
+          protectionStars: 0,
+          friends: [],
+          sentRequests: [],
+          inventory: [],
+        };
+    }
+    
+    return { ...bots, ...localUsers };
   } catch (e) {
     return createBotUsers();
   }
 };
 
-const getInitialUID = (): string | null => {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem(LS_CURRENT_UID_KEY);
-};
 
 export function useUserStore() {
   const [users, setUsers] = useState<Record<string, User>>(getInitialUsers);
-  const [currentUID, setCurrentUID] = useState<string | null>(getInitialUID);
+  const currentUID = DEFAULT_UID; // Always use the default user
 
   useEffect(() => {
     try {
@@ -82,33 +97,7 @@ export function useUserStore() {
       console.error("Failed to save users to localStorage", error);
     }
   }, [users]);
-
-  useEffect(() => {
-    if (currentUID) {
-      localStorage.setItem(LS_CURRENT_UID_KEY, currentUID);
-    } else {
-      localStorage.removeItem(LS_CURRENT_UID_KEY);
-    }
-  }, [currentUID]);
   
-  const createUser = useCallback((details: { name: string; uid: string; avatar: string }): User => {
-    const newUser: User = {
-      ...details,
-      games: 0,
-      wins: 0,
-      captures: 0,
-      score: 0,
-      stars: 0,
-      protectionStars: 0,
-      friends: [],
-      sentRequests: [],
-      inventory: [],
-    };
-    setUsers(prev => ({ ...prev, [details.uid]: newUser }));
-    setCurrentUID(details.uid);
-    return newUser;
-  }, []);
-
   const updateUser = useCallback((uid: string, updatedData: Partial<User>) => {
     setUsers(prev => {
       if (!prev[uid]) return prev;
@@ -166,24 +155,13 @@ export function useUserStore() {
      });
   }, [currentUID]);
 
-  const checkUIDExists = useCallback((uid: string) => {
-      return !!users[uid];
-  }, [users]);
-  
-  const logout = useCallback(() => {
-    setCurrentUID(null);
-  }, []);
-
   const currentUser = currentUID ? users[currentUID] : null;
 
   return {
     users,
     currentUser,
-    createUser,
     updateUser,
     addFriend,
     addSentRequest,
-    checkUIDExists,
-    logout,
   };
 }

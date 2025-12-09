@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import {
@@ -15,20 +15,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare, Crown, Gem, PlayCircle, Edit, Car, Sparkles, RefreshCw } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Gem, PlayCircle, Edit, Car, Sparkles } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { RANKS, getRank } from '@/lib/rank-constants';
-import { RadioGroup, RadioGroupItem } from './ui/radio-group';
-
-interface CreateAccountModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onCreate: (details: { name: string; uid: string; avatar: string }) => void;
-    checkUIDExists: (uid: string) => boolean;
-}
 
 const availableAvatars = [
     'https://i.pravatar.cc/150?u=a',
@@ -38,146 +30,6 @@ const availableAvatars = [
     'https://i.pravatar.cc/150?u=e',
     'https://i.pravatar.cc/150?u=f',
 ];
-
-export function CreateAccountModal({ isOpen, onClose, onCreate, checkUIDExists }: CreateAccountModalProps) {
-    const [step, setStep] = useState(1);
-    const [name, setName] = useState('');
-    const [suggestedUIDs, setSuggestedUIDs] = useState<string[]>([]);
-    const [selectedUID, setSelectedUID] = useState<string | null>(null);
-    const [selectedAvatar, setSelectedAvatar] = useState(availableAvatars[0]);
-
-    const generateUIDs = () => {
-        const uids: string[] = [];
-        while (uids.length < 4) {
-            const uid = 'U' + Math.random().toString(36).substring(2, 9).toUpperCase();
-            if (!checkUIDExists(uid) && !uids.includes(uid)) {
-                uids.push(uid);
-            }
-        }
-        setSuggestedUIDs(uids);
-        setSelectedUID(uids[0]);
-    };
-
-    useEffect(() => {
-        if (isOpen) {
-            // Reset state when modal opens
-            setStep(1);
-            setName('');
-            setSuggestedUIDs([]);
-            setSelectedUID(null);
-            setSelectedAvatar(availableAvatars[0]);
-        }
-    }, [isOpen]);
-
-    const handleNameNext = () => {
-        if (name.trim()) {
-            generateUIDs();
-            setStep(2);
-        }
-    };
-
-    const handleUIDNext = () => {
-        if (selectedUID) {
-            setStep(3);
-        }
-    };
-
-    const handleCreate = () => {
-        if (name.trim() && selectedUID && selectedAvatar) {
-            onCreate({
-                name: name.trim(),
-                uid: selectedUID,
-                avatar: selectedAvatar,
-            });
-        }
-    };
-
-    return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[425px] bg-card border-border">
-                {step === 1 && (
-                    <>
-                        <DialogHeader>
-                            <DialogTitle>Create Your Account</DialogTitle>
-                            <DialogDescription>
-                                Welcome to Ludo Arena! Let's start with your name.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <Label htmlFor="name">Enter Your Name</Label>
-                            <Input
-                                id="name"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                placeholder="Your Name"
-                                className="bg-black/20 border-white/10"
-                            />
-                        </div>
-                        <DialogFooter>
-                            <Button type="button" onClick={handleNameNext} disabled={!name.trim()} className="w-full">Next</Button>
-                        </DialogFooter>
-                    </>
-                )}
-                {step === 2 && (
-                    <>
-                        <DialogHeader>
-                            <DialogTitle>Choose Your Unique ID (UID)</DialogTitle>
-                            <DialogDescription>
-                                This will be your unique identifier in the game.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                             <RadioGroup value={selectedUID || ''} onValueChange={setSelectedUID}>
-                                {suggestedUIDs.map(uid => (
-                                     <Label key={uid} htmlFor={uid} className="flex items-center justify-between p-3 rounded-md bg-black/20 border border-white/10 cursor-pointer has-[:checked]:border-accent has-[:checked]:bg-accent/10">
-                                        <span className="font-mono font-bold">{uid}</span>
-                                        <RadioGroupItem value={uid} id={uid} />
-                                    </Label>
-                                ))}
-                            </RadioGroup>
-                            <Button variant="ghost" size="sm" onClick={generateUIDs} className="flex items-center gap-2 mx-auto text-xs">
-                                <RefreshCw className="w-3 h-3" />
-                                Suggest More
-                            </Button>
-                        </div>
-                        <DialogFooter className="grid grid-cols-2 gap-2">
-                             <Button type="button" variant="secondary" onClick={() => setStep(1)}>Back</Button>
-                            <Button type="button" onClick={handleUIDNext} disabled={!selectedUID}>Next</Button>
-                        </DialogFooter>
-                    </>
-                )}
-                {step === 3 && (
-                     <>
-                        <DialogHeader>
-                            <DialogTitle>Select Your Avatar</DialogTitle>
-                            <DialogDescription>
-                                Choose a profile picture. You can change this later.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="flex flex-wrap gap-3 justify-center">
-                                {availableAvatars.map(avatarUrl => (
-                                    <Avatar
-                                        key={avatarUrl}
-                                        className={cn("h-16 w-16 rounded-xl cursor-pointer ring-2 ring-transparent hover:ring-primary", selectedAvatar === avatarUrl && "ring-primary")}
-                                        onClick={() => setSelectedAvatar(avatarUrl)}
-                                    >
-                                        <AvatarImage src={avatarUrl} />
-                                        <AvatarFallback>AV</AvatarFallback>
-                                    </Avatar>
-                                ))}
-                            </div>
-                        </div>
-                        <DialogFooter className="grid grid-cols-2 gap-2">
-                            <Button type="button" variant="secondary" onClick={() => setStep(2)}>Back</Button>
-                            <Button type="submit" onClick={handleCreate} className="bg-accent text-accent-foreground font-bold">Create Account</Button>
-                        </DialogFooter>
-                     </>
-                )}
-            </DialogContent>
-        </Dialog>
-    );
-}
 
 interface EditProfileModalProps {
     isOpen: boolean;
@@ -714,3 +566,6 @@ export function RedeemCodeModal({ isOpen, onClose, onRedeem }: RedeemCodeModalPr
         </Dialog>
     );
 }
+
+// Remove CreateAccountModal as it's no longer needed
+export const CreateAccountModal = () => null;
