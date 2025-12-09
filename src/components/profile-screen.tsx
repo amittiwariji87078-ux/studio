@@ -4,7 +4,7 @@ import type { User } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Swords, Star, Shield, Gift, Edit, Crown } from 'lucide-react';
+import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit, Crown } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { getRank } from '@/lib/rank-constants';
 import { cn } from '@/lib/utils';
@@ -49,7 +49,7 @@ export default function ProfileScreen({ user, onBack, onRedeemClick, onEditProfi
                         )}
                     </div>
                     <div>
-                        <h2 className="font-black text-xl text-white">{user?.name}</h2>
+                        <h2 className={cn("font-black text-xl", hasMembership ? "golden-name" : "text-white")}>{user?.name}</h2>
                         <p className="text-xs text-muted-foreground font-mono">UID: {user?.uid}</p>
                     </div>
                 </div>
@@ -75,7 +75,7 @@ export default function ProfileScreen({ user, onBack, onRedeemClick, onEditProfi
 
             <div className="flex gap-3 mt-4">
                 <StatCard icon={<UserIcon className="w-3 h-3"/>} label="Games" value={user?.games || 0} />
-                <StatCard icon={<Swords className="w-3 h-3"/>} label="Wins" value={user?.wins || 0} />
+                <StatCard icon={<Check className="w-3 h-3"/>} label="Wins" value={user?.wins || 0} />
                 <StatCard icon={<Swords className="w-3 h-3"/>} label="Captures" value={user?.captures || 0} />
             </div>
 

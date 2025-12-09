@@ -9,6 +9,7 @@ import { MessageCircle, Paperclip, Send, Crown, UserPlus } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import type { User } from '@/lib/types';
 import { playerColorCSS } from '@/lib/game-constants';
+import { cn } from '@/lib/utils';
 
 interface FriendLobbyProps {
     currentUser: User;
@@ -18,7 +19,7 @@ interface FriendLobbyProps {
 
 // Mock data for lobby players
 const lobbyPlayers: (User | null)[] = [
-    { uid: '1', name: 'Aditya', avatar: 'https://i.pravatar.cc/150?u=1', score: 1200, games: 10, wins: 5, captures: 15, friends: [], stars: 5, protectionStars: 0 },
+    { uid: '1', name: 'Aditya', avatar: 'https://i.pravatar.cc/150?u=1', score: 1200, games: 10, wins: 5, captures: 15, friends: [], stars: 5, protectionStars: 0, membership: { type: 'monthly', expiresAt: Date.now() + 1000000000 } },
     { uid: '2', name: 'Rohan', avatar: 'https://i.pravatar.cc/150?u=2', score: 1100, games: 8, wins: 4, captures: 10, friends: [], stars: 3, protectionStars: 0 },
     null,
     null
@@ -34,7 +35,7 @@ interface ChatMessage {
 
 export default function FriendLobby({ currentUser, onStartGame, onLeave }: FriendLobbyProps) {
     const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
-        { user: 'Aditya', message: 'Hey everyone! Ready to play?', color: 'text-red-400' },
+        { user: 'Aditya', message: 'Hey everyone! Ready to play?', color: 'golden-name' },
         { user: 'Rohan', message: 'Yep, let\'s do this!', color: 'text-blue-400' },
     ]);
     const [chatInput, setChatInput] = useState('');
@@ -62,32 +63,35 @@ export default function FriendLobby({ currentUser, onStartGame, onLeave }: Frien
 
             {/* Player Slots */}
             <div className="grid grid-cols-2 gap-3">
-                {lobbyPlayers.map((player, index) => (
-                    <Card key={index} className="p-3 bg-white/5 border-white/10 flex flex-col items-center justify-center text-center h-28">
-                        {player ? (
-                            <>
-                                <div className="relative">
-                                    <Avatar className="w-12 h-12 rounded-lg border-2" style={{ borderColor: playerColorCSS[Object.keys(playerColorCSS)[index]] }}>
-                                        <AvatarImage src={player.avatar} />
-                                        <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
-                                    </Avatar>
-                                    {player.uid === lobbyLeaderId && (
-                                        <Crown className="absolute -top-2 -right-2 w-5 h-5 text-yellow-400" />
-                                    )}
+                {lobbyPlayers.map((player, index) => {
+                     const hasMembership = player?.membership && player.membership.expiresAt > Date.now();
+                     return (
+                        <Card key={index} className="p-3 bg-white/5 border-white/10 flex flex-col items-center justify-center text-center h-28">
+                            {player ? (
+                                <>
+                                    <div className="relative">
+                                        <Avatar className="w-12 h-12 rounded-lg border-2" style={{ borderColor: playerColorCSS[Object.keys(playerColorCSS)[index]] }}>
+                                            <AvatarImage src={player.avatar} />
+                                            <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
+                                        </Avatar>
+                                        {player.uid === lobbyLeaderId && (
+                                            <Crown className="absolute -top-2 -right-2 w-5 h-5 text-yellow-400" />
+                                        )}
+                                    </div>
+                                    <p className={cn("font-bold mt-2 truncate", hasMembership ? 'golden-name' : 'text-white')}>{player.name}</p>
+                                    <p className="text-xs text-muted-foreground">Score: {player.score}</p>
+                                </>
+                            ) : (
+                                <div className="flex flex-col items-center justify-center">
+                                    <Button variant="ghost" size="icon" className="w-12 h-12 rounded-full bg-white/5 hover:bg-white/10">
+                                        <UserPlus className="w-6 h-6 text-muted-foreground" />
+                                    </Button>
+                                    <p className="text-sm text-muted-foreground mt-2">Invite Player</p>
                                 </div>
-                                <p className="font-bold mt-2 text-white truncate">{player.name}</p>
-                                <p className="text-xs text-muted-foreground">Score: {player.score}</p>
-                            </>
-                        ) : (
-                             <div className="flex flex-col items-center justify-center">
-                                <Button variant="ghost" size="icon" className="w-12 h-12 rounded-full bg-white/5 hover:bg-white/10">
-                                    <UserPlus className="w-6 h-6 text-muted-foreground" />
-                                </Button>
-                                <p className="text-sm text-muted-foreground mt-2">Invite Player</p>
-                            </div>
-                        )}
-                    </Card>
-                ))}
+                            )}
+                        </Card>
+                     )
+                })}
             </div>
 
             {/* Game Mode Buttons */}

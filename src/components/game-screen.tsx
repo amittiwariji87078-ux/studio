@@ -20,6 +20,7 @@ import {
 } from './ui/alert-dialog';
 import { playerColorCSS } from '@/lib/game-constants';
 import { Progress } from './ui/progress';
+import { cn } from '@/lib/utils';
 
 interface GameScreenProps {
   gameState: GameState;
@@ -41,6 +42,8 @@ const PlayerInfo = ({
   isTurn: boolean;
 }) => {
     if (!player || score === undefined || player.deactivated) return null;
+    const hasMembership = player.uid && !player.isAI && player.uid.startsWith('U'); // A mock check
+    
     return (
         <div
             className="font-black text-xs text-white bg-black/50 px-2 py-1 rounded-md text-center flex-1"
@@ -49,7 +52,12 @@ const PlayerInfo = ({
                 borderWidth: 2,
             }}
         >
-            <div style={{ color: playerColorCSS[player.color] }} className="truncate">{player.name}</div>
+            <div 
+                className={cn("truncate", hasMembership ? "golden-name" : "")} 
+                style={{ color: hasMembership ? undefined : playerColorCSS[player.color] }}
+            >
+                {player.name}
+            </div>
             <div className="text-xs text-yellow-400">{score} pts</div>
         </div>
     );

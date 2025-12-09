@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader } from './ui/card';
 import { Crown, Star } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { getRank } from '@/lib/rank-constants';
+import { cn } from '@/lib/utils';
 
 interface LeaderboardScreenProps {
   users: User[];
@@ -51,7 +52,7 @@ export default function LeaderboardScreen({ users, onClose }: LeaderboardScreenP
                         <Image src={rank.logoUrl} alt={rank.name} width={20} height={20} className="absolute -bottom-2 -right-2" unoptimized />
                     </div>
                     <div>
-                        <div className="font-bold text-white">{user.name || 'Unknown User'}</div>
+                        <div className={cn("font-bold", hasMembership ? 'golden-name' : 'text-white')}>{user.name || 'Unknown User'}</div>
                         <div className="text-xs text-muted-foreground font-mono">{user.uid}</div>
                     </div>
                 </div>

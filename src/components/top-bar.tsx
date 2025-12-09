@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Coins, Crown } from 'lucide-react';
 import { getRank } from '@/lib/rank-constants';
+import { cn } from '@/lib/utils';
 
 interface TopBarProps {
   user: User;
@@ -33,8 +34,8 @@ export default function TopBar({ user, onProfileClick }: TopBarProps) {
             )}
         </div>
         <div>
-          <div className="font-extrabold text-white flex items-center gap-2">
-            {user.name}
+          <div className="font-extrabold flex items-center gap-2">
+            <span className={cn(hasMembership ? 'golden-name' : 'text-white')}>{user.name}</span>
             <Image src={rank.logoUrl} alt={rank.name} width={20} height={20} unoptimized />
           </div>
           <div className="text-xs text-muted-foreground">Click to view profile</div>

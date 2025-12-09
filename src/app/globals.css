@@ -131,3 +131,12 @@
     position: relative;
     z-index: 1;
 }
+
+.golden-name {
+    background: linear-gradient(110deg, hsl(var(--accent)), #fde047, hsl(var(--accent)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 900;
+    text-shadow: 0 1px 2px hsl(var(--accent) / 0.2);
+}
