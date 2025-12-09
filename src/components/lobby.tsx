@@ -13,6 +13,7 @@ interface LobbyProps {
   onMailClick: () => void;
   onShopClick: () => void;
   onOnlineFriendsClick: () => void;
+  onRankClick: () => void;
 }
 
 const LobbyMenuButton = ({ children, ...props }: React.ComponentProps<typeof Button>) => (
@@ -25,7 +26,7 @@ const LobbyMenuButton = ({ children, ...props }: React.ComponentProps<typeof But
     </Button>
 );
 
-export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick, onShopClick, onOnlineFriendsClick }: LobbyProps) {
+export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick, onShopClick, onOnlineFriendsClick, onRankClick }: LobbyProps) {
     const bannerImg = PlaceHolderImages.find(p => p.id === 'banner');
 
     return (
@@ -35,6 +36,7 @@ export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick
                   <LobbyMenuButton onClick={onAddFriendClick}><Users className="mr-2" /> Add Friend</LobbyMenuButton>
                   <LobbyMenuButton onClick={onShopClick}><ShoppingCart className="mr-2" /> Shop</LobbyMenuButton>
                   <LobbyMenuButton onClick={onShowLeaderboard}><Trophy className="mr-2" /> Leaderboard</LobbyMenuButton>
+                  <LobbyMenuButton onClick={onRankClick}><Star className="mr-2" /> Rank</LobbyMenuButton>
                   <LobbyMenuButton onClick={onMailClick}><Mail className="mr-2" /> Mail</LobbyMenuButton>
               </div>
 

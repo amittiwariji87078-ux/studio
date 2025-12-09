@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,6 +21,7 @@ import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { RANKS, getRank } from '@/lib/rank-constants';
 
 interface CreateAccountModalProps {
     isOpen: boolean;
@@ -370,9 +372,17 @@ export function MailboxModal({ isOpen, onClose }: MailboxModalProps) {
 interface RankModalProps {
   isOpen: boolean;
   onClose: () => void;
+  currentUser: User | null;
 }
 
-export function RankModal({ isOpen, onClose }: RankModalProps) {
+export function RankModal({ isOpen, onClose, currentUser }: RankModalProps) {
+    if (!currentUser) return null;
+
+    const currentRank = getRank(currentUser.stars);
+    const nextRankIndex = RANKS.findIndex(r => r.minStars > currentUser.stars);
+    const nextRank = nextRankIndex !== -1 ? RANKS[nextRankIndex] : null;
+    const starsForNextRank = nextRank ? nextRank.minStars - currentUser.stars : 0;
+
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-md bg-card border-border">
@@ -382,22 +392,30 @@ export function RankModal({ isOpen, onClose }: RankModalProps) {
                         Climb the ranks by winning matches and earning stars!
                     </DialogDescription>
                 </DialogHeader>
-                <div className="text-sm text-muted-foreground space-y-3 py-4">
-                    <div className="flex items-center gap-2">
-                        <Star className="w-5 h-5 text-yellow-400" fill="currentColor" />
-                        <span>Earn 1 star for every ranked match you win.</span>
+                <div className="py-4">
+                    <div className="text-center mb-4 p-3 rounded-lg bg-white/5">
+                        <h3 className="font-bold text-white">Your Rank: {currentRank.name}</h3>
+                        {nextRank ? (
+                            <p className="text-xs text-muted-foreground">
+                                You need <span className="font-bold text-yellow-400">{starsForNextRank} more stars</span> to reach {nextRank.name}.
+                            </p>
+                        ) : (
+                            <p className="text-xs text-yellow-400 font-bold">You are at the highest rank!</p>
+                        )}
                     </div>
-                     <div className="flex items-center gap-2">
-                        <Star className="w-5 h-5 text-yellow-400" />
-                        <span>Lose 1 star if you lose a match and have 2 or more stars.</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Star className="w-5 h-5 text-gray-400" />
-                        <span>If you have fewer than 2 stars, you won't lose any on a loss.</span>
-                    </div>
-                     <div className="flex items-center gap-2">
-                        <Shield className="w-5 h-5 text-blue-400" />
-                        <span>Use a Protection Star to prevent losing a star on a loss.</span>
+                     <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                        {RANKS.map((r, index) => (
+                            <div key={r.name} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                                <div className="flex items-center gap-3">
+                                    <Image src={r.logoUrl} alt={r.name} width={24} height={24} unoptimized />
+                                    <span className="font-bold text-white">{r.name}</span>
+                                </div>
+                                <div className="text-sm text-yellow-400 font-bold flex items-center gap-1">
+                                    <Star className="w-4 h-4"/> {r.minStars}
+                                    {RANKS[index + 1] ? ` - ${RANKS[index+1].minStars - 1}` : '+'}
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 </div>
                 <DialogFooter>

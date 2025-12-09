@@ -1,17 +1,16 @@
 "use client";
 
-import type { User, Rank } from '@/lib/types';
+import type { User } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit, Crown } from 'lucide-react';
+import { User as UserIcon, Swords, Star, Shield, Gift, Edit, Crown } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { getRank, RANKS } from '@/lib/rank-constants';
+import { getRank } from '@/lib/rank-constants';
 import { cn } from '@/lib/utils';
 
 interface ProfileScreenProps {
   user: User;
-  allUsers: Record<string, User>;
   onBack: () => void;
   onRedeemClick: () => void;
   onEditProfileClick: () => void;
@@ -26,7 +25,7 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
     </div>
 );
 
-export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick, onEditProfileClick }: ProfileScreenProps) {
+export default function ProfileScreen({ user, onBack, onRedeemClick, onEditProfileClick }: ProfileScreenProps) {
   const hasMembership = user.membership && user.membership.expiresAt > Date.now();
   const rank = getRank(user.stars || 0);
 
@@ -87,24 +86,6 @@ export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick, o
                 <Button onClick={onEditProfileClick} className="w-full font-bold" variant="outline">
                     <Edit className="mr-2 h-4 w-4" /> Edit Profile
                 </Button>
-            </div>
-
-            <div className="mt-4">
-                <h3 className="font-bold text-white mb-2">Rank Tiers</h3>
-                <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                    {RANKS.map((r, index) => (
-                        <div key={r.name} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
-                            <div className="flex items-center gap-3">
-                                <Image src={r.logoUrl} alt={r.name} width={24} height={24} unoptimized />
-                                <span className="font-bold text-white">{r.name}</span>
-                            </div>
-                            <div className="text-sm text-yellow-400 font-bold flex items-center gap-1">
-                                <Star className="w-4 h-4"/> {r.minStars}
-                                {RANKS[index + 1] ? ` - ${RANKS[index+1].minStars - 1}` : '+'}
-                            </div>
-                        </div>
-                    ))}
-                </div>
             </div>
         </CardContent>
     </Card>
