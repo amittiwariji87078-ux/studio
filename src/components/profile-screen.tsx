@@ -4,7 +4,7 @@ import type { User } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Swords, Star, Shield, Gift, Edit, Crown, Check } from 'lucide-react';
+import { User as UserIcon, Swords, Star, Shield, Gift, Edit, Crown } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { getRank } from '@/lib/rank-constants';
 import { cn } from '@/lib/utils';
@@ -32,7 +32,7 @@ export default function ProfileScreen({ user, onBack, onRedeemClick, onEditProfi
   return (
     <Card className={cn(
         "bg-gradient-to-b from-white/5 to-transparent border-white/10 mt-3",
-        hasMembership && "bg-gradient-to-br from-yellow-800/50 via-yellow-600/20 to-yellow-800/50 border-yellow-400/50"
+        hasMembership && "golden-bg border-yellow-400/50"
     )}>
         <CardContent className="p-4">
             <div className="flex justify-between items-center">
@@ -43,8 +43,8 @@ export default function ProfileScreen({ user, onBack, onRedeemClick, onEditProfi
                             <AvatarFallback className="rounded-xl bg-primary/20">{user?.name?.charAt(0) || '?'}</AvatarFallback>
                         </Avatar>
                         {hasMembership && (
-                            <div className="absolute -bottom-2 -right-2 bg-yellow-500 rounded-full p-1 border-2 border-card">
-                                <Crown className="w-4 h-4 text-white" />
+                           <div className="absolute -bottom-2 -right-2 bg-yellow-500 rounded-full p-1 border-2 border-card">
+                                <Crown className="w-4 h-4 text-white" fill="white" />
                             </div>
                         )}
                     </div>
@@ -75,7 +75,7 @@ export default function ProfileScreen({ user, onBack, onRedeemClick, onEditProfi
 
             <div className="flex gap-3 mt-4">
                 <StatCard icon={<UserIcon className="w-3 h-3"/>} label="Games" value={user?.games || 0} />
-                <StatCard icon={<Check className="w-3 h-3"/>} label="Wins" value={user?.wins || 0} />
+                <StatCard icon={<Swords className="w-3 h-3"/>} label="Wins" value={user?.wins || 0} />
                 <StatCard icon={<Swords className="w-3 h-3"/>} label="Captures" value={user?.captures || 0} />
             </div>
 

@@ -45,7 +45,7 @@ export default function LeaderboardScreen({ users, onClose }: LeaderboardScreenP
                         </Avatar>
                         {hasMembership && (
                             <div className="absolute -bottom-1 -right-1 bg-yellow-500 rounded-full p-0.5 border-2 border-card">
-                                <Crown className="w-3 h-3 text-white" />
+                                <Crown className="w-3 h-3 text-white" fill="white" />
                             </div>
                         )}
                         <Image src={rank.logoUrl} alt={rank.name} width={20} height={20} className="absolute -bottom-2 -right-2" unoptimized />

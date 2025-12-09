@@ -28,7 +28,7 @@ export default function TopBar({ user, onProfileClick }: TopBarProps) {
             </Avatar>
             {hasMembership && (
                 <div className="absolute -bottom-2 -right-2 bg-yellow-500 rounded-full p-1 border-2 border-card">
-                    <Crown className="w-4 h-4 text-white" />
+                    <Crown className="w-4 h-4 text-white" fill="white" />
                 </div>
             )}
         </div>

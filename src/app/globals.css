@@ -95,3 +95,39 @@
     background: linear-gradient(180deg, hsl(var(--background)), hsl(218, 95%, 10%));
     min-height: 100vh;
 }
+
+@keyframes gold-shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+.golden-bg {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(110deg, #1a1a1a 0%, #2c2c2c 10%, #1a1a1a 20%);
+}
+
+.golden-bg::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+        110deg,
+        transparent 20%,
+        hsl(var(--accent) / 0.3) 45%,
+        hsl(var(--accent) / 0.6) 50%,
+        hsl(var(--accent) / 0.3) 55%,
+        transparent 80%
+    );
+    background-size: 200% 100%;
+    animation: gold-shimmer 4s linear infinite;
+    z-index: 0;
+}
+
+.golden-bg > * {
+    position: relative;
+    z-index: 1;
+}
