@@ -1,12 +1,16 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
 import { useUserStore } from '@/hooks/use-user-store';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { ColorTradingStatus } from '@/lib/types';
-import { Gem, BadgePercent } from 'lucide-react';
+import { Gem, BadgePercent, History } from 'lucide-react';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 const COLORS = [
   { name: 'Red', multiplier: 2, className: 'bg-red-500 hover:bg-red-600', icon: <BadgePercent /> },
@@ -14,12 +18,19 @@ const COLORS = [
   { name: 'Purple', multiplier: 14, className: 'bg-purple-500 hover:bg-purple-600', icon: <Gem /> },
 ];
 
+const colorClasses: Record<string, string> = {
+    Red: 'bg-red-500',
+    Green: 'bg-green-500',
+    Purple: 'bg-purple-500',
+}
+
 export default function ColorTrading() {
   const { currentUser, updateUser } = useUserStore();
   const [bets, setBets] = useState<Record<string, number>>({ Red: 0, Green: 0, Purple: 0 });
   const [status, setStatus] = useState<ColorTradingStatus>('betting');
   const [countdown, setCountdown] = useState(15);
   const [winningColor, setWinningColor] = useState<string | null>(null);
+  const [history, setHistory] = useState<string[]>([]);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const startCountdown = () => {
@@ -52,6 +63,7 @@ export default function ColorTrading() {
     
     setTimeout(() => {
       setWinningColor(winner);
+      setHistory(prev => [winner, ...prev].slice(0, 10));
       setStatus('finished');
       
       let totalWinnings = 0;
@@ -82,6 +94,22 @@ export default function ColorTrading() {
 
   return (
     <div className="p-4 bg-black/20 rounded-lg">
+      <div className="flex justify-end mb-2">
+         <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="sm" className="text-xs text-muted-foreground"><History className="mr-1 h-4 w-4"/> View History</Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-48 p-2">
+             <div className="text-center text-xs font-bold mb-2">Last 10 Wins</div>
+            <div className="flex flex-wrap gap-1 justify-center">
+              {history.map((color, i) => (
+                <div key={i} className={cn("w-4 h-4 rounded-full", colorClasses[color])} />
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+
        <div className="relative h-20 bg-gray-800/50 rounded-lg flex items-center justify-center overflow-hidden mb-4 border border-white/10">
             {status === 'betting' && <h2 className="text-2xl font-black text-white">Place your bets! {countdown}s</h2>}
             {status === 'spinning' && <div className="text-2xl font-black text-white animate-pulse">Spinning...</div>}
@@ -93,12 +121,12 @@ export default function ColorTrading() {
             )}
         </div>
 
-        <div className='flex justify-center items-start gap-4'>
+        <div className='flex justify-center items-start gap-3'>
             {COLORS.map(color => (
-                <div key={color.name} className="flex-1 max-w-xs">
+                <div key={color.name} className="flex-1 max-w-[120px]">
                     <button
                         className={cn(
-                            "w-full h-24 rounded-lg flex flex-col items-center justify-center text-white font-bold transition-all duration-300",
+                            "w-full h-20 rounded-lg flex flex-col items-center justify-center text-white font-bold transition-all duration-300",
                             color.className,
                             status === 'finished' && winningColor === color.name ? 'ring-4 ring-yellow-400' : 'ring-0',
                             status !== 'betting' && 'opacity-70'
@@ -106,25 +134,24 @@ export default function ColorTrading() {
                         onClick={() => handleBet(color.name, 10)}
                         disabled={status !== 'betting'}
                     >
-                        <div className="scale-125">{color.icon}</div>
-                        <p>x{color.multiplier}</p>
+                        <div className="scale-110">{color.icon}</div>
+                        <p className="text-sm">x{color.multiplier}</p>
                     </button>
-                    <p className="text-center text-white font-bold text-sm mt-2">Bet: {bets[color.name]}</p>
+                    <p className="text-center text-white font-bold text-sm mt-1">Bet: {bets[color.name]}</p>
                 </div>
             ))}
         </div>
 
-        <div className="flex justify-center gap-2 mt-4">
+        <div className="flex justify-center gap-2 mt-3">
             {[10, 50, 100, 1000].map(amount => (
-                <Button key={amount} size="sm" variant="secondary" className="h-8 px-4 text-xs" onClick={() => {
-                    const lastBetColor = Object.keys(bets).find(k => bets[k] > 0);
-                    if (lastBetColor) handleBet(lastBetColor, amount);
-                    else toast({title: "Select a color first!", variant: 'destructive'})
+                <Button key={amount} size="sm" variant="secondary" className="h-8 px-3 text-xs" onClick={() => {
+                    const lastBetColor = Object.keys(bets).find(k => bets[k] > 0) || 'Red'; // Default to Red if no color chosen
+                    handleBet(lastBetColor, amount);
                 }} disabled={status !== 'betting'}>
                     +{amount}
                 </Button>
             ))}
-             <Button size="sm" variant="destructive" className="h-8 px-4 text-xs" onClick={() => {
+             <Button size="sm" variant="destructive" className="h-8 px-3 text-xs" onClick={() => {
                  if(!currentUser) return;
                  const totalBet = Object.values(bets).reduce((a,b) => a + b, 0);
                  updateUser(currentUser.uid, { score: currentUser.score + totalBet });

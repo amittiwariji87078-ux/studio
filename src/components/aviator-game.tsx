@@ -6,7 +6,12 @@ import { useUserStore } from '@/hooks/use-user-store';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { AviatorStatus } from '@/lib/types';
-import { Plane } from 'lucide-react';
+import { Plane, History } from 'lucide-react';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 export default function AviatorGame() {
   const { currentUser, updateUser } = useUserStore();
@@ -15,6 +20,7 @@ export default function AviatorGame() {
   const [multiplier, setMultiplier] = useState(1.0);
   const [hasBet, setHasBet] = useState(false);
   const [countdown, setCountdown] = useState(5);
+  const [history, setHistory] = useState<number[]>([]);
   const gameIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -53,6 +59,7 @@ export default function AviatorGame() {
         if (newMultiplier >= crashMultiplier) {
           clearInterval(gameIntervalRef.current!);
           setStatus('crashed');
+          setHistory(prev => [crashMultiplier, ...prev].slice(0, 10));
           if (hasBet) {
             toast({ title: "Crashed!", description: "You lost your bet.", variant: 'destructive' });
           }
@@ -89,6 +96,22 @@ export default function AviatorGame() {
 
   return (
     <div className="p-4 bg-black/20 rounded-lg">
+       <div className="flex justify-end mb-2">
+         <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="sm" className="text-xs text-muted-foreground"><History className="mr-1 h-4 w-4"/> View History</Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-48 p-2">
+            <div className="text-center text-xs font-bold mb-2">Last 10 Crashes</div>
+            <div className="flex flex-wrap gap-2 justify-center">
+              {history.map((h, i) => (
+                <span key={i} className={cn("font-bold text-xs p-1 rounded-sm", h < 2 ? 'text-red-400' : h < 5 ? 'text-yellow-400' : 'text-green-400')}>{h.toFixed(2)}x</span>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+
       <div className="relative h-60 bg-gray-800/50 rounded-lg flex items-center justify-center overflow-hidden mb-4 border border-white/10">
         {status !== 'playing' && (
             <div className="text-center z-10">

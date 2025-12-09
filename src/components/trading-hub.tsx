@@ -4,7 +4,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
@@ -36,9 +35,6 @@ export default function TradingHub({ isOpen, onClose }: TradingHubProps) {
                         <ColorTrading />
                     </TabsContent>
                 </Tabs>
-                <DialogFooter>
-                    <Button variant="outline" onClick={onClose}>Close</Button>
-                </DialogFooter>
             </DialogContent>
         </Dialog>
     );
