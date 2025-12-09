@@ -4,7 +4,7 @@ import type { User } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Check, Swords, Star, Shield, Gift } from 'lucide-react';
+import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { getRank } from '@/lib/rank-constants';
 
@@ -13,6 +13,7 @@ interface ProfileScreenProps {
   allUsers: Record<string, User>;
   onBack: () => void;
   onRedeemClick: () => void;
+  onEditProfileClick: () => void;
 }
 
 const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string, value: string | number }) => (
@@ -24,7 +25,7 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
     </div>
 );
 
-export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick }: ProfileScreenProps) {
+export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick, onEditProfileClick }: ProfileScreenProps) {
   const hasMembership = user.membership && user.membership.expiresAt > Date.now();
   const rank = getRank(user.stars || 0);
 
@@ -35,8 +36,7 @@ export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick }:
                 <div className="flex gap-4 items-center">
                      <div className="relative">
                         <Avatar className="h-16 w-16 rounded-xl border-2 border-white/5">
-                            {/* Using standard img for external URLs in Avatars as next/image can be tricky */}
-                            <AvatarImage src={`https://i.pravatar.cc/150?u=${user.uid}`} alt="profile avatar" />
+                            <AvatarImage src={user.avatar || `https://i.pravatar.cc/150?u=${user.uid}`} alt="profile avatar" />
                             <AvatarFallback className="rounded-xl bg-primary/20">{user?.name?.charAt(0) || '?'}</AvatarFallback>
                         </Avatar>
                         {hasMembership && (
@@ -76,9 +76,12 @@ export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick }:
                 <StatCard icon={<Swords className="w-3 h-3"/>} label="Captures" value={user?.captures || 0} />
             </div>
 
-            <div className="mt-4">
+            <div className="grid grid-cols-2 gap-2 mt-4">
                  <Button onClick={onRedeemClick} className="w-full font-bold" variant="outline">
                     <Gift className="mr-2 h-4 w-4" /> Redeem Code
+                </Button>
+                <Button onClick={onEditProfileClick} className="w-full font-bold" variant="outline">
+                    <Edit className="mr-2 h-4 w-4" /> Edit Profile
                 </Button>
             </div>
 

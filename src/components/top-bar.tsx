@@ -23,7 +23,7 @@ export default function TopBar({ user, onProfileClick }: TopBarProps) {
       <div className="flex gap-3 items-center">
         <div className="relative">
             <Avatar className="h-12 w-12 rounded-xl border-2 border-white/5">
-                <AvatarImage src={`https://i.pravatar.cc/150?u=${user.uid}`} alt="avatar" />
+                <AvatarImage src={user.avatar || `https://i.pravatar.cc/150?u=${user.uid}`} alt="avatar" />
                 <AvatarFallback className="bg-primary/20 rounded-xl">{user.name.charAt(0)}</AvatarFallback>
             </Avatar>
             {hasMembership && (

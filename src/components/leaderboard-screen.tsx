@@ -39,7 +39,7 @@ export default function LeaderboardScreen({ users, onClose }: LeaderboardScreenP
                     <span className={`font-black text-lg w-6 text-center ${rankColors[index] || 'text-muted-foreground'}`}>{index + 1}</span>
                     <div className="relative">
                         <Avatar className="h-10 w-10 rounded-lg">
-                            <AvatarImage src={`https://i.pravatar.cc/150?u=${user.uid}`} alt="avatar" />
+                            <AvatarImage src={user.avatar || `https://i.pravatar.cc/150?u=${user.uid}`} alt="avatar" />
                             <AvatarFallback className="rounded-lg bg-primary/20">{user.name?.charAt(0) || '?'}</AvatarFallback>
                         </Avatar>
                         <Image src={rank.logoUrl} alt={rank.name} width={20} height={20} className="absolute -bottom-2 -right-2" unoptimized />

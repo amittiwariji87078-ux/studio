@@ -15,10 +15,11 @@ import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare, Crown, Gem, PlayCircle } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare, Crown, Gem, PlayCircle, Edit } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 interface CreateAccountModalProps {
     isOpen: boolean;
@@ -64,6 +65,85 @@ export function CreateAccountModal({ isOpen, onClose, onCreate }: CreateAccountM
         </Dialog>
     );
 }
+
+interface EditProfileModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onSave: (name: string, avatar: string) => void;
+    currentUser: User | null;
+}
+
+const availableAvatars = [
+    'https://i.pravatar.cc/150?u=a',
+    'https://i.pravatar.cc/150?u=b',
+    'https://i.pravatar.cc/150?u=c',
+    'https://i.pravatar.cc/150?u=d',
+    'https://i.pravatar.cc/150?u=e',
+    'https://i.pravatar.cc/150?u=f',
+];
+
+export function EditProfileModal({ isOpen, onClose, onSave, currentUser }: EditProfileModalProps) {
+    const [name, setName] = useState(currentUser?.name || '');
+    const [selectedAvatar, setSelectedAvatar] = useState(currentUser?.avatar || availableAvatars[0]);
+
+    useEffect(() => {
+        if (currentUser) {
+            setName(currentUser.name);
+            setSelectedAvatar(currentUser.avatar || `https://i.pravatar.cc/150?u=${currentUser.uid}`);
+        }
+    }, [currentUser, isOpen]);
+
+    const handleSave = () => {
+        if (name.trim()) {
+            onSave(name.trim(), selectedAvatar);
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-[425px] bg-card border-border">
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2"><Edit /> Edit Profile</DialogTitle>
+                    <DialogDescription>
+                        Change your name and avatar.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-6 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="name" className="text-right">Name</Label>
+                        <Input
+                            id="name"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            className="col-span-3 bg-black/20 border-white/10"
+                            placeholder="Your Name"
+                        />
+                    </div>
+                    <div>
+                        <Label className="text-center block mb-2">Choose Avatar</Label>
+                        <div className="flex flex-wrap gap-2 justify-center">
+                            {availableAvatars.map(avatarUrl => (
+                                <Avatar 
+                                    key={avatarUrl} 
+                                    className={cn("h-16 w-16 rounded-xl cursor-pointer ring-2 ring-transparent hover:ring-primary", selectedAvatar === avatarUrl && "ring-primary")}
+                                    onClick={() => setSelectedAvatar(avatarUrl)}
+                                >
+                                    <AvatarImage src={avatarUrl} />
+                                    <AvatarFallback>AV</AvatarFallback>
+                                </Avatar>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button type="submit" onClick={handleSave} className="bg-accent text-accent-foreground font-bold">Save Changes</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 
 
 interface AddFriendModalProps {
@@ -143,7 +223,7 @@ export function FriendsListModal({ isOpen, onClose, onInvite }: FriendsListModal
                                 <div key={friend.uid} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
                                     <div className="flex items-center gap-3">
                                         <Avatar className="h-10 w-10 rounded-lg">
-                                            {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt={friend.name} />}
+                                            <AvatarImage src={friend.avatar || `https://i.pravatar.cc/150?u=${friend.uid}`} alt={friend.name} />
                                             <AvatarFallback>{friend.name.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                         <div>
@@ -329,14 +409,14 @@ export function RankModal({ isOpen, onClose }: RankModalProps) {
 }
 
 const Countdown = ({ to }: { to: number }) => {
-    const [time, setTime] = useState(formatDistanceToNowStrict(to));
+    const [time, setTime] = useState(formatDistanceToNowStrict(to, { addSuffix: true }));
     useEffect(() => {
         const interval = setInterval(() => {
             setTime(formatDistanceToNowStrict(to, { addSuffix: true }));
         }, 1000);
         return () => clearInterval(interval);
     }, [to]);
-    return <span className="text-sm font-semibold">{`Expires ${time}`}</span>;
+    return <span className="text-xs font-semibold">{`Expires ${time}`}</span>;
 }
 
 

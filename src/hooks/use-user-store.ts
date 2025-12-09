@@ -22,6 +22,7 @@ const createBotUsers = (): Record<string, User> => {
         bots[uid] = {
             uid,
             name,
+            avatar: `https://i.pravatar.cc/150?u=${uid}`,
             games: Math.floor(Math.random() * 50) + 10,
             wins: Math.floor(Math.random() * 25) + 5,
             captures: Math.floor(Math.random() * 100) + 20,
@@ -80,6 +81,7 @@ export function useUserStore() {
     const newUser: User = {
       uid,
       name,
+      avatar: `https://i.pravatar.cc/150?u=${uid}`,
       games: 0,
       wins: 0,
       captures: 0,
@@ -111,7 +113,7 @@ export function useUserStore() {
       if (!prev[uid]) return prev;
       // Prevent updating bot users through this function
       if (prev[uid].isBot) return prev;
-      return { ...prev[uid], [uid]: { ...prev[uid], ...updatedData } };
+      return { ...prev, [uid]: { ...prev[uid], ...updatedData } };
     });
   }, []);
 

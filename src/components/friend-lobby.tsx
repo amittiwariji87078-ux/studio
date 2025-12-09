@@ -18,8 +18,8 @@ interface FriendLobbyProps {
 
 // Mock data for lobby players
 const lobbyPlayers: (User | null)[] = [
-    { uid: '1', name: 'Aditya', score: 1200, games: 10, wins: 5, captures: 15, friends: [], stars: 5, protectionStars: 0 },
-    { uid: '2', name: 'Rohan', score: 1100, games: 8, wins: 4, captures: 10, friends: [], stars: 3, protectionStars: 0 },
+    { uid: '1', name: 'Aditya', avatar: 'https://i.pravatar.cc/150?u=1', score: 1200, games: 10, wins: 5, captures: 15, friends: [], stars: 5, protectionStars: 0 },
+    { uid: '2', name: 'Rohan', avatar: 'https://i.pravatar.cc/150?u=2', score: 1100, games: 8, wins: 4, captures: 10, friends: [], stars: 3, protectionStars: 0 },
     null,
     null
 ];
@@ -33,7 +33,6 @@ interface ChatMessage {
 }
 
 export default function FriendLobby({ currentUser, onStartGame, onLeave }: FriendLobbyProps) {
-    const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
     const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
         { user: 'Aditya', message: 'Hey everyone! Ready to play?', color: 'text-red-400' },
         { user: 'Rohan', message: 'Yep, let\'s do this!', color: 'text-blue-400' },
@@ -69,7 +68,7 @@ export default function FriendLobby({ currentUser, onStartGame, onLeave }: Frien
                             <>
                                 <div className="relative">
                                     <Avatar className="w-12 h-12 rounded-lg border-2" style={{ borderColor: playerColorCSS[Object.keys(playerColorCSS)[index]] }}>
-                                        {avatarImg && <AvatarImage src={avatarImg.imageUrl} />}
+                                        <AvatarImage src={player.avatar} />
                                         <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
                                     </Avatar>
                                     {player.uid === lobbyLeaderId && (

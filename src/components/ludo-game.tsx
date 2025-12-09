@@ -10,7 +10,7 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { AddFriendModal, CreateAccountModal, FriendsListModal, MailboxModal, RankModal, ShopModal, RedeemCodeModal } from '@/components/modals';
+import { AddFriendModal, CreateAccountModal, FriendsListModal, MailboxModal, RankModal, ShopModal, RedeemCodeModal, EditProfileModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
@@ -143,6 +143,7 @@ export default function LudoGame() {
   const { users, currentUser, createUser, ensureGuestUser, updateUser, addFriend } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isCreateAccountModalOpen, setCreateAccountModalOpen] = useState(false);
+  const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
   const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
   const [isFriendsListModalOpen, setFriendsListModalOpen] = useState(false);
   const [isMailboxModalOpen, setMailboxModalOpen] = useState(false);
@@ -221,6 +222,17 @@ export default function LudoGame() {
     });
     setCreateAccountModalOpen(false);
   }, [createUser, toast]);
+
+  const handleSaveProfile = useCallback((name: string, avatar: string) => {
+    if (currentUser) {
+        updateUser(currentUser.uid, { name, avatar });
+        toast({
+            title: "Profile Updated!",
+            description: "Your changes have been saved.",
+        });
+        setEditProfileModalOpen(false);
+    }
+  }, [currentUser, updateUser, toast]);
 
   const handleAddFriend = useCallback((friendUID: string) => {
     const result = addFriend(friendUID);
@@ -356,6 +368,7 @@ export default function LudoGame() {
                         allUsers={users}
                         onBack={() => { setScreen('lobby'); playSound('click'); }}
                         onRedeemClick={() => { setRedeemCodeModalOpen(true); playSound('click'); }}
+                        onEditProfileClick={() => { setEditProfileModalOpen(true); playSound('click'); }}
                     />
         case 'leaderboard':
             return <LeaderboardScreen
@@ -389,6 +402,12 @@ export default function LudoGame() {
         isOpen={isCreateAccountModalOpen}
         onClose={() => setCreateAccountModalOpen(false)}
         onCreate={handleCreateAccount}
+      />
+      <EditProfileModal
+        isOpen={isEditProfileModalOpen}
+        onClose={() => setEditProfileModalOpen(false)}
+        onSave={handleSaveProfile}
+        currentUser={currentUser}
       />
       <AddFriendModal
         isOpen={isAddFriendModalOpen}

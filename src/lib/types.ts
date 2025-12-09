@@ -33,6 +33,7 @@ export interface GameState {
 export interface User {
   uid: string;
   name: string;
+  avatar?: string;
   games: number;
   wins: number;
   captures: number;

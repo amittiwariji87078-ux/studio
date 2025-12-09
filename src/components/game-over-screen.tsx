@@ -17,11 +17,10 @@ interface PlayerStats extends Player {
     rank: number;
     score: number;
     captures: number;
+    avatar?: string;
 }
 
 export default function GameOverScreen({ gameState, onLeave }: GameOverScreenProps) {
-    const avatarImg = PlaceHolderImages.find(p => p.id === 'avatar');
-    
     // Sort players by who finished first (winner), then by score.
     const rankedPlayers: PlayerStats[] = gameState.players
         .map(p => ({
@@ -62,7 +61,7 @@ export default function GameOverScreen({ gameState, onLeave }: GameOverScreenPro
                 <div className="flex items-center gap-3">
                   <span className="font-black text-lg w-6 text-center">{player.rank}</span>
                   <Avatar className="h-10 w-10 rounded-lg" style={{ borderColor: playerColorCSS[player.color], borderWidth: '2px' }}>
-                    {avatarImg && <AvatarImage src={avatarImg.imageUrl} alt="avatar" />}
+                     <AvatarImage src={(player as Player & {avatar?:string})?.avatar || `https://i.pravatar.cc/150?u=${player.uid}`} alt="avatar" />
                     <AvatarFallback className="rounded-lg bg-primary/20">{player.name.charAt(0)}</AvatarFallback>
                   </Avatar>
                   <div>
