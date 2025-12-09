@@ -52,6 +52,8 @@ export interface User {
   };
   inventory?: ('fire_effect' | 'car_skin' | 'protection_star')[];
   activeSkin?: 'fire' | 'car';
+  lastCoinClaim?: number;
+  lastStarClaim?: number;
 }
 
 export interface Rank {

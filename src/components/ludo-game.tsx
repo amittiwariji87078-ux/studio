@@ -141,7 +141,7 @@ const useAudio = () => {
 export default function LudoGame() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [viewingProfile, setViewingProfile] = useState<User | null>(null);
-  const { users, currentUser, updateUser, addFriend, addSentRequest } = useUserStore();
+  const { users, currentUser, updateUser, addFriend, addSentRequest, logout } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
   const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
@@ -155,15 +155,20 @@ export default function LudoGame() {
   const playSound = useAudio();
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   
-  const allUsers = useMemo(() => Object.values(users).filter(u => !u.isBot).sort((a,b) => (b.stars || 0) - (a.stars || 0)), [users]);
+  const allUsers = useMemo(() => Object.values(users), [users]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsInitialLoad(false);
-      setScreen('lobby');
+      if (!currentUser) {
+          // This should ideally not happen with the new flow, but as a fallback
+          setScreen('splash'); // Or a dedicated "create account" screen
+      } else {
+          setScreen('lobby');
+      }
     }, 2500);
     return () => clearTimeout(timer);
-  }, []);
+  }, [currentUser]);
 
 
   useEffect(() => {
@@ -253,24 +258,23 @@ export default function LudoGame() {
   }, [addFriend, addSentRequest, toast]);
   
   const handleFriendInviteToLobby = (user: User) => {
-    if (user.isBot) {
-        // Find the first empty slot and add the bot
-        const emptyIndex = friendLobbyPlayers.findIndex(p => p === null);
-        if (emptyIndex !== -1) {
-            const newLobby = [...friendLobbyPlayers];
-            newLobby[emptyIndex] = user;
-            setFriendLobbyPlayers(newLobby);
-        } else {
-            toast({ title: "Lobby is full!", variant: 'destructive'});
-        }
+    const emptyIndex = friendLobbyPlayers.findIndex(p => p === null);
+    if (emptyIndex === -1) {
+        toast({ title: "Lobby is full!", variant: 'destructive'});
         return;
     }
-    
-    // This is a mock implementation for human players. In a real app, this would involve WebSockets.
-    toast({
-      title: "Friend Invite Sent!",
-      description: `${user.name} has been invited to the lobby.`,
-    });
+
+    if (user.isBot) {
+        const newLobby = [...friendLobbyPlayers];
+        newLobby[emptyIndex] = user;
+        setFriendLobbyPlayers(newLobby);
+    } else {
+        // This is a mock implementation for human players. In a real app, this would involve WebSockets.
+        toast({
+        title: "Friend Invite Sent!",
+        description: `${user.name} has been invited to the lobby.`,
+        });
+    }
   }
 
   const handleLobbyLeave = () => {
@@ -377,6 +381,23 @@ export default function LudoGame() {
     }
   };
 
+  const handleClaimReward = (type: 'coins' | 'stars') => {
+      if (!currentUser) return;
+      if (type === 'coins') {
+        updateUser(currentUser.uid, {
+            score: currentUser.score + 1000,
+            lastCoinClaim: Date.now(),
+        });
+        toast({ title: "You claimed 1000 coins!"});
+      } else {
+        updateUser(currentUser.uid, {
+            protectionStars: currentUser.protectionStars + 5,
+            lastStarClaim: Date.now(),
+        });
+        toast({ title: "You claimed 5 protection stars!"});
+      }
+  };
+
   const handleViewProfile = (user: User) => {
       setViewingProfile(user);
       setScreen('profile');
@@ -390,7 +411,10 @@ export default function LudoGame() {
   }
 
   const handleLogout = () => {
-    // This feature is removed.
+    logout();
+    setScreen('splash');
+    // We don't need to create a new user, the store will handle it on next load
+    toast({ title: "You have been logged out." });
   }
 
   if (isInitialLoad) {
@@ -398,9 +422,7 @@ export default function LudoGame() {
   }
   
   if (!currentUser) {
-    // This state should not be reached anymore with the simplified user store.
-    // However, as a fallback, we can show the splash screen or a generic error.
-    return <SplashScreen />;
+    return <SplashScreen />; // Or a dedicated create account screen
   }
 
   const renderScreen = () => {
@@ -502,6 +524,8 @@ export default function LudoGame() {
       <MailboxModal
         isOpen={isMailboxModalOpen}
         onClose={() => setMailboxModalOpen(false)}
+        currentUser={currentUser}
+        onClaim={handleClaimReward}
       />
       <ShopModal
         isOpen={isShopModalOpen}

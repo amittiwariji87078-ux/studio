@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { User } from '@/lib/types';
 
 const LS_USERS_KEY = 'omg_ludo_users_v3';
-const DEFAULT_UID = 'PLAYER1';
+const LS_CURRENT_UID_KEY = 'omg_ludo_current_uid_v3';
 
 const createBotUsers = (): Record<string, User> => {
     const botNames = [
@@ -52,59 +52,91 @@ const createBotUsers = (): Record<string, User> => {
 };
 
 
-const getInitialUsers = (): Record<string, User> => {
-  if (typeof window === 'undefined') return {};
+const getInitialState = (): { users: Record<string, User>, currentUID: string | null } => {
+  if (typeof window === 'undefined') return { users: {}, currentUID: null };
   try {
     const localUsers = JSON.parse(localStorage.getItem(LS_USERS_KEY) || '{}');
+    const localUID = localStorage.getItem(LS_CURRENT_UID_KEY);
     const bots = createBotUsers();
     
-    // Create a default user if none exists
-    if (!localUsers[DEFAULT_UID]) {
-        localUsers[DEFAULT_UID] = {
-          uid: DEFAULT_UID,
-          name: 'Player 1',
-          avatar: 'https://i.pravatar.cc/150?u=player1',
-          games: 0,
-          wins: 0,
-          captures: 0,
-          score: 1000,
-          stars: 0,
-          protectionStars: 0,
-          friends: [],
-          sentRequests: [],
-          inventory: [],
-        };
-    }
-    
-    return { ...bots, ...localUsers };
+    // We merge bots and local users, local users overwrite bots if UIDs clash.
+    const allUsers = { ...bots, ...localUsers };
+
+    return { users: allUsers, currentUID: localUID };
+
   } catch (e) {
-    return createBotUsers();
+    // If anything fails, start fresh
+    return { users: createBotUsers(), currentUID: null };
   }
 };
 
 
 export function useUserStore() {
-  const [users, setUsers] = useState<Record<string, User>>(getInitialUsers);
-  const currentUID = DEFAULT_UID; // Always use the default user
+  const [users, setUsers] = useState<Record<string, User>>({});
+  const [currentUID, setCurrentUID] = useState<string | null>(null);
+
+  useEffect(() => {
+    const { users: initialUsers, currentUID: initialUID } = getInitialState();
+    setUsers(initialUsers);
+    setCurrentUID(initialUID);
+  }, []);
 
   useEffect(() => {
     try {
       const nonBotUsers = Object.fromEntries(
           Object.entries(users).filter(([, user]) => !user.isBot)
       );
-      localStorage.setItem(LS_USERS_KEY, JSON.stringify(nonBotUsers));
+      if (Object.keys(nonBotUsers).length > 0) {
+        localStorage.setItem(LS_USERS_KEY, JSON.stringify(nonBotUsers));
+      }
+      if (currentUID) {
+        localStorage.setItem(LS_CURRENT_UID_KEY, currentUID);
+      } else {
+        localStorage.removeItem(LS_CURRENT_UID_KEY);
+      }
     } catch (error) {
-      console.error("Failed to save users to localStorage", error);
+      console.error("Failed to save to localStorage", error);
     }
-  }, [users]);
+  }, [users, currentUID]);
   
   const updateUser = useCallback((uid: string, updatedData: Partial<User>) => {
     setUsers(prev => {
       if (!prev[uid]) return prev;
       // Prevent updating bot users through this function
       if (prev[uid].isBot) return prev;
+
+       const newMembership = updatedData.membership;
+       const existingMembership = prev[uid].membership;
+       // Logic to prevent overwriting a better membership with a worse one (e.g. monthly with daily)
+       if (newMembership && existingMembership && existingMembership.expiresAt > Date.now()) {
+            const tiers = { 'daily': 1, 'weekly': 2, 'monthly': 3};
+            if (tiers[newMembership.type] < tiers[existingMembership.type]) {
+                delete updatedData.membership; // Don't downgrade membership
+            }
+       }
+
       return { ...prev, [uid]: { ...prev[uid], ...updatedData } };
     });
+  }, []);
+
+  const createUser = useCallback((name: string, uid: string, avatar: string) => {
+    const newUser: User = {
+        uid,
+        name,
+        avatar,
+        games: 0,
+        wins: 0,
+        captures: 0,
+        score: 1000,
+        stars: 0,
+        protectionStars: 0,
+        friends: [],
+        sentRequests: [],
+        inventory: [],
+    };
+    setUsers(prev => ({...prev, [uid]: newUser }));
+    setCurrentUID(uid);
+    return newUser;
   }, []);
 
   const addFriend = useCallback((friendUID: string): { success: boolean; message: string; requestSentTo?: string } => {
@@ -155,13 +187,21 @@ export function useUserStore() {
      });
   }, [currentUID]);
 
+  const logout = useCallback(() => {
+    setCurrentUID(null);
+    localStorage.removeItem(LS_CURRENT_UID_KEY);
+  }, []);
+
   const currentUser = currentUID ? users[currentUID] : null;
 
   return {
     users,
     currentUser,
+    currentUID,
     updateUser,
+    createUser,
     addFriend,
     addSentRequest,
+    logout,
   };
 }

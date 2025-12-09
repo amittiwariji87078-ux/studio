@@ -22,6 +22,9 @@ export default function LeaderboardScreen({ users, onClose, onViewProfile }: Lea
     'text-yellow-600',
   ];
 
+  // Sort users by stars descending
+  const sortedUsers = [...users].sort((a, b) => (b.stars || 0) - (a.stars || 0));
+
   return (
     <Card className="bg-gradient-to-b from-white/5 to-transparent border-white/10 mt-3">
       <CardHeader className="p-4">
@@ -31,8 +34,8 @@ export default function LeaderboardScreen({ users, onClose, onViewProfile }: Lea
         </div>
       </CardHeader>
       <CardContent className="p-4 pt-0">
-        <div className="space-y-2">
-          {users.map((user, index) => {
+        <div className="space-y-2 max-h-[70vh] overflow-y-auto pr-1">
+          {sortedUsers.map((user, index) => {
             if (!user) return null;
             const rank = getRank(user.stars || 0);
             const hasMembership = user.membership && user.membership.expiresAt > Date.now();

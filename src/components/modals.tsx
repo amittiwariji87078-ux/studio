@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Gem, PlayCircle, Edit, Car, Sparkles, Crown } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Gem, PlayCircle, Edit, Car, Sparkles, Crown, LogOut } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -231,15 +231,77 @@ export function FriendsListModal({ isOpen, onClose, onInvite, onViewProfile }: F
     );
 }
 
+const Countdown = ({ to, onEnd }: { to: number; onEnd?: () => void }) => {
+    const calculateTimeLeft = () => {
+        const difference = to - Date.now();
+        let timeLeft = {
+            days: 0,
+            hours: 0,
+            minutes: 0,
+            seconds: 0,
+        };
+
+        if (difference > 0) {
+            timeLeft = {
+                days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+                hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+                minutes: Math.floor((difference / 1000 / 60) % 60),
+                seconds: Math.floor((difference / 1000) % 60),
+            };
+        }
+
+        return timeLeft;
+    };
+
+    const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            const newTimeLeft = calculateTimeLeft();
+            setTimeLeft(newTimeLeft);
+            if (newTimeLeft.days === 0 && newTimeLeft.hours === 0 && newTimeLeft.minutes === 0 && newTimeLeft.seconds === 0) {
+                if (onEnd) onEnd();
+            }
+        }, 1000);
+
+        return () => clearTimeout(timer);
+    });
+
+    const timerComponents: string[] = [];
+    if (timeLeft.days > 0) timerComponents.push(`${timeLeft.days}d`);
+    if (timeLeft.hours > 0) timerComponents.push(`${timeLeft.hours}h`);
+    if (timeLeft.minutes > 0) timerComponents.push(`${timeLeft.minutes}m`);
+    timerComponents.push(`${timeLeft.seconds}s`);
+
+    if (timeLeft.days === 0 && timeLeft.hours === 0 && timeLeft.minutes === 0 && timeLeft.seconds === 0) {
+        return <span className="text-xs font-semibold text-red-400">Expired</span>;
+    }
+
+    return (
+        <span className="text-xs font-semibold text-white">
+            {timerComponents.join(' ')} left
+        </span>
+    );
+};
+
+
 interface MailboxModalProps {
   isOpen: boolean;
   onClose: () => void;
+  currentUser: User | null;
+  onClaim: (type: 'coins' | 'stars') => void;
 }
 
-export function MailboxModal({ isOpen, onClose }: MailboxModalProps) {
-  const mockGifts = [
-      { from: 'LudoArena', item: '1000 Coins', reason: 'Welcome Bonus!'}
-  ]
+export function MailboxModal({ isOpen, onClose, currentUser, onClaim }: MailboxModalProps) {
+    const hasMembership = currentUser?.membership && currentUser.membership.expiresAt > Date.now();
+    const canClaimCoins = !currentUser?.lastCoinClaim || Date.now() - currentUser.lastCoinClaim > 24 * 60 * 60 * 1000;
+    const canClaimStars = !currentUser?.lastStarClaim || Date.now() - currentUser.lastStarClaim > 24 * 60 * 60 * 1000;
+    
+    const getTimeToNextClaim = (lastClaim: number | undefined) => {
+        if (!lastClaim) return 0;
+        const nextClaimTime = lastClaim + (24 * 60 * 60 * 1000);
+        return Math.max(0, nextClaimTime - Date.now());
+    };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -247,12 +309,50 @@ export function MailboxModal({ isOpen, onClose }: MailboxModalProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Mail/> Mailbox</DialogTitle>
         </DialogHeader>
-        <Tabs defaultValue="gifts" className="w-full">
+        <Tabs defaultValue="daily" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="daily">Daily</TabsTrigger>
                 <TabsTrigger value="requests">Requests</TabsTrigger>
                 <TabsTrigger value="messages">Messages</TabsTrigger>
-                <TabsTrigger value="gifts">Gifts</TabsTrigger>
             </TabsList>
+            <TabsContent value="daily">
+                {hasMembership ? (
+                     <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
+                        <div className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                          <div>
+                            <p className="font-bold text-white">1000 Coins</p>
+                            <p className="text-xs text-muted-foreground">Your daily membership reward.</p>
+                          </div>
+                          {canClaimCoins ? (
+                             <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => onClaim('coins')}><Check className="w-4 h-4 mr-1"/> Claim</Button>
+                          ) : (
+                              <div className="text-xs text-yellow-400">
+                                <Countdown to={currentUser!.lastCoinClaim! + 24*60*60*1000} />
+                              </div>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                          <div>
+                            <p className="font-bold text-white">5 Protection Stars</p>
+                            <p className="text-xs text-muted-foreground">Your daily membership reward.</p>
+                          </div>
+                          {canClaimStars ? (
+                            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => onClaim('stars')}><Check className="w-4 h-4 mr-1"/> Claim</Button>
+                          ) : (
+                              <div className="text-xs text-yellow-400">
+                                <Countdown to={currentUser!.lastStarClaim! + 24*60*60*1000} />
+                              </div>
+                          )}
+                        </div>
+                    </div>
+                ) : (
+                     <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
+                        <Gift className="w-8 h-8"/>
+                        <p>No daily rewards available.</p>
+                        <p className="text-xs">Purchase a membership to receive daily gifts!</p>
+                    </div>
+                )}
+            </TabsContent>
             <TabsContent value="requests">
                 <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
                   <ServerCrash className="w-8 h-8"/>
@@ -263,24 +363,6 @@ export function MailboxModal({ isOpen, onClose }: MailboxModalProps) {
                 <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
                   <ServerCrash className="w-8 h-8"/>
                   <p>No new messages.</p>
-                </div>
-            </TabsContent>
-            <TabsContent value="gifts">
-                 <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
-                  {mockGifts.length > 0 ? mockGifts.map((gift, i) => (
-                    <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
-                      <div>
-                        <p className="font-bold text-white">{gift.item}</p>
-                        <p className="text-xs text-muted-foreground">From: {gift.from} ({gift.reason})</p>
-                      </div>
-                      <Button size="sm" className="bg-green-600 hover:bg-green-700"><Check className="w-4 h-4 mr-1"/> Claim</Button>
-                    </div>
-                  )) : (
-                    <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
-                      <Gift className="w-8 h-8"/>
-                      <p>No new gifts.</p>
-                    </div>
-                  )}
                 </div>
             </TabsContent>
         </Tabs>
@@ -349,17 +431,6 @@ export function RankModal({ isOpen, onClose, currentUser }: RankModalProps) {
     );
 }
 
-const Countdown = ({ to }: { to: number }) => {
-    const [time, setTime] = useState(formatDistanceToNowStrict(to, { addSuffix: true }));
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setTime(formatDistanceToNowStrict(to, { addSuffix: true }));
-        }, 1000);
-        return () => clearInterval(interval);
-    }, [to]);
-    return <span className="text-xs font-semibold">{`Expires ${time}`}</span>;
-}
-
 
 interface ShopModalProps {
     isOpen: boolean;
@@ -371,8 +442,20 @@ interface ShopModalProps {
 export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModalProps) {
     if (!currentUser) return null;
     
+    const [_, setForceUpdate] = useState(0);
+
     const hasMembership = currentUser.membership && currentUser.membership.expiresAt > Date.now();
     const hasItem = (item: string) => !!currentUser.inventory?.includes(item);
+
+    const membershipItems = [
+        { name: '1 Day Membership Trial', description: 'Get all membership benefits for 24 hours.', type: 'daily', icon: <PlayCircle className="w-8 h-8 text-green-400" />, actionText: 'Watch Ad', actionStyle: 'bg-green-600 hover:bg-green-700', purchaseKey: 'daily_trial_ad', price: null },
+        { name: 'Weekly Membership', description: '100 Coins & 2 Protection Stars Daily.', type: 'weekly', icon: <Gem className="w-8 h-8 text-purple-400" />, actionText: '₹9 / week', actionStyle: 'bg-purple-600 hover:bg-purple-700', purchaseKey: 'weekly_membership', price: 9 },
+        { name: 'Monthly Membership', description: '10k Coins, 100 daily coins, 2 lifelines per game.', type: 'monthly', icon: <Crown className="w-8 h-8 text-yellow-400" />, actionText: '₹49 / month', actionStyle: 'bg-yellow-500 hover:bg-yellow-600 text-black', purchaseKey: 'monthly_membership', price: 49 },
+    ].sort((a) => (hasMembership && currentUser.membership?.type === a.type ? -1 : 1));
+
+    const handleMembershipEnd = () => {
+        setForceUpdate(Date.now());
+    };
 
     const ShopItem = ({ icon, name, description, cost, itemName, isEquipped }: { icon: React.ReactNode, name: string, description: string, cost: number, itemName: string, isEquipped?: boolean}) => (
         <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
@@ -454,60 +537,24 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
 
                     <TabsContent value="memberships">
                          <div className="grid gap-4 py-4">
-                            {/* Ad Trial */}
-                             <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-green-500/10 to-teal-500/10 border border-green-400/20">
+                           {membershipItems.map(item => (
+                               <div key={item.type} className={cn("flex items-center justify-between p-3 rounded-lg bg-white/5", hasMembership && currentUser.membership?.type === item.type && 'border border-yellow-400')}>
                                 <div className="flex items-center gap-3">
-                                     <PlayCircle className="w-8 h-8 text-green-400" />
+                                     {item.icon}
                                      <div>
-                                        <p className="font-bold text-white">1 Day Membership Trial</p>
-                                        <p className="text-xs text-muted-foreground">Get all membership benefits for 24 hours.</p>
+                                        <p className="font-bold text-white">{item.name}</p>
+                                        <p className="text-xs text-muted-foreground">{item.description}</p>
                                      </div>
                                 </div>
-                                {hasMembership && currentUser?.membership?.type === 'daily' ? (
-                                     <Countdown to={currentUser.membership.expiresAt} />
+                                {hasMembership && currentUser.membership?.type === item.type ? (
+                                     <Countdown to={currentUser.membership.expiresAt} onEnd={handleMembershipEnd}/>
                                 ) : (
-                                    <Button className="font-bold bg-green-600 hover:bg-green-700" onClick={() => onPurchase('daily_trial_ad')} disabled={hasMembership}>
-                                        Watch Ad
+                                    <Button className={cn("font-bold", item.actionStyle)} onClick={() => onPurchase(item.purchaseKey)} disabled={hasMembership}>
+                                        {item.actionText}
                                     </Button>
                                 )}
                             </div>
-                            {/* Weekly Membership */}
-                             <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-400/20">
-                                <div className="flex items-center gap-3">
-                                     <Gem className="w-8 h-8 text-purple-400" />
-                                     <div>
-                                        <p className="font-bold text-white">Weekly Membership</p>
-                                        <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
-                                            <li>100 Coins Daily</li>
-                                            <li>2 Protection Stars Daily</li>
-                                        </ul>
-                                     </div>
-                                </div>
-                                {hasMembership && currentUser?.membership?.type === 'weekly' ? (
-                                    <Countdown to={currentUser.membership.expiresAt} />
-                                ) : (
-                                    <Button className="font-bold bg-purple-600 hover:bg-purple-700" disabled={hasMembership}>₹9 / week</Button>
-                                )}
-                            </div>
-                            {/* Monthly Membership */}
-                            <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border border-yellow-400/20">
-                                <div className="flex items-center gap-3">
-                                     <Crown className="w-8 h-8 text-yellow-400" />
-                                     <div>
-                                        <p className="font-bold text-white">Monthly Membership</p>
-                                        <ul className="text-xs text-muted-foreground list-disc pl-4 mt-1">
-                                            <li>10,000 Coins Instantly</li>
-                                            <li>100 Coins Daily for 30 days</li>
-                                            <li>2 Lifeline uses per game</li>
-                                        </ul>
-                                     </div>
-                                </div>
-                                 {hasMembership && currentUser?.membership?.type === 'monthly' ? (
-                                    <Countdown to={currentUser.membership.expiresAt} />
-                                 ) : (
-                                    <Button className="font-bold bg-yellow-500 hover:bg-yellow-600 text-black" disabled={hasMembership}>₹49 / month</Button>
-                                 )}
-                            </div>
+                           ))}
                         </div>
                     </TabsContent>
                 </Tabs>
