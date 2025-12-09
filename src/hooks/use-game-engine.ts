@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useReducer, useCallback, useEffect } from 'react';
@@ -16,7 +17,7 @@ import { isKill } from '@/lib/game-logic';
 const TURN_DURATION = 15000; // 15 seconds
 
 type GameAction =
-  | { type: 'START_GAME'; gameMode: 'computer' | 'pass-n-play'; humanPlayer: User; allUsers: User[]; teamConfig?: '1v1' | '1v3' | '2v2' }
+  | { type: 'START_GAME'; gameMode: 'computer' | 'pass-n-play'; players: User[]; allUsers: User[]; teamConfig?: '1v1' | '1v3' | '2v2' }
   | { type: 'SET_DICE_VAL'; value: number }
   | { type: 'START_ROLL' }
   | { type: 'MOVE_TOKEN'; playerId: number; tokenIndex: number }
@@ -52,7 +53,11 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
     
   switch (action.type) {
     case 'START_GAME': {
-      const { gameMode, humanPlayer, allUsers, teamConfig = '1v3' } = action;
+      const { gameMode, players: playerUsers, allUsers, teamConfig = '1v3' } = action;
+      if (!playerUsers || playerUsers.length === 0) {
+        return state; // Cannot start a game without players
+      }
+      const humanPlayer = playerUsers[0];
       const botUsers = Object.values(allUsers).filter(u => u.isBot && u.uid !== humanPlayer.uid);
       const usedBotIds = new Set<string>();
       
@@ -74,7 +79,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
       const playerColors = PLAYER_COLORS;
 
       // Player 0 is always the human player and is Red
-      players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid });
+      players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid, ...humanPlayer });
 
       if (gameMode === 'pass-n-play') {
           for (let i = 1; i < 4; i++) {
@@ -91,30 +96,33 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             // Red & Green vs Blue & Yellow (Human partners with Green)
             const partnerBot = getUniqueBot();
             players = [
-                { id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid },
-                { id: 1, name: getUniqueBot().name, color: 'Blue', isHuman: false, isAI: true, uid: getUniqueBot().uid },
-                { id: 2, name: partnerBot.name, color: 'Green', isHuman: false, isAI: true, uid: partnerBot.uid, teamId: 0 },
-                { id: 3, name: getUniqueBot().name, color: 'Yellow', isHuman: false, isAI: true, uid: getUniqueBot().uid, teamId: 1 },
+                { id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid, ...humanPlayer },
+                { id: 1, name: getUniqueBot().name, color: 'Blue', isHuman: false, isAI: true, uid: getUniqueBot().uid, ...getUniqueBot() },
+                { id: 2, name: partnerBot.name, color: 'Green', isHuman: false, isAI: true, uid: partnerBot.uid, teamId: 0, ...partnerBot },
+                { id: 3, name: getUniqueBot().name, color: 'Yellow', isHuman: false, isAI: true, uid: getUniqueBot().uid, teamId: 1, ...getUniqueBot() },
             ];
             players[0].teamId = 0;
             players[1].teamId = 1;
             break;
           case '1v3':
           default:
-            playerSetup = [humanPlayer, getUniqueBot(), getUniqueBot(), getUniqueBot()];
+            playerSetup = playerUsers.concat(Array(4 - playerUsers.length).fill(null));
+            if (playerUsers.length < 4) {
+                 for(let i=playerUsers.length; i < 4; i++) {
+                    playerSetup[i] = getUniqueBot();
+                 }
+            }
             break;
         }
 
         if (teamConfig !== '2v2') {
             players = [];
-            // Player 0 is always the human
-            players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid });
-
-            // Fill other player slots
-            for (let i = 1; i < 4; i++) {
+            // Fill player slots
+            for (let i = 0; i < 4; i++) {
                 const user = playerSetup[i];
                 if (user) {
-                    players.push({ id: i, name: user.name, color: playerColors[i], isHuman: false, isAI: true, uid: user.uid });
+                    const isHuman = i === 0;
+                    players.push({ id: i, name: user.name, color: playerColors[i], isHuman: isHuman, isAI: !isHuman, uid: user.uid, ...user });
                 } else {
                     players.push({ id: i, name: `Empty`, color: playerColors[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`});
                 }
@@ -364,3 +372,4 @@ export const useGameEngine = () => {
 
   return { state, dispatch, getPossibleMoves: getMoves };
 };
+ 
