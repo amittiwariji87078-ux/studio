@@ -10,7 +10,7 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { AddFriendModal, CreateAccountModal, FriendsListModal, MailboxModal, RankModal, ShopModal, RedeemCodeModal, EditProfileModal } from '@/components/modals';
+import { AddFriendModal, CreateAccountModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
@@ -147,7 +147,6 @@ export default function LudoGame() {
   const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
   const [isFriendsListModalOpen, setFriendsListModalOpen] = useState(false);
   const [isMailboxModalOpen, setMailboxModalOpen] = useState(false);
-  const [isRankModalOpen, setRankModalOpen] = useState(false);
   const [isShopModalOpen, setShopModalOpen] = useState(false);
   const [isRedeemCodeModalOpen, setRedeemCodeModalOpen] = useState(false);
   const { toast } = useToast();
@@ -338,7 +337,6 @@ export default function LudoGame() {
                   onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
                   onAddFriendClick={() => { setAddFriendModalOpen(true); playSound('click'); }}
                   onMailClick={() => { setMailboxModalOpen(true); playSound('click'); }}
-                  onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onShopClick={() => { setShopModalOpen(true); playSound('click'); }}
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                 />
@@ -382,7 +380,6 @@ export default function LudoGame() {
                   onShowLeaderboard={() => { setScreen('leaderboard'); playSound('click'); }}
                   onAddFriendClick={() => { setAddFriendModalOpen(true); playSound('click'); }}
                   onMailClick={() => { setMailboxModalOpen(true); playSound('click'); }}
-                  onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onShopClick={() => { setShopModalOpen(true); playSound('click'); }}
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                 />
@@ -422,10 +419,6 @@ export default function LudoGame() {
       <MailboxModal
         isOpen={isMailboxModalOpen}
         onClose={() => setMailboxModalOpen(false)}
-      />
-      <RankModal
-        isOpen={isRankModalOpen}
-        onClose={() => setRankModalOpen(false)}
       />
       <ShopModal
         isOpen={isShopModalOpen}

@@ -3,7 +3,7 @@
 import type { User } from '@/lib/types';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Coins, Check } from 'lucide-react';
+import { Coins, Crown } from 'lucide-react';
 import { getRank } from '@/lib/rank-constants';
 
 interface TopBarProps {
@@ -27,8 +27,8 @@ export default function TopBar({ user, onProfileClick }: TopBarProps) {
                 <AvatarFallback className="bg-primary/20 rounded-xl">{user.name.charAt(0)}</AvatarFallback>
             </Avatar>
             {hasMembership && (
-                <div className="absolute -bottom-1 -right-1 bg-blue-500 rounded-full p-0.5 border-2 border-card">
-                    <Check className="w-3 h-3 text-white" />
+                <div className="absolute -bottom-2 -right-2 bg-yellow-500 rounded-full p-1 border-2 border-card">
+                    <Crown className="w-4 h-4 text-white" />
                 </div>
             )}
         </div>

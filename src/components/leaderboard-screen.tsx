@@ -33,6 +33,7 @@ export default function LeaderboardScreen({ users, onClose }: LeaderboardScreenP
           {users.map((user, index) => {
             if (!user) return null;
             const rank = getRank(user.stars || 0);
+            const hasMembership = user.membership && user.membership.expiresAt > Date.now();
             return (
                 <div key={user.uid || index} className="flex justify-between items-center p-2 rounded-lg bg-white/5 border-b border-white/5 last:border-b-0">
                 <div className="flex items-center gap-3">
@@ -42,6 +43,11 @@ export default function LeaderboardScreen({ users, onClose }: LeaderboardScreenP
                             <AvatarImage src={user.avatar || `https://i.pravatar.cc/150?u=${user.uid}`} alt="avatar" />
                             <AvatarFallback className="rounded-lg bg-primary/20">{user.name?.charAt(0) || '?'}</AvatarFallback>
                         </Avatar>
+                        {hasMembership && (
+                            <div className="absolute -bottom-1 -right-1 bg-yellow-500 rounded-full p-0.5 border-2 border-card">
+                                <Crown className="w-3 h-3 text-white" />
+                            </div>
+                        )}
                         <Image src={rank.logoUrl} alt={rank.name} width={20} height={20} className="absolute -bottom-2 -right-2" unoptimized />
                     </div>
                     <div>

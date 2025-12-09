@@ -1,12 +1,13 @@
 "use client";
 
-import type { User } from '@/lib/types';
+import type { User, Rank } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit } from 'lucide-react';
+import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit, Crown } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { getRank } from '@/lib/rank-constants';
+import { getRank, RANKS } from '@/lib/rank-constants';
+import { cn } from '@/lib/utils';
 
 interface ProfileScreenProps {
   user: User;
@@ -30,7 +31,10 @@ export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick, o
   const rank = getRank(user.stars || 0);
 
   return (
-    <Card className="bg-gradient-to-b from-white/5 to-transparent border-white/10 mt-3">
+    <Card className={cn(
+        "bg-gradient-to-b from-white/5 to-transparent border-white/10 mt-3",
+        hasMembership && "bg-gradient-to-br from-yellow-800/50 via-yellow-600/20 to-yellow-800/50 border-yellow-400/50"
+    )}>
         <CardContent className="p-4">
             <div className="flex justify-between items-center">
                 <div className="flex gap-4 items-center">
@@ -40,8 +44,8 @@ export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick, o
                             <AvatarFallback className="rounded-xl bg-primary/20">{user?.name?.charAt(0) || '?'}</AvatarFallback>
                         </Avatar>
                         {hasMembership && (
-                            <div className="absolute -bottom-1 -right-1 bg-blue-500 rounded-full p-0.5 border-2 border-card">
-                                <Check className="w-3 h-3 text-white" />
+                            <div className="absolute -bottom-2 -right-2 bg-yellow-500 rounded-full p-1 border-2 border-card">
+                                <Crown className="w-4 h-4 text-white" />
                             </div>
                         )}
                     </div>
@@ -86,19 +90,20 @@ export default function ProfileScreen({ user, allUsers, onBack, onRedeemClick, o
             </div>
 
             <div className="mt-4">
-                <h3 className="font-bold text-white mb-2">Friends</h3>
-                <div id="friendsList" className="mt-3 space-y-1 max-h-48 overflow-y-auto">
-                    {user?.friends?.length > 0 ? user.friends.map(fid => {
-                        const friend = allUsers[fid];
-                        return (
-                            <div key={fid} className="p-2 bg-white/5 rounded-md text-sm text-muted-foreground flex justify-between items-center">
-                                <span>{friend ? `${friend.name} (Score: ${friend.score})` : 'Unknown User'}</span>
-                                <span className="text-xs font-mono">{fid}</span>
+                <h3 className="font-bold text-white mb-2">Rank Tiers</h3>
+                <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                    {RANKS.map((r, index) => (
+                        <div key={r.name} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                            <div className="flex items-center gap-3">
+                                <Image src={r.logoUrl} alt={r.name} width={24} height={24} unoptimized />
+                                <span className="font-bold text-white">{r.name}</span>
                             </div>
-                        );
-                    }) : (
-                        <p className="text-sm text-muted-foreground text-center p-4">No friends yet. Add one from the lobby!</p>
-                    )}
+                            <div className="text-sm text-yellow-400 font-bold flex items-center gap-1">
+                                <Star className="w-4 h-4"/> {r.minStars}
+                                {RANKS[index + 1] ? ` - ${RANKS[index+1].minStars - 1}` : '+'}
+                            </div>
+                        </div>
+                    ))}
                 </div>
             </div>
         </CardContent>
