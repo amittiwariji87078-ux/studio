@@ -3,7 +3,7 @@
 import { cn } from '@/lib/utils';
 import { BOARD_LAYOUT, HOME_STRETCHES_ARROWS } from '@/lib/game-constants';
 import type { GameState, Player, PossibleMove } from '@/lib/types';
-import { Star, ChevronRight, ChevronDown, ChevronUp, ChevronLeft } from 'lucide-react';
+import { Star, ChevronRight, ChevronDown, ChevronUp, ChevronLeft, Car } from 'lucide-react';
 import React from 'react';
 import { getTokenPosition } from '@/lib/game-logic';
 
@@ -90,12 +90,23 @@ interface LudoBoardProps {
 export default function LudoBoard({ tokens, players, onTokenClick, highlightedTokens, isHumanTurn, turnPlayerId }: LudoBoardProps) {
   const boardRef = React.useRef<HTMLDivElement>(null);
 
+  const playerColorMap: Record<string, {1: string, 2: string}> = {
+    Red: { 1: 'rgba(255, 59, 48, 0.7)', 2: 'rgba(255, 149, 0, 0.7)' },
+    Blue: { 1: 'rgba(0, 122, 255, 0.7)', 2: 'rgba(88, 86, 214, 0.7)' },
+    Green: { 1: 'rgba(52, 199, 89, 0.7)', 2: 'rgba(48, 209, 88, 0.7)' },
+    Yellow: { 1: 'rgba(255, 204, 0, 0.7)', 2: 'rgba(255, 149, 0, 0.7)' },
+  };
+
   return (
     <div ref={boardRef} className="w-full aspect-square bg-neutral-100 rounded-lg overflow-hidden relative shadow-lg border-4 border-black/20 p-2">
         <div className="relative w-full h-full grid grid-cols-15 grid-rows-15 gap-0 z-0">
             <BoardCells />
-            {players.map(player =>
-                player && tokens[player.id]?.map((pos, ti) => {
+            {players.map(player => {
+                const playerDetails = player as Player & { activeSkin?: 'fire' | 'car' };
+                const hasFireEffect = playerDetails.activeSkin === 'fire';
+                const hasCarSkin = playerDetails.activeSkin === 'car';
+
+                return player && tokens[player.id]?.map((pos, ti) => {
                     const isTurnPlayer = player.id === turnPlayerId;
                     const moveData = highlightedTokens.find(m => m.tokenIndex === ti);
                     const canMove = isHumanTurn && isTurnPlayer && !!moveData;
@@ -106,7 +117,7 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
                             onClick={() => isHumanTurn && isTurnPlayer && onTokenClick(ti)}
                             style={{
                                 ...getTokenPosition(player.id, ti, tokens),
-                                backgroundColor: playerColorCSS[player.color],
+                                backgroundColor: hasCarSkin ? 'transparent' : playerColorCSS[player.color],
                                 width: '6.0%', 
                                 height: '6.0%',
                             }}
@@ -114,14 +125,32 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
                                 "token absolute rounded-full flex items-center justify-center text-white font-black text-xs md:text-sm shadow-lg shadow-black/60 transition-all duration-300 ease-in-out border-2 border-white/80 -translate-x-1/2 -translate-y-1/2 z-10",
                                 isHumanTurn && isTurnPlayer && 'cursor-pointer',
                                 canMove && "ring-4 ring-offset-2 ring-offset-black/50 scale-125 z-20",
-                                canMove && moveData.isSuggestion ? "ring-yellow-400" : "ring-white"
+                                canMove && moveData.isSuggestion ? "ring-yellow-400" : "ring-white",
+                                hasCarSkin && "!bg-transparent !border-0"
                             )}
                         >
-                            <div className="w-[60%] h-[60%] rounded-full bg-white/30 transform-gpu transition-transform group-hover:scale-110"></div>
+                            {hasFireEffect && !hasCarSkin && (
+                                <div 
+                                    className="fire-fx" 
+                                    style={{ 
+                                        '--fire-color-1': playerColorMap[player.color][1],
+                                        '--fire-color-2': playerColorMap[player.color][2]
+                                    } as React.CSSProperties}
+                                />
+                            )}
+                            {hasCarSkin ? (
+                                <Car 
+                                    className="w-full h-full transform-gpu transition-transform group-hover:scale-110 -rotate-90" 
+                                    style={{ color: playerColorCSS[player.color] }}
+                                    strokeWidth={1.5}
+                                />
+                            ) : (
+                                <div className="w-[60%] h-[60%] rounded-full bg-white/30 transform-gpu transition-transform group-hover:scale-110"></div>
+                            )}
                         </div>
                     )
                 })
-            )}
+            })}
         </div>
     </div>
   );

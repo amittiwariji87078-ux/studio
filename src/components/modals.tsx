@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare, Crown, Gem, PlayCircle, Edit } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Send, MessageSquare, Crown, Gem, PlayCircle, Edit, Car, Sparkles } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -414,8 +414,40 @@ interface ShopModalProps {
 }
 
 export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModalProps) {
-    const canAfford = currentUser && currentUser.score >= 100;
-    const hasMembership = currentUser?.membership && currentUser.membership.expiresAt > Date.now();
+    if (!currentUser) return null;
+    
+    const hasMembership = currentUser.membership && currentUser.membership.expiresAt > Date.now();
+    const hasItem = (item: string) => currentUser.inventory?.includes(item);
+
+    const ShopItem = ({ icon, name, description, cost, itemName, isEquipped }: { icon: React.ReactNode, name: string, description: string, cost: number, itemName: string, isEquipped?: boolean}) => (
+        <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
+            <div className="flex items-center gap-3">
+                 {icon}
+                 <div>
+                    <p className="font-bold text-white">{name}</p>
+                    <p className="text-xs text-muted-foreground">{description}</p>
+                 </div>
+            </div>
+            {hasItem(itemName) ? (
+                 <Button 
+                    onClick={() => onPurchase(itemName)}
+                    className="font-bold"
+                    variant={isEquipped ? 'secondary' : 'default'}
+                    disabled={isEquipped}
+                >
+                    {isEquipped ? 'Equipped' : 'Equip'}
+                </Button>
+            ) : (
+                <Button 
+                    onClick={() => onPurchase(itemName)}
+                    disabled={currentUser.score < cost}
+                    className="font-bold"
+                >
+                    {cost} Coins
+                </Button>
+            )}
+        </div>
+    );
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -433,23 +465,29 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                     
                     <TabsContent value="items">
                         <div className="grid gap-4 py-4">
-                            <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
-                                <div className="flex items-center gap-3">
-                                     <Shield className="w-8 h-8 text-blue-400" />
-                                     <div>
-                                        <p className="font-bold text-white">Protection Star</p>
-                                        <p className="text-xs text-muted-foreground">Prevents star loss on defeat.</p>
-                                     </div>
-                                </div>
-                                <Button 
-                                    onClick={() => onPurchase('protection_star')}
-                                    disabled={!canAfford}
-                                    className="font-bold"
-                                >
-                                    100 Coins
-                                </Button>
-                            </div>
-                             {/* More items can be added here */}
+                            <ShopItem 
+                                icon={<Sparkles className="w-8 h-8 text-orange-400" />}
+                                name="Fire Effect"
+                                description="Your tokens will burn with cosmic fire."
+                                cost={1000}
+                                itemName="fire_effect"
+                                isEquipped={currentUser.activeSkin === 'fire'}
+                            />
+                             <ShopItem 
+                                icon={<Car className="w-8 h-8 text-cyan-400" />}
+                                name="Car Skin"
+                                description="Your tokens become stylish cars."
+                                cost={5000}
+                                itemName="car_skin"
+                                isEquipped={currentUser.activeSkin === 'car'}
+                            />
+                             <ShopItem 
+                                icon={<Shield className="w-8 h-8 text-blue-400" />}
+                                name="Protection Star"
+                                description="Prevents star loss on defeat. (Consumable)"
+                                cost={100}
+                                itemName="protection_star"
+                            />
                         </div>
                     </TabsContent>
 

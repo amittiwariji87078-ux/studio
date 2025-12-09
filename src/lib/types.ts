@@ -10,6 +10,7 @@ export interface Player {
   uid: string;
   teamId?: number;
   membership?: User['membership'];
+  activeSkin?: User['activeSkin'];
 }
 
 export type TokenState = number[]; // Array of 4 token positions, -1 for base
@@ -49,6 +50,8 @@ export interface User {
     type: 'monthly' | 'weekly' | 'daily';
     expiresAt: number;
   };
+  inventory?: ('fire_effect' | 'car_skin')[];
+  activeSkin?: 'fire' | 'car';
 }
 
 export interface Rank {

@@ -329,38 +329,58 @@ export default function LudoGame() {
   const handlePurchase = (item: string) => {
     if (!currentUser) return;
     
-    switch(item) {
-        case 'protection_star':
-            if (currentUser.score < 100) {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Not enough coins!',
-                    description: 'You need at least 100 coins to buy a Protection Star.',
-                });
-                return;
+    const costMap: Record<string, number> = {
+        'protection_star': 100,
+        'fire_effect': 1000,
+        'car_skin': 5000,
+    };
+    const cost = costMap[item];
+
+    if (cost !== undefined) {
+        if (currentUser.score < cost) {
+            toast({
+                variant: 'destructive',
+                title: 'Not enough coins!',
+                description: `You need at least ${cost} coins to buy this item.`,
+            });
+            return;
+        }
+
+        const newScore = currentUser.score - cost;
+        let updates: Partial<User> = { score: newScore };
+        let toastTitle = 'Purchase Successful';
+        let toastDescription = '';
+
+        if (item === 'protection_star') {
+            updates.protectionStars = (currentUser.protectionStars || 0) + 1;
+            toastDescription = 'You bought 1 Protection Star!';
+        } else if (item === 'fire_effect') {
+            updates.inventory = [...(currentUser.inventory || []), 'fire_effect'];
+            updates.activeSkin = 'fire';
+            toastDescription = 'You unlocked and equipped the Fire Effect!';
+        } else if (item === 'car_skin') {
+            updates.inventory = [...(currentUser.inventory || []), 'car_skin'];
+            updates.activeSkin = 'car';
+            toastDescription = 'You unlocked and equipped the Car Skin!';
+        }
+        
+        updateUser(currentUser.uid, updates);
+        toast({ title: toastTitle, description: toastDescription });
+        return;
+    }
+
+    if (item === 'daily_trial_ad') {
+        // This is a placeholder for watching an ad
+        updateUser(currentUser.uid, {
+            membership: {
+                type: 'daily',
+                expiresAt: Date.now() + 24 * 60 * 60 * 1000 // 24 hours
             }
-            updateUser(currentUser.uid, {
-                score: currentUser.score - 100,
-                protectionStars: (currentUser.protectionStars || 0) + 1
-            });
-            toast({
-                title: 'Purchase Successful',
-                description: 'You bought 1 Protection Star!',
-            });
-            break;
-        case 'daily_trial_ad':
-            // This is a placeholder for watching an ad
-            updateUser(currentUser.uid, {
-                membership: {
-                    type: 'daily',
-                    expiresAt: Date.now() + 24 * 60 * 60 * 1000 // 24 hours
-                }
-            });
-            toast({
-                title: 'Daily Trial Activated!',
-                description: 'You have membership benefits for 24 hours.',
-            });
-            break;
+        });
+        toast({
+            title: 'Daily Trial Activated!',
+            description: 'You have membership benefits for 24 hours.',
+        });
     }
   };
 

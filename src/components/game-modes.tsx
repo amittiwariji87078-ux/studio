@@ -31,7 +31,7 @@ export default function GameModes({ onStartGame, onFriendMatchClick }: GameModes
         <div className="mt-8 grid grid-cols-2 gap-4">
             <Dialog>
                 <DialogTrigger asChild>
-                    <GameModeButton>
+                    <GameModeButton className="bg-gradient-to-b from-purple-500 to-purple-700 hover:from-purple-600 hover:to-purple-800">
                         <Bot className="mr-2" />
                         RANK MATCH
                     </GameModeButton>

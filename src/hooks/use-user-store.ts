@@ -44,6 +44,7 @@ const createBotUsers = (): Record<string, User> => {
                 expiresAt: Date.now() + 1000 * 60 * 60 * 24 * (Math.floor(Math.random() * 28) + 1) // Expires in 1-28 days
             } : undefined,
             sentRequests: [],
+            inventory: [],
         };
     });
     return bots;
@@ -103,6 +104,7 @@ export function useUserStore() {
       protectionStars: 0,
       friends: [],
       sentRequests: [],
+      inventory: [],
     };
     setUsers(prev => ({ ...prev, [uid]: newUser }));
     setCurrentUID(uid);

@@ -186,7 +186,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
 
         if (newPos === currentPos) return state; // No change in position means invalid move logic somewhere
 
-        if (newPos > 0 && newPos < PATH_LENGTH && !SAFE_ZONES.has(newPos)) {
+        if (newPos > 0 && newPos < FINISH_POSITION && !SAFE_ZONES.has(newPos)) {
             for (const p of state.players) {
                 if (p.id !== playerId && !p.deactivated && newTokens[p.id]) {
                     newTokens[p.id] = newTokens[p.id].map((pos: number) => {
@@ -372,4 +372,3 @@ export const useGameEngine = () => {
 
   return { state, dispatch, getPossibleMoves: getMoves };
 };
- 
