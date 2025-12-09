@@ -58,85 +58,75 @@
  
     --muted: 211 84% 20%;
     --muted-foreground: 215 20.2% 65.1%;
- 
-    --accent: 45 100% 64%;
-    --accent-foreground: 45 100% 10%;
- 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
- 
-    --border: 211 84% 16%;
-    --input: 211 84% 12%;
-    --ring: 217 100% 59%;
-
-    --p-red: 0 72% 58%;
-    --p-blue: 217 100% 59%;
-    --p-green: 147 62% 47%;
-    --p-yellow: 45 100% 64%;
   }
 }
- 
+
 @layer base {
-  * {
-    @apply border-border;
-  }
   body {
     @apply bg-background text-foreground;
   }
-}
 
-.lobby-bg {
-    background: radial-gradient(ellipse at bottom, hsl(var(--primary) / 0.2), transparent 60%),
-                linear-gradient(180deg, hsl(var(--background)), hsl(218, 95%, 10%));
-    min-height: 100vh;
-}
+  .game-bg {
+    background-color: hsl(218, 83%, 8%);
+  }
 
-.game-bg {
-    background: linear-gradient(180deg, hsl(var(--background)), hsl(218, 95%, 10%));
-    min-height: 100vh;
-}
+  .lobby-bg {
+      background: linear-gradient(-45deg, hsl(var(--p-red)), hsl(var(--p-yellow)), hsl(var(--p-blue)), hsl(var(--p-green)));
+      background-size: 400% 400%;
+      animation: gradient 15s ease infinite;
+  }
 
-@keyframes gold-shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
-}
+  @keyframes gradient {
+      0% {
+          background-position: 0% 50%;
+      }
+      50% {
+          background-position: 100% 50%;
+      }
+      100% {
+          background-position: 0% 50%;
+      }
+  }
+  
+  .golden-name {
+    background: linear-gradient(to right, #BF953F, #FCF6BA, #B38728, #FBF5B7, #AA771C);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 900;
+  }
 
-.golden-bg {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(110deg, #1a1a1a 0%, #2c2c2c 10%, #1a1a1a 20%);
-}
+  .golden-bg {
+      position: relative;
+      background-color: #0a0a0a;
+      overflow: hidden;
+  }
+  .golden-bg::before {
+      content: '';
+      position: absolute;
+      width: 200px;
+      height: 200%;
+      top: -50%;
+      left: -50%;
+      background: linear-gradient(0deg, transparent, #BF953F, #FCF6BA, #BF953F, transparent);
+      transform-origin: center;
+      animation: golden-animate 6s linear infinite;
+  }
 
-.golden-bg::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(
-        110deg,
-        transparent 20%,
-        hsl(var(--accent) / 0.3) 45%,
-        hsl(var(--accent) / 0.6) 50%,
-        hsl(var(--accent) / 0.3) 55%,
-        transparent 80%
-    );
-    background-size: 200% 100%;
-    animation: gold-shimmer 4s linear infinite;
-    z-index: 0;
-}
+  @keyframes golden-animate {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+  }
 
-.golden-bg > * {
+  .golden-bg > *:not(style) {
     position: relative;
     z-index: 1;
+    background: inherit; /* Inherits the card background, not the animation */
+  }
+
 }
 
-.golden-name {
-    background: linear-gradient(110deg, hsl(var(--accent)), #fde047, hsl(var(--accent)));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    font-weight: 900;
-    text-shadow: 0 1px 2px hsl(var(--accent) / 0.2);
+@layer components {
+  .token {
+    transform-style: preserve-3d;
+  }
 }
