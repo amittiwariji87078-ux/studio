@@ -82,6 +82,11 @@ export default function AviatorGame() {
     setHasBet(false);
   };
 
+  const planePosition = {
+    left: `${Math.min(90, (multiplier - 1) * 10)}%`,
+    bottom: `${Math.min(80, (multiplier - 1) * 10)}%`
+  };
+
   return (
     <div className="p-4 bg-black/20 rounded-lg">
       <div className="relative h-60 bg-gray-800/50 rounded-lg flex items-center justify-center overflow-hidden mb-4 border border-white/10">
@@ -99,12 +104,11 @@ export default function AviatorGame() {
                  <Plane 
                     className="absolute text-white transition-all duration-100" 
                     style={{ 
-                        left: `${Math.min(90, (multiplier/10) * 100)}%`, 
-                        bottom: `${Math.min(80, (multiplier/10) * 100)}%`,
+                        ...planePosition,
                         transform: 'rotate(-45deg) scale(2)'
                     }} 
                 />
-                <p className="text-6xl font-black text-white z-10">{multiplier.toFixed(2)}x</p>
+                <p className="text-6xl font-black text-white z-10 drop-shadow-lg">{multiplier.toFixed(2)}x</p>
             </>
         )}
       </div>

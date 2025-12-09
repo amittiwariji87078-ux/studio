@@ -9,23 +9,23 @@ import type { ColorTradingStatus } from '@/lib/types';
 import { Gem, BadgePercent } from 'lucide-react';
 
 const COLORS = [
-  { name: 'Red', multiplier: 2, className: 'bg-red-500' },
-  { name: 'Green', multiplier: 2, className: 'bg-green-500' },
-  { name: 'Purple', multiplier: 14, className: 'bg-purple-500' },
+  { name: 'Red', multiplier: 2, className: 'bg-red-500 hover:bg-red-600', icon: <BadgePercent /> },
+  { name: 'Green', multiplier: 2, className: 'bg-green-500 hover:bg-green-600', icon: <BadgePercent /> },
+  { name: 'Purple', multiplier: 14, className: 'bg-purple-500 hover:bg-purple-600', icon: <Gem /> },
 ];
 
 export default function ColorTrading() {
   const { currentUser, updateUser } = useUserStore();
   const [bets, setBets] = useState<Record<string, number>>({ Red: 0, Green: 0, Purple: 0 });
   const [status, setStatus] = useState<ColorTradingStatus>('betting');
-  const [countdown, setCountdown] = useState(30);
+  const [countdown, setCountdown] = useState(15);
   const [winningColor, setWinningColor] = useState<string | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const startCountdown = () => {
     setStatus('betting');
     setWinningColor(null);
-    let count = 30;
+    let count = 15;
     setCountdown(count);
     if (intervalRef.current) clearInterval(intervalRef.current);
     intervalRef.current = setInterval(() => {
@@ -48,7 +48,7 @@ export default function ColorTrading() {
   const spinWheel = () => {
     setStatus('spinning');
     const rand = Math.random() * 100;
-    const winner = rand < 2 ? 'Purple' : rand < 51 ? 'Red' : 'Green';
+    const winner = rand < 4 ? 'Purple' : rand < 52 ? 'Red' : 'Green'; // ~4% purple, ~48% red, ~48% green
     
     setTimeout(() => {
       setWinningColor(winner);
@@ -56,12 +56,10 @@ export default function ColorTrading() {
       
       let totalWinnings = 0;
       const winningBet = bets[winner];
-      if (winningBet > 0) {
+      if (winningBet > 0 && currentUser) {
         const colorInfo = COLORS.find(c => c.name === winner)!;
         totalWinnings = winningBet * colorInfo.multiplier;
-        if(currentUser) {
-            updateUser(currentUser.uid, { score: currentUser.score + totalWinnings });
-        }
+        updateUser(currentUser.uid, { score: currentUser.score + totalWinnings });
         toast({ title: "You Won!", description: `You won ${totalWinnings} coins on ${winner}!` });
       } else if (Object.values(bets).some(b => b > 0)) {
         toast({ title: "You Lost", description: "Better luck next time!", variant: 'destructive' });
@@ -79,13 +77,13 @@ export default function ColorTrading() {
       return;
     }
     updateUser(currentUser.uid, { score: currentUser.score - amount });
-    setBets(prev => ({ ...prev, [color]: prev[color] + amount }));
+    setBets(prev => ({ ...prev, [color]: (prev[color] || 0) + amount }));
   };
 
   return (
     <div className="p-4 bg-black/20 rounded-lg">
-       <div className="relative h-24 bg-gray-800/50 rounded-lg flex items-center justify-center overflow-hidden mb-4 border border-white/10">
-            {status === 'betting' && <h2 className="text-2xl font-black text-white">Place your bets! Ends in {countdown}s</h2>}
+       <div className="relative h-20 bg-gray-800/50 rounded-lg flex items-center justify-center overflow-hidden mb-4 border border-white/10">
+            {status === 'betting' && <h2 className="text-2xl font-black text-white">Place your bets! {countdown}s</h2>}
             {status === 'spinning' && <div className="text-2xl font-black text-white animate-pulse">Spinning...</div>}
             {status === 'finished' && (
                 <div className="text-center">
@@ -95,25 +93,46 @@ export default function ColorTrading() {
             )}
         </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        {COLORS.map(color => (
-          <div key={color.name} className={cn("p-4 rounded-lg flex flex-col items-center gap-2 border-2", status === 'finished' && winningColor === color.name ? 'border-yellow-400' : 'border-transparent', color.className)}>
-            <div className="text-center text-white font-bold">
-                 {color.name === 'Purple' ? <Gem/> : <BadgePercent />}
-                <p>{color.name}</p>
-                <p className="text-xs">x{color.multiplier}</p>
-            </div>
-            <p className="text-white font-bold text-sm">Bet: {bets[color.name]}</p>
-            <div className="flex gap-1">
-                {[10, 100, 1000].map(amount => (
-                    <Button key={amount} size="sm" variant="secondary" className="h-6 px-2 text-xs" onClick={() => handleBet(color.name, amount)} disabled={status !== 'betting'}>
-                        +{amount}
-                    </Button>
-                ))}
-            </div>
-          </div>
-        ))}
-      </div>
+        <div className='flex justify-center items-start gap-4'>
+            {COLORS.map(color => (
+                <div key={color.name} className="flex-1 max-w-xs">
+                    <button
+                        className={cn(
+                            "w-full h-24 rounded-lg flex flex-col items-center justify-center text-white font-bold transition-all duration-300",
+                            color.className,
+                            status === 'finished' && winningColor === color.name ? 'ring-4 ring-yellow-400' : 'ring-0',
+                            status !== 'betting' && 'opacity-70'
+                        )}
+                        onClick={() => handleBet(color.name, 10)}
+                        disabled={status !== 'betting'}
+                    >
+                        <div className="scale-125">{color.icon}</div>
+                        <p>x{color.multiplier}</p>
+                    </button>
+                    <p className="text-center text-white font-bold text-sm mt-2">Bet: {bets[color.name]}</p>
+                </div>
+            ))}
+        </div>
+
+        <div className="flex justify-center gap-2 mt-4">
+            {[10, 50, 100, 1000].map(amount => (
+                <Button key={amount} size="sm" variant="secondary" className="h-8 px-4 text-xs" onClick={() => {
+                    const lastBetColor = Object.keys(bets).find(k => bets[k] > 0);
+                    if (lastBetColor) handleBet(lastBetColor, amount);
+                    else toast({title: "Select a color first!", variant: 'destructive'})
+                }} disabled={status !== 'betting'}>
+                    +{amount}
+                </Button>
+            ))}
+             <Button size="sm" variant="destructive" className="h-8 px-4 text-xs" onClick={() => {
+                 if(!currentUser) return;
+                 const totalBet = Object.values(bets).reduce((a,b) => a + b, 0);
+                 updateUser(currentUser.uid, { score: currentUser.score + totalBet });
+                 setBets({ Red: 0, Green: 0, Purple: 0 });
+             }} disabled={status !== 'betting'}>
+                Clear
+            </Button>
+        </div>
     </div>
   );
 }
