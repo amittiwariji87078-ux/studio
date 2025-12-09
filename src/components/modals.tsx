@@ -315,42 +315,12 @@ export function MailboxModal({ isOpen, onClose, currentUser, onClaim, onClaimGif
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Mail/> Mailbox</DialogTitle>
         </DialogHeader>
-        <Tabs defaultValue="gifts" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="gifts">
-                    Gifts
-                    {unreadGifts > 0 && <span className="ml-2 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">{unreadGifts}</span>}
-                </TabsTrigger>
+        <Tabs defaultValue="daily" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="daily">Daily</TabsTrigger>
                 <TabsTrigger value="requests">Requests</TabsTrigger>
                 <TabsTrigger value="messages">Messages</TabsTrigger>
             </TabsList>
-            <TabsContent value="gifts">
-                <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
-                    {currentUser && currentUser.mail.gifts.length > 0 ? (
-                        currentUser.mail.gifts.slice().reverse().map(gift => (
-                            <div key={gift.id} className={cn("flex items-center justify-between p-2 rounded-lg", gift.claimed ? 'bg-white/5 opacity-60' : 'bg-yellow-400/10 border border-yellow-500/20')}>
-                                <div>
-                                    <p className="font-bold text-white">{gift.name}</p>
-                                    <p className="text-xs text-muted-foreground">From: {gift.from}</p>
-                                </div>
-                                <Button 
-                                    size="sm"
-                                    disabled={gift.claimed}
-                                    onClick={() => onClaimGift(gift.id)}
-                                >
-                                    {gift.claimed ? 'Claimed' : 'Claim'}
-                                </Button>
-                            </div>
-                        ))
-                    ) : (
-                        <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
-                            <GiftIcon className="w-8 h-8"/>
-                            <p>No gifts yet.</p>
-                        </div>
-                    )}
-                </div>
-            </TabsContent>
             <TabsContent value="daily">
                 {hasMembership ? (
                      <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
@@ -582,7 +552,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 isOwned={hasItem('car_skin')}
                             />
                              <ShopItem 
-                                icon={<Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} />}
+                                icon={<Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} unoptimized />}
                                 name="King Token"
                                 description="Rule the board with the King token."
                                 cost={2000}
@@ -591,7 +561,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 isOwned={hasItem('king')}
                             />
                              <ShopItem 
-                                icon={<Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} />}
+                                icon={<Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} unoptimized />}
                                 name="Diamond Token"
                                 description="Shine bright with the Diamond token."
                                 cost={2500}
@@ -1051,7 +1021,6 @@ export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: Myster
 
         setIsOpening(true);
         setRewards([]);
-        setShowCongrats(false);
         
         let wonRewards: SpinWheelItem[] = [];
 
@@ -1068,7 +1037,7 @@ export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: Myster
         }
         
         setShowCongrats(true);
-        await new Promise(res => setTimeout(res, 1500)); // Show congrats message
+        await new Promise(res => setTimeout(res, 1500)); 
         setShowCongrats(false);
         setRewards(wonRewards);
         
@@ -1106,38 +1075,46 @@ export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: Myster
         onClose();
     }
     
+    const renderContent = () => {
+        if (isOpening) {
+            return (
+                <div className="animate-in fade-in zoom-in-95">
+                    <h2 className="text-2xl font-black text-accent text-center">Congratulations!</h2>
+                </div>
+            );
+        }
+        
+        if (rewards.length > 0) {
+            return (
+                <div className="flex flex-col items-center gap-4 w-full">
+                    <div className="grid grid-cols-3 gap-4">
+                        {rewards.map((reward, i) => (
+                            <div key={i} className="flex flex-col items-center justify-center p-2 bg-white/5 rounded-lg animate-in fade-in zoom-in-90">
+                            {getIconForItem(reward)}
+                                <p className={cn("text-xs mt-1 text-center font-bold", reward.isGrand ? 'text-yellow-300' : 'text-white')}>{reward.label}</p>
+                            </div>
+                        ))}
+                    </div>
+                    <Button onClick={() => { setRewards([]); setIsOpening(false); }}>OK</Button>
+                </div>
+            );
+        }
+
+        return (
+            <div className={cn("relative transition-transform duration-500 hover:scale-110 cursor-pointer")}>
+                <Box className="w-32 h-32 text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]" />
+            </div>
+        );
+    }
+    
     return (
-         <Dialog open={isOpen} onOpenChange={(open) => { if(!isOpening) resetAndClose() }}>
+         <Dialog open={isOpen} onOpenChange={(open) => { if(!isOpening && rewards.length === 0) resetAndClose() }}>
             <DialogContent className="sm:max-w-md bg-card border-border">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2"><Box /> Mystery Box</DialogTitle>
                 </DialogHeader>
                 <div className="my-8 flex flex-col items-center justify-center min-h-[200px]">
-                    {!isOpening && rewards.length === 0 && (
-                        <div className={cn("relative transition-transform duration-500 hover:scale-110 cursor-pointer")}>
-                            <Box className="w-32 h-32 text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]" />
-                        </div>
-                    )}
-
-                    {isOpening && showCongrats && (
-                        <div className="animate-in fade-in zoom-in-95">
-                            <h2 className="text-2xl font-black text-accent text-center">Congratulations!</h2>
-                        </div>
-                    )}
-                    
-                    {rewards.length > 0 && !showCongrats && (
-                        <div className="flex flex-col items-center gap-4">
-                            <div className="grid grid-cols-3 gap-4">
-                                {rewards.map((reward, i) => (
-                                    <div key={i} className="flex flex-col items-center justify-center p-2 bg-white/5 rounded-lg animate-in fade-in zoom-in-90">
-                                    {getIconForItem(reward)}
-                                        <p className={cn("text-xs mt-1 text-center font-bold", reward.isGrand ? 'text-yellow-300' : 'text-white')}>{reward.label}</p>
-                                    </div>
-                                ))}
-                            </div>
-                            <Button onClick={() => { setRewards([]); setIsOpening(false); }}>OK</Button>
-                        </div>
-                    )}
+                    {renderContent()}
                 </div>
                  <DialogFooter>
                     <Button onClick={() => handleOpen(100, 1)} disabled={isOpening || rewards.length > 0}>Open x1 (100 Coins)</Button>

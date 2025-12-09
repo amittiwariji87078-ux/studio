@@ -115,3 +115,6 @@ export interface CollectionItem {
     type: 'token-skin' | 'effect';
     imageUrl?: string;
 }
+
+export type AviatorStatus = "waiting" | "betting" | "playing" | "crashed";
+export type ColorTradingStatus = "betting" | "spinning" | "finished";

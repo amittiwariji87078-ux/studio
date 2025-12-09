@@ -221,6 +221,37 @@ export function useUserStore() {
     setCurrentUID(defaultUID);
   }, [users]);
   
+  const grantAdminGift = useCallback((recipientUid: string, items: Omit<Gift, 'id' | 'claimed' | 'from'>[]) => {
+      setUsers(prev => {
+          const recipient = prev[recipientUid];
+          if (!recipient) return prev;
+          
+          let updatedUser = { ...recipient };
+
+          items.forEach(item => {
+              if (item.type === 'resource' && item.amount) {
+                  if (item.id.includes('coin')) {
+                      updatedUser.score = (updatedUser.score || 0) + item.amount;
+                  } else if (item.id.includes('star')) {
+                      updatedUser.protectionStars = (updatedUser.protectionStars || 0) + item.amount;
+                  }
+              } else if (item.type === 'membership' && item.duration) {
+                  const now = Date.now();
+                  const durations: { [key in 'daily' | 'weekly' | 'monthly']: number } = { 'daily': 1, 'weekly': 7, 'monthly': 30 };
+                  const extension = durations[item.duration] * 24 * 60 * 60 * 1000;
+                  const currentExpiry = (updatedUser.membership && updatedUser.membership.expiresAt > now) ? updatedUser.membership.expiresAt : now;
+                  updatedUser.membership = { type: item.duration, expiresAt: currentExpiry + extension };
+              } else if (item.type === 'skin' && item.skinId) {
+                  if (!updatedUser.inventory?.includes(item.skinId)) {
+                      updatedUser.inventory = [...(updatedUser.inventory || []), item.skinId];
+                  }
+              }
+          });
+
+          return { ...prev, [recipientUid]: updatedUser };
+      });
+  }, []);
+
   const sendGift = useCallback((recipientUid: string, items: Omit<Gift, 'id' | 'claimed' | 'from'>[]) => {
       setUsers(prev => {
           const recipient = prev[recipientUid];
@@ -300,7 +331,7 @@ export function useUserStore() {
             if (!updatedUser.inventory?.includes(giftToClaim.skinId)) {
                 updatedUser.inventory = [...(updatedUser.inventory || []), giftToClaim.skinId];
             }
-            updatedUser.activeSkin = giftToClaim.skinId === 'fire_effect' ? 'fire' : 'car';
+            updatedUser.activeSkin = giftToClaim.skinId;
         }
 
         return { ...prev, [uid]: updatedUser };
@@ -341,6 +372,7 @@ export function useUserStore() {
     updateUser,
     createUser,
     addFriend,
+    grantAdminGift,
     addSentRequest,
     logout,
     sendGift,

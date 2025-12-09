@@ -11,6 +11,7 @@ import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
 import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, MysteryBoxModal, AdminCoinModal } from '@/components/modals';
+import TradingHub from '@/components/trading-hub';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
@@ -185,7 +186,7 @@ const useAudio = () => {
 export default function LudoGame() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [viewingProfile, setViewingProfile] = useState<User | null>(null);
-  const { users, currentUser, updateUser, addFriend, addSentRequest, logout, sendGift, claimGift } = useUserStore();
+  const { users, currentUser, updateUser, addFriend, grantAdminGift, addSentRequest, logout, sendGift, claimGift } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
   const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
@@ -198,6 +199,7 @@ export default function LudoGame() {
   const [isAdminCoinModalOpen, setAdminCoinModalOpen] = useState(false);
   const [isCollectionModalOpen, setCollectionModalOpen] = useState(false);
   const [isMysteryBoxModalOpen, setMysteryBoxModalOpen] = useState(false);
+  const [isTradingHubOpen, setTradingHubOpen] = useState(false);
   const [claimedGift, setClaimedGift] = useState<Gift | null>(null);
   const [friendLobbyPlayers, setFriendLobbyPlayers] = useState<(User | null)[]>([null, null, null, null]);
   const { toast } = useToast();
@@ -505,7 +507,7 @@ export default function LudoGame() {
           toast({ variant: 'destructive', title: "User not found" });
           return;
       }
-      sendGift(recipientUid, items);
+      grantAdminGift(recipientUid, items);
       toast({ title: `Gift sent to ${recipient.name}!`});
   };
 
@@ -567,6 +569,7 @@ export default function LudoGame() {
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onCollectionClick={() => { setCollectionModalOpen(true); playSound('click'); }}
                   onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
+                  onTradingClick={() => { setTradingHubOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
                 <GameModes onStartGame={handleStartGame} />
@@ -618,6 +621,7 @@ export default function LudoGame() {
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onCollectionClick={() => { setCollectionModalOpen(true); playSound('click'); }}
                   onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
+                  onTradingClick={() => { setTradingHubOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
                 <GameModes onStartGame={handleStartGame} />
@@ -704,6 +708,10 @@ export default function LudoGame() {
         onClose={() => setMysteryBoxModalOpen(false)}
         onOpen={handleOpenMysteryBox}
         currentUser={currentUser}
+      />
+      <TradingHub
+        isOpen={isTradingHubOpen}
+        onClose={() => setTradingHubOpen(false)}
       />
     </div>
   );
