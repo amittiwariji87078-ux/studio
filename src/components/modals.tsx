@@ -13,9 +13,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
-import type { User, Gift } from '@/lib/types';
+import type { User, Gift, SpinWheelItem, CollectionItem } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck, Briefcase, Coins } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -522,6 +522,29 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
             )}
         </div>
     );
+    
+     const BoosterItem = ({ name, description, cost, itemName }: { name: string, description: string, cost: number, itemName: string }) => {
+        const booster = currentUser.activeBoosters?.[itemName];
+        const isActive = booster && booster > Date.now();
+        return (
+            <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
+                <div className="flex items-center gap-3">
+                     <Coins className="w-8 h-8 text-yellow-400" />
+                     <div>
+                        <p className="font-bold text-white">{name}</p>
+                        <p className="text-xs text-muted-foreground">{description}</p>
+                     </div>
+                </div>
+                {isActive ? (
+                    <Countdown to={booster} onEnd={() => setForceUpdate(Date.now())} />
+                ) : (
+                     <Button onClick={() => onPurchase(itemName)} disabled={(currentUser.score || 0) < cost} className="font-bold">
+                        {cost} Coins
+                    </Button>
+                )}
+            </div>
+        );
+    };
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -531,8 +554,9 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                 </DialogHeader>
 
                 <Tabs defaultValue="items" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
+                    <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="items">Items</TabsTrigger>
+                        <TabsTrigger value="boosters">Boosters</TabsTrigger>
                         <TabsTrigger value="lifelines">Lifelines</TabsTrigger>
                         <TabsTrigger value="memberships">Memberships</TabsTrigger>
                     </TabsList>
@@ -564,6 +588,22 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                             />
                         </div>
                     </TabsContent>
+                     <TabsContent value="boosters">
+                        <div className="grid gap-4 py-4">
+                            <BoosterItem
+                                name="50% Coin Boost"
+                                description="Get 50% more coins from games for 24h."
+                                cost={100}
+                                itemName="50_percent_coin_boost"
+                            />
+                            <BoosterItem
+                                name="100% Coin Boost"
+                                description="Get 100% more coins from games for 24h."
+                                cost={200}
+                                itemName="100_percent_coin_boost"
+                            />
+                        </div>
+                    </TabsContent>
 
                     <TabsContent value="lifelines">
                         <div className="grid gap-4 py-4">
@@ -571,7 +611,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 icon={<Zap className="w-8 h-8 text-yellow-400" />}
                                 name="Extra Move"
                                 description="Choose your dice number (1-6)."
-                                cost={250}
+                                cost={50}
                                 itemName="extra_move"
                                 isLifeline
                             />
@@ -579,7 +619,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 icon={<ShieldCheck className="w-8 h-8 text-green-400" />}
                                 name="Shield"
                                 description="Your tokens are safe for 20 seconds."
-                                cost={500}
+                                cost={50}
                                 itemName="shield"
                                 isLifeline
                             />
@@ -587,7 +627,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 icon={<Dices className="w-8 h-8 text-purple-400" />}
                                 name="Extra Roll"
                                 description="Get an extra dice roll in your turn."
-                                cost={300}
+                                cost={50}
                                 itemName="extra_roll"
                                 isLifeline
                             />
@@ -790,4 +830,200 @@ export function ClaimRewardModal({ isOpen, onClose, gift }: ClaimRewardModalProp
             </DialogContent>
         </Dialog>
     );
+}
+
+// Collection Modal
+interface CollectionModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    currentUser: User | null;
+}
+
+export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModalProps) {
+    const { updateUser } = useUserStore();
+    const { toast } = useToast();
+    
+    if (!currentUser) return null;
+
+    const handleEquip = (itemId: string, itemType: 'skin' | 'effect') => {
+        if (itemType === 'skin') {
+            updateUser(currentUser.uid, { activeSkin: itemId as 'fire' | 'car' });
+            toast({ title: "Skin Equipped!" });
+        }
+    };
+    
+    const tokenSkins: CollectionItem[] = [
+        { id: 'default', name: 'Default Token', type: 'token-skin', imageUrl: 'https://i.ibb.co/VMy42dD/rank-1-local.png' },
+        { id: 'car', name: 'Car', type: 'token-skin', imageUrl: 'https://i.ibb.co/gDFsC22/rank-3-superhero.png' },
+        { id: 'king', name: 'King', type: 'token-skin', imageUrl: 'https://i.ibb.co/JqDgv7w/rank-4-master.png' },
+        { id: 'diamond', name: 'Diamond', type: 'token-skin', imageUrl: 'https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png' },
+    ];
+    const effects: CollectionItem[] = [
+        { id: 'default', name: 'No Effect', type: 'effect' },
+        { id: 'fire', name: 'Fire Effect', type: 'effect' },
+    ];
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-lg bg-card border-border">
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2"><Briefcase /> Collection</DialogTitle>
+                </DialogHeader>
+                <Tabs defaultValue="tokens" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="tokens">Tokens</TabsTrigger>
+                        <TabsTrigger value="effects">Effects</TabsTrigger>
+                        <TabsTrigger value="items">Items</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="tokens">
+                         <div className="grid grid-cols-3 gap-4 py-4">
+                            {tokenSkins.map(skin => (
+                                <div key={skin.id} className="flex flex-col items-center gap-2">
+                                    <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex items-center justify-center", currentUser.activeSkin === skin.id && "ring-2 ring-accent")}>
+                                        {skin.imageUrl ? <Image src={skin.imageUrl} alt={skin.name} width={64} height={64} /> : <div className="w-16 h-16 rounded-full bg-primary" />}
+                                    </div>
+                                    <Button size="sm" disabled={currentUser.activeSkin === skin.id} onClick={() => handleEquip(skin.id, 'skin')}>
+                                        {currentUser.activeSkin === skin.id ? 'Equipped' : 'Equip'}
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    </TabsContent>
+                     <TabsContent value="effects">
+                         <div className="grid grid-cols-3 gap-4 py-4">
+                            {effects.map(effect => (
+                                <div key={effect.id} className="flex flex-col items-center gap-2">
+                                    <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex items-center justify-center", currentUser.activeSkin === effect.id && "ring-2 ring-accent")}>
+                                        <div className="w-16 h-16 rounded-full bg-primary" />
+                                    </div>
+                                    <Button size="sm" disabled={currentUser.activeSkin === effect.id} onClick={() => handleEquip(effect.id, 'effect')}>
+                                        {currentUser.activeSkin === effect.id ? 'Equipped' : 'Equip'}
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="items">
+                        <div className="space-y-2 py-4">
+                            <div className="flex justify-between items-center bg-white/5 p-2 rounded-lg">
+                                <span className="font-bold">Coins</span>
+                                <span>{currentUser.score}</span>
+                            </div>
+                             <div className="flex justify-between items-center bg-white/5 p-2 rounded-lg">
+                                <span className="font-bold">Protection Stars</span>
+                                <span>{currentUser.protectionStars}</span>
+                            </div>
+                        </div>
+                    </TabsContent>
+                </Tabs>
+                <DialogFooter>
+                    <Button variant="outline" onClick={onClose}>Close</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+// Spin Wheel Modal
+const spinItems: SpinWheelItem[] = [
+    { type: 'coins', value: 100, label: '100 Coins' },
+    { type: 'lifeline', value: 'extra_move', label: 'Extra Move' },
+    { type: 'token-skin', value: 'king', label: 'King Token', isGrand: true },
+    { type: 'coins', value: 500, label: '500 Coins' },
+    { type: 'lifeline', value: 'shield', label: 'Shield' },
+    { type: 'effect', value: 'fire', label: 'Fire Effect', isGrand: true },
+    { type: 'coins', value: 200, label: '200 Coins' },
+    { type: 'lifeline', value: 'extra_roll', label: 'Extra Roll' },
+    { type: 'token-skin', value: 'diamond', label: 'Diamond Token', isGrand: true },
+     { type: 'coins', value: 1000, label: '1000 Coins', isGrand: true },
+];
+
+interface SpinWheelModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onSpin: (cost: number) => boolean;
+    currentUser: User | null;
+}
+
+export function SpinWheelModal({ isOpen, onClose, onSpin, currentUser }: SpinWheelModalProps) {
+    const [isSpinning, setIsSpinning] = useState(false);
+    const [resultIndex, setResultIndex] = useState<number | null>(null);
+    const { updateUser } = useUserStore();
+    const { toast } = useToast();
+
+    const handleSpin = (cost: number, spins: number) => {
+        if (!currentUser || isSpinning) return;
+        if (!onSpin(cost)) return;
+
+        setIsSpinning(true);
+        setResultIndex(null);
+
+        // Simulate spinning
+        let spinCount = 0;
+        const interval = setInterval(() => {
+            setResultIndex(Math.floor(Math.random() * spinItems.length));
+            spinCount++;
+            if (spinCount > 20) { // Spin for a bit
+                clearInterval(interval);
+                const finalIndex = Math.floor(Math.random() * spinItems.length);
+                setResultIndex(finalIndex);
+
+                // Handle reward
+                 setTimeout(() => {
+                    const reward = spinItems[finalIndex];
+                    let updatedData: Partial<User> = {};
+                    
+                    if (reward.type === 'coins') {
+                        updatedData.score = (currentUser.score || 0) + reward.value;
+                    } else if (reward.type === 'lifeline') {
+                        const newLifelines = { ...currentUser.lifelines };
+                        if (reward.value === 'extra_move') newLifelines.extraMoves++;
+                        if (reward.value === 'shield') newLifelines.shields++;
+                        if (reward.value === 'extra_roll') newLifelines.extraRolls++;
+                        updatedData.lifelines = newLifelines;
+                    } else if (reward.type === 'token-skin' || reward.type === 'effect') {
+                        const inventory = currentUser.inventory || [];
+                        if (!inventory.includes(reward.value)) {
+                            updatedData.inventory = [...inventory, reward.value];
+                        }
+                    }
+                    
+                    updateUser(currentUser.uid, updatedData);
+
+                    toast({
+                        title: "You Won!",
+                        description: `You received: ${reward.label}`,
+                    });
+                    
+                    setIsSpinning(false);
+                }, 500);
+            }
+        }, 100);
+    };
+
+    return (
+         <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-md bg-card border-border">
+                <DialogHeader>
+                    <DialogTitle>Spin the Wheel!</DialogTitle>
+                </DialogHeader>
+                <div className="relative my-8 flex items-center justify-center">
+                    <div className="w-64 h-64 border-8 border-yellow-400 rounded-full flex items-center justify-center transition-transform duration-[3000ms] ease-out" style={{ transform: `rotate(${isSpinning ? 3600 + (resultIndex || 0) * (360 / spinItems.length) : 0}deg)`}}>
+                        {spinItems.map((item, index) => (
+                            <div key={index} className="absolute w-1/2 h-1/2 origin-bottom-right" style={{ transform: `rotate(${index * (360 / spinItems.length)}deg)` }}>
+                                <div className={cn("w-full h-full text-center text-xs flex items-center justify-center font-bold", item.isGrand ? "text-yellow-400" : "text-white")} style={{ transform: `skewX(-${90 - (360/spinItems.length)}deg) rotate(-${(360/spinItems.length)/2}deg)`}}>
+                                    {item.label}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                     <div className="absolute top-[-10px] w-0 h-0 border-l-8 border-l-transparent border-r-8 border-r-transparent border-t-8 border-t-red-500"></div>
+                </div>
+                 <DialogFooter>
+                    <Button onClick={() => handleSpin(100, 1)} disabled={isSpinning}>Spin x1 (100 Coins)</Button>
+                    <Button onClick={() => handleSpin(1000, 10)} disabled={isSpinning}>Spin x10 (1000 Coins)</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
 }

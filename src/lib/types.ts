@@ -65,19 +65,22 @@ export interface User {
     type: 'monthly' | 'weekly' | 'daily';
     expiresAt: number;
   };
-  inventory?: ('fire_effect' | 'car_skin' | 'protection_star' | 'extra_move' | 'shield' | 'extra_roll')[];
+  inventory?: ('fire_effect' | 'car_skin' | 'protection_star' | 'extra_move' | 'shield' | 'extra_roll' | 'king' | 'diamond')[];
   lifelines: {
     extraMoves: number;
     shields: number;
     extraRolls: number;
   };
-  activeSkin?: 'fire' | 'car';
+  activeSkin?: 'fire' | 'car' | 'default' | 'king' | 'diamond';
   lastCoinClaim?: number;
   lastStarClaim?: number;
   mail: {
     gifts: Gift[];
   };
   lastGameRewardClaimed?: number;
+  activeBoosters?: {
+    [boosterId: string]: number; // key is booster id, value is expiry timestamp
+  };
 }
 
 export interface Rank {
@@ -97,3 +100,17 @@ export interface PossibleMove {
 export type Screen = 'splash' | 'lobby' | 'game' | 'profile' | 'leaderboard' | 'friend-lobby';
 
 export type Lifeline = 'extra_move' | 'shield' | 'extra_roll';
+
+export interface SpinWheelItem {
+    type: 'coins' | 'lifeline' | 'token-skin' | 'effect';
+    value: number | string;
+    label: string;
+    isGrand?: boolean;
+}
+
+export interface CollectionItem {
+    id: string;
+    name: string;
+    type: 'token-skin' | 'effect';
+    imageUrl?: string;
+}

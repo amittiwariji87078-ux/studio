@@ -10,7 +10,7 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal } from '@/components/modals';
+import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, SpinWheelModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
@@ -41,7 +41,7 @@ const useAudio = () => {
         };
     }, [audioCtx]);
 
-    const playSound = useCallback((type: 'roll' | 'move' | 'kill' | 'win' | 'click' | 'error' | 'gift' | 'shield') => {
+    const playSound = useCallback((type: 'roll' | 'move' | 'kill' | 'win' | 'click' | 'error' | 'gift' | 'shield' | 'spin') => {
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
         
@@ -87,6 +87,20 @@ const useAudio = () => {
                 g.connect(audioCtx.destination);
                 o.start();
                 o.stop(now + 0.2);
+                break;
+            }
+             case 'spin': {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(200, now);
+                o.frequency.linearRampToValueAtTime(1200, now + 0.5);
+                g.gain.setValueAtTime(0.1, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start(now);
+                o.stop(now + 0.5);
                 break;
             }
             case 'win': {
@@ -181,6 +195,8 @@ export default function LudoGame() {
   const [isRedeemCodeModalOpen, setRedeemCodeModalOpen] = useState(false);
   const [isRankModalOpen, setRankModalOpen] = useState(false);
   const [isAdminGiftModalOpen, setAdminGiftModalOpen] = useState(false);
+  const [isCollectionModalOpen, setCollectionModalOpen] = useState(false);
+  const [isSpinWheelModalOpen, setSpinWheelModalOpen] = useState(false);
   const [claimedGift, setClaimedGift] = useState<Gift | null>(null);
   const [friendLobbyPlayers, setFriendLobbyPlayers] = useState<(User | null)[]>([null, null, null, null]);
   const { toast } = useToast();
@@ -232,13 +248,17 @@ export default function LudoGame() {
     
     // Add 100 coins for finishing a game
     if (currentUser && (!currentUser.lastGameRewardClaimed || Date.now() - currentUser.lastGameRewardClaimed > 1000 * 60)) {
+        let coinGain = 100;
+        if(currentUser.activeBoosters?.['50_percent_coin_boost']) coinGain *= 1.5;
+        if(currentUser.activeBoosters?.['100_percent_coin_boost']) coinGain *= 2;
+
         updateUser(currentUser.uid, { 
-            score: (currentUser.score || 0) + 100,
+            score: (currentUser.score || 0) + Math.round(coinGain),
             lastGameRewardClaimed: Date.now(),
         });
         toast({
             title: "Game Finished!",
-            description: "+100 coins for completing the game.",
+            description: `+${Math.round(coinGain)} coins for completing the game.`,
         });
     }
 
@@ -364,18 +384,20 @@ export default function LudoGame() {
         'protection_star': 100,
         'fire_effect': 1000,
         'car_skin': 5000,
-        'extra_move': 250,
-        'shield': 500,
-        'extra_roll': 300,
+        'extra_move': 50,
+        'shield': 50,
+        'extra_roll': 50,
+        '50_percent_coin_boost': 100,
+        '100_percent_coin_boost': 200,
     };
     const cost = costMap[item as keyof typeof costMap];
 
-    if ((currentUser.score || 0) < cost) {
+    if (cost !== undefined && (currentUser.score || 0) < cost) {
         toast({ variant: 'destructive', title: 'Not enough coins!', description: `You need at least ${cost} coins to buy this item.` });
         return;
     }
 
-    const newScore = (currentUser.score || 0) - cost;
+    const newScore = (currentUser.score || 0) - (cost || 0);
     let description = '';
     let updatedData: Partial<User> = { score: newScore };
 
@@ -404,6 +426,11 @@ export default function LudoGame() {
             expiresAt: Date.now() + 24 * 60 * 60 * 1000 // 24 hours
         };
         description = 'You have membership benefits for 24 hours.';
+    } else if (item === '50_percent_coin_boost' || item === '100_percent_coin_boost') {
+        const newBoosters = { ...(currentUser.activeBoosters || {}) };
+        newBoosters[item] = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
+        updatedData.activeBoosters = newBoosters;
+        description = `You activated a ${item.split('_')[0]}% coin boost for 24 hours!`;
     }
 
     updateUser(currentUser.uid, updatedData);
@@ -463,6 +490,17 @@ export default function LudoGame() {
         setClaimedGift(gift);
     }
   };
+  
+  const handleSpin = (cost: number) => {
+     if (!currentUser) return;
+     if (currentUser.score < cost) {
+         toast({ title: "Not enough coins!", variant: "destructive" });
+         return false;
+     }
+     updateUser(currentUser.uid, { score: currentUser.score - cost });
+     playSound('spin');
+     return true;
+  }
 
   if (isInitialLoad) {
     return <SplashScreen />;
@@ -486,6 +524,8 @@ export default function LudoGame() {
                   onShopClick={() => { setShopModalOpen(true); playSound('click'); }}
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
+                  onCollectionClick={() => { setCollectionModalOpen(true); playSound('click'); }}
+                  onSpinClick={() => { setSpinWheelModalOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
                 <GameModes onStartGame={handleStartGame} onFriendMatchClick={() => setScreen('friend-lobby')} />
@@ -535,6 +575,8 @@ export default function LudoGame() {
                   onShopClick={() => { setShopModalOpen(true); playSound('click'); }}
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
+                  onCollectionClick={() => { setCollectionModalOpen(true); playSound('click'); }}
+                  onSpinClick={() => { setSpinWheelModalOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
                 <GameModes onStartGame={handleStartGame} onFriendMatchClick={() => setScreen('friend-lobby')} />
@@ -604,6 +646,17 @@ export default function LudoGame() {
        <RankModal
         isOpen={isRankModalOpen}
         onClose={() => setRankModalOpen(false)}
+        currentUser={currentUser}
+      />
+      <CollectionModal
+        isOpen={isCollectionModalOpen}
+        onClose={() => setCollectionModalOpen(false)}
+        currentUser={currentUser}
+      />
+      <SpinWheelModal
+        isOpen={isSpinWheelModalOpen}
+        onClose={() => setSpinWheelModalOpen(false)}
+        onSpin={handleSpin}
         currentUser={currentUser}
       />
     </div>

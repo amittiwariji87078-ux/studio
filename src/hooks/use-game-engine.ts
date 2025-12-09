@@ -26,7 +26,7 @@ type GameAction =
   | { type: 'RESET_GAME' }
   | { type: 'SET_AI_DIFFICULTY'; difficulty: 'easy' | 'normal' | 'hard' }
   | { type: 'START_TURN_TIMER' }
-  | { type: 'GAME_OVER_REWARD' }
+  | { type: 'GAME_OVER_REWARD'; coinBoosters: User['activeBoosters'] }
   | { type: 'CLEAR_TURN_TIMER' }
   | { type: 'ACTIVATE_SHIELD'; playerId: number }
   | { type: 'DEACTIVATE_SHIELD'; playerId: number }
@@ -167,8 +167,16 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
       const humanPlayer = state.players.find(p => p.isHuman);
       if (!humanPlayer) return state;
 
+      let coinGain = 100;
+      if (action.coinBoosters?.['50_percent_coin_boost'] && action.coinBoosters['50_percent_coin_boost'] > Date.now()) {
+          coinGain *= 1.5;
+      }
+      if (action.coinBoosters?.['100_percent_coin_boost'] && action.coinBoosters['100_percent_coin_boost'] > Date.now()) {
+          coinGain *= 2;
+      }
+
       const newScores = {...state.scores};
-      newScores[humanPlayer.id] = (newScores[humanPlayer.id] || 0) + 100;
+      newScores[humanPlayer.id] = (newScores[humanPlayer.id] || 0) + Math.round(coinGain);
       
       return { ...state, scores: newScores };
     }
@@ -237,11 +245,6 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             if(activePlayers.length <= 1) {
                 const winner = state.players.find(p => p.id === playerId);
                  let finalState = { ...state, winner, tokens: newTokens, scores: newScores, captures: newCaptures, turnTimer: null };
-                // Add game-over reward
-                 const humanPlayer = finalState.players.find(p => p.isHuman);
-                 if (humanPlayer) {
-                    finalState.scores[humanPlayer.id] = (finalState.scores[humanPlayer.id] || 0) + 100;
-                 }
                  return finalState;
             }
         }
