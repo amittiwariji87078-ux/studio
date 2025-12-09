@@ -13,14 +13,17 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
-import type { User } from '@/lib/types';
+import type { User, Gift } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift, Clock, Gem, PlayCircle, Edit, Car, Sparkles, Crown, LogOut } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, Crown, LogOut, Send } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { RANKS, getRank } from '@/lib/rank-constants';
+import { useToast } from '@/hooks/use-toast';
+import { Checkbox } from './ui/checkbox';
+
 
 const availableAvatars = [
     'https://i.pravatar.cc/150?u=a',
@@ -290,12 +293,15 @@ interface MailboxModalProps {
   onClose: () => void;
   currentUser: User | null;
   onClaim: (type: 'coins' | 'stars') => void;
+  onClaimGift: (giftId: string) => void;
 }
 
-export function MailboxModal({ isOpen, onClose, currentUser, onClaim }: MailboxModalProps) {
+export function MailboxModal({ isOpen, onClose, currentUser, onClaim, onClaimGift }: MailboxModalProps) {
     const hasMembership = currentUser?.membership && currentUser.membership.expiresAt > Date.now();
     const canClaimCoins = !currentUser?.lastCoinClaim || Date.now() - currentUser.lastCoinClaim > 24 * 60 * 60 * 1000;
     const canClaimStars = !currentUser?.lastStarClaim || Date.now() - currentUser.lastStarClaim > 24 * 60 * 60 * 1000;
+    
+    const unreadGifts = currentUser?.mail.gifts.filter(g => !g.claimed).length || 0;
     
     const getTimeToNextClaim = (lastClaim: number | undefined) => {
         if (!lastClaim) return 0;
@@ -309,12 +315,42 @@ export function MailboxModal({ isOpen, onClose, currentUser, onClaim }: MailboxM
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Mail/> Mailbox</DialogTitle>
         </DialogHeader>
-        <Tabs defaultValue="daily" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+        <Tabs defaultValue="gifts" className="w-full">
+            <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="gifts">
+                    Gifts
+                    {unreadGifts > 0 && <span className="ml-2 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">{unreadGifts}</span>}
+                </TabsTrigger>
                 <TabsTrigger value="daily">Daily</TabsTrigger>
                 <TabsTrigger value="requests">Requests</TabsTrigger>
                 <TabsTrigger value="messages">Messages</TabsTrigger>
             </TabsList>
+            <TabsContent value="gifts">
+                <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
+                    {currentUser && currentUser.mail.gifts.length > 0 ? (
+                        currentUser.mail.gifts.slice().reverse().map(gift => (
+                            <div key={gift.id} className={cn("flex items-center justify-between p-2 rounded-lg", gift.claimed ? 'bg-white/5 opacity-60' : 'bg-yellow-400/10 border border-yellow-500/20')}>
+                                <div>
+                                    <p className="font-bold text-white">{gift.name}</p>
+                                    <p className="text-xs text-muted-foreground">From: {gift.from}</p>
+                                </div>
+                                <Button 
+                                    size="sm"
+                                    disabled={gift.claimed}
+                                    onClick={() => onClaimGift(gift.id)}
+                                >
+                                    {gift.claimed ? 'Claimed' : 'Claim'}
+                                </Button>
+                            </div>
+                        ))
+                    ) : (
+                        <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
+                            <GiftIcon className="w-8 h-8"/>
+                            <p>No gifts yet.</p>
+                        </div>
+                    )}
+                </div>
+            </TabsContent>
             <TabsContent value="daily">
                 {hasMembership ? (
                      <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
@@ -347,7 +383,7 @@ export function MailboxModal({ isOpen, onClose, currentUser, onClaim }: MailboxM
                     </div>
                 ) : (
                      <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
-                        <Gift className="w-8 h-8"/>
+                        <GiftIcon className="w-8 h-8"/>
                         <p>No daily rewards available.</p>
                         <p className="text-xs">Purchase a membership to receive daily gifts!</p>
                     </div>
@@ -580,7 +616,7 @@ export function RedeemCodeModal({ isOpen, onClose, onRedeem }: RedeemCodeModalPr
     const handleRedeem = () => {
         if(code.trim()) {
             onRedeem(code.trim());
-            setCode('');
+            // Don't clear code on failure, do it on success in parent
         }
     };
 
@@ -588,7 +624,7 @@ export function RedeemCodeModal({ isOpen, onClose, onRedeem }: RedeemCodeModalPr
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-[425px] bg-card border-border">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Gift /> Redeem Code</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><GiftIcon /> Redeem Code</DialogTitle>
                     <DialogDescription>
                         Enter a unique code to receive a reward.
                     </DialogDescription>
@@ -614,5 +650,121 @@ export function RedeemCodeModal({ isOpen, onClose, onRedeem }: RedeemCodeModalPr
     );
 }
 
+interface AdminGiftModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onSend: (recipientUid: string, items: { id: string; name: string; amount?: number, type?: 'monthly' | 'weekly' | 'daily' }[]) => void;
+    currentUser: User;
+}
+
+const giftableItems = [
+    { id: '1000_coins', name: '1,000 Coins', type: 'resource' },
+    { id: '10000_coins', name: '10,000 Coins', type: 'resource' },
+    { id: '10_stars', name: '10 Stars', type: 'resource' },
+    { id: '100_stars', name: '100 Stars', type: 'resource' },
+    { id: 'membership_daily', name: 'Daily Membership (1 day)', type: 'membership'},
+    { id: 'membership_weekly', name: 'Weekly Membership (7 days)', type: 'membership'},
+    { id: 'membership_monthly', name: 'Monthly Membership (30 days)', type: 'membership'},
+    { id: 'fire_effect', name: 'Fire Effect Skin', type: 'skin'},
+    { id: 'car_skin', name: 'Car Skin', type: 'skin'},
+];
+
+export function AdminGiftModal({ isOpen, onClose, onSend, currentUser }: AdminGiftModalProps) {
+    const [recipientUid, setRecipientUid] = useState('');
+    const [selectedItems, setSelectedItems] = useState<Record<string, boolean>>({});
+
+    const handleSend = () => {
+        const itemsToSend = Object.entries(selectedItems)
+            .filter(([_, isSelected]) => isSelected)
+            .map(([itemId]) => {
+                const item = giftableItems.find(i => i.id === itemId)!;
+                let details: any = { id: item.id, name: item.name };
+                if (item.id === '1000_coins') details.amount = 1000;
+                if (item.id === '10000_coins') details.amount = 10000;
+                if (item.id === '10_stars') details.amount = 10;
+                if (item.id === '100_stars') details.amount = 100;
+                if (item.id === 'membership_daily') details.type = 'daily';
+                if (item.id === 'membership_weekly') details.type = 'weekly';
+                if (item.id === 'membership_monthly') details.type = 'monthly';
+                return details;
+            });
+
+        if (recipientUid.trim() && itemsToSend.length > 0) {
+            onSend(recipientUid.trim(), itemsToSend);
+            setRecipientUid('');
+            setSelectedItems({});
+            onClose();
+        }
+    };
+    
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-lg bg-card border-border">
+                <DialogHeader>
+                    <DialogTitle>Admin Gift Panel</DialogTitle>
+                    <DialogDescription>Send items to any user.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                     <div>
+                        <Label htmlFor="recipient-uid">Recipient UID</Label>
+                        <Input
+                            id="recipient-uid"
+                            value={recipientUid}
+                            onChange={(e) => setRecipientUid(e.target.value)}
+                            placeholder="Enter user's UID"
+                        />
+                    </div>
+                    <div className="space-y-2 max-h-60 overflow-y-auto">
+                        <Label>Select Items to Send</Label>
+                        {giftableItems.map(item => (
+                             <div key={item.id} className="flex items-center space-x-2 p-2 rounded-md hover:bg-white/5">
+                                <Checkbox
+                                    id={item.id}
+                                    checked={selectedItems[item.id] || false}
+                                    onCheckedChange={(checked) => {
+                                        setSelectedItems(prev => ({ ...prev, [item.id]: !!checked }));
+                                    }}
+                                />
+                                <label htmlFor={item.id} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                    {item.name}
+                                </label>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button onClick={handleSend}><Send className="mr-2"/> Send Gift</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
+
 // Remove CreateAccountModal as it's no longer needed
 export const CreateAccountModal = () => null;
+
+interface ClaimRewardModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    gift: Gift | null;
+}
+
+export function ClaimRewardModal({ isOpen, onClose, gift }: ClaimRewardModalProps) {
+    if (!isOpen || !gift) return null;
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-sm bg-card border-border">
+                 <div className="flex flex-col items-center justify-center text-center p-6">
+                    <GiftIcon className="w-16 h-16 text-yellow-400 animate-bounce" />
+                    <h2 className="text-2xl font-black text-accent mt-4">Congratulations!</h2>
+                    <p className="text-muted-foreground mt-1">You've received a gift from {gift.from}:</p>
+                    <p className="font-bold text-lg text-white mt-2">{gift.name}</p>
+                    <Button onClick={onClose} className="mt-6 w-full">Awesome!</Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}

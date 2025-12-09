@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useReducer, useCallback, useEffect } from 'react';
@@ -25,6 +26,7 @@ type GameAction =
   | { type: 'RESET_GAME' }
   | { type: 'SET_AI_DIFFICULTY'; difficulty: 'easy' | 'normal' | 'hard' }
   | { type: 'START_TURN_TIMER' }
+  | { type: 'GAME_OVER_REWARD' }
   | { type: 'CLEAR_TURN_TIMER' };
 
 
@@ -67,7 +69,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             // Fallback if no bots exist at all
             console.warn("No unique bots available, reusing bots.");
             const randomBot = botUsers[Math.floor(Math.random() * botUsers.length)];
-            if (!randomBot) return { uid: `BOT_FALLBACK`, name: 'Bot', games: 0, wins: 0, captures: 0, score: 1000, stars: 5, protectionStars: 0, friends: [], isBot: true };
+            if (!randomBot) return { uid: `BOT_FALLBACK`, name: 'Bot', games: 0, wins: 0, captures: 0, score: 1000, stars: 5, protectionStars: 0, friends: [], isBot: true, mail: {gifts: []} };
             return randomBot;
         }
         const bot = availableBots[Math.floor(Math.random() * availableBots.length)];
@@ -121,7 +123,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             for (let i = 0; i < 4; i++) {
                 const user = playerSetup[i];
                 if (user) {
-                    const isHuman = i === 0;
+                    const isHuman = i === 0 && gameMode === 'computer';
                     players.push({ id: i, name: user.name, color: playerColors[i], isHuman: isHuman, isAI: !isHuman, uid: user.uid, ...user });
                 } else {
                     players.push({ id: i, name: `Empty`, color: playerColors[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`});
@@ -153,6 +155,16 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
     case 'RESET_GAME': {
         if(state.turnTimer) clearTimeout(state.turnTimer);
         return createInitialState();
+    }
+    
+    case 'GAME_OVER_REWARD': {
+      const humanPlayer = state.players.find(p => p.isHuman);
+      if (!humanPlayer) return state;
+
+      const newScores = {...state.scores};
+      newScores[humanPlayer.id] = (newScores[humanPlayer.id] || 0) + 100;
+      
+      return { ...state, scores: newScores };
     }
 
     case 'START_ROLL':
@@ -218,7 +230,13 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             
             if(activePlayers.length <= 1) {
                 const winner = state.players.find(p => p.id === playerId);
-                return { ...state, winner, tokens: newTokens, scores: newScores, captures: newCaptures, turnTimer: null };
+                 let finalState = { ...state, winner, tokens: newTokens, scores: newScores, captures: newCaptures, turnTimer: null };
+                // Add game-over reward
+                 const humanPlayer = finalState.players.find(p => p.isHuman);
+                 if (humanPlayer) {
+                    finalState.scores[humanPlayer.id] = (finalState.scores[humanPlayer.id] || 0) + 100;
+                 }
+                 return finalState;
             }
         }
 

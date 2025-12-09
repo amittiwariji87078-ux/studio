@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
-import type { User } from '@/lib/types';
+import type { User, Gift } from '@/lib/types';
 
 const LS_USERS_KEY = 'omg_ludo_users_v3';
 const LS_CURRENT_UID_KEY = 'omg_ludo_current_uid_v3';
@@ -45,28 +45,58 @@ const createBotUsers = (): Record<string, User> => {
             } : undefined,
             sentRequests: [],
             inventory: [],
-            activeSkin: Math.random() < 0.1 ? 'fire' : (Math.random() < 0.05 ? 'car' : undefined)
+            activeSkin: Math.random() < 0.1 ? 'fire' : (Math.random() < 0.05 ? 'car' : undefined),
+            mail: { gifts: [] },
         };
     });
     return bots;
 };
 
+const defaultUser: User = {
+    uid: 'U12345678',
+    name: "Player 1",
+    avatar: `https://i.pravatar.cc/150?u=U12345678`,
+    games: 0,
+    wins: 0,
+    captures: 0,
+    score: 1000,
+    stars: 0,
+    protectionStars: 0,
+    friends: [],
+    sentRequests: [],
+    inventory: [],
+    mail: { gifts: [] },
+};
 
 const getInitialState = (): { users: Record<string, User>, currentUID: string | null } => {
   if (typeof window === 'undefined') return { users: {}, currentUID: null };
   try {
-    const localUsers = JSON.parse(localStorage.getItem(LS_USERS_KEY) || '{}');
+    const localUsersJSON = localStorage.getItem(LS_USERS_KEY);
+    const localUsers = localUsersJSON ? JSON.parse(localUsersJSON) : {};
     const localUID = localStorage.getItem(LS_CURRENT_UID_KEY);
     const bots = createBotUsers();
     
     // We merge bots and local users, local users overwrite bots if UIDs clash.
     const allUsers = { ...bots, ...localUsers };
 
-    return { users: allUsers, currentUID: localUID };
+    if (!allUsers[defaultUser.uid]) {
+        allUsers[defaultUser.uid] = defaultUser;
+    }
+    
+    // Ensure all users have the mail property
+    for (const uid in allUsers) {
+        if (!allUsers[uid].mail) {
+            allUsers[uid].mail = { gifts: [] };
+        }
+    }
+
+    return { users: allUsers, currentUID: localUID || defaultUser.uid };
 
   } catch (e) {
     // If anything fails, start fresh
-    return { users: createBotUsers(), currentUID: null };
+    const bots = createBotUsers();
+    bots[defaultUser.uid] = defaultUser;
+    return { users: bots, currentUID: defaultUser.uid };
   }
 };
 
@@ -78,30 +108,7 @@ export function useUserStore() {
   useEffect(() => {
     const { users: initialUsers, currentUID: initialUID } = getInitialState();
     setUsers(initialUsers);
-    if (initialUID && initialUsers[initialUID]) {
-        setCurrentUID(initialUID);
-    } else {
-        // If no current user or user data is inconsistent, set up a default user.
-        const defaultUserUID = 'U12345678';
-        if (!initialUsers[defaultUserUID]) {
-             const defaultUser = {
-                uid: defaultUserUID,
-                name: "Player 1",
-                avatar: `https://i.pravatar.cc/150?u=${defaultUserUID}`,
-                games: 0,
-                wins: 0,
-                captures: 0,
-                score: 1000,
-                stars: 0,
-                protectionStars: 0,
-                friends: [],
-                sentRequests: [],
-                inventory: [],
-            };
-             setUsers(prev => ({...prev, [defaultUserUID]: defaultUser}));
-        }
-        setCurrentUID(defaultUserUID);
-    }
+    setCurrentUID(initialUID);
   }, []);
 
   useEffect(() => {
@@ -114,8 +121,6 @@ export function useUserStore() {
       }
       if (currentUID) {
         localStorage.setItem(LS_CURRENT_UID_KEY, currentUID);
-      } else {
-        localStorage.removeItem(LS_CURRENT_UID_KEY);
       }
     } catch (error) {
       console.error("Failed to save to localStorage", error);
@@ -125,16 +130,14 @@ export function useUserStore() {
   const updateUser = useCallback((uid: string, updatedData: Partial<User>) => {
     setUsers(prev => {
       if (!prev[uid]) return prev;
-      // Prevent updating bot users through this function
-      if (prev[uid].isBot) return prev;
 
        const newMembership = updatedData.membership;
        const existingMembership = prev[uid].membership;
-       // Logic to prevent overwriting a better membership with a worse one (e.g. monthly with daily)
+       
        if (newMembership && existingMembership && existingMembership.expiresAt > Date.now()) {
             const tiers = { 'daily': 1, 'weekly': 2, 'monthly': 3};
             if (tiers[newMembership.type] < tiers[existingMembership.type]) {
-                delete updatedData.membership; // Don't downgrade membership
+                delete updatedData.membership; 
             }
        }
 
@@ -144,18 +147,10 @@ export function useUserStore() {
 
   const createUser = useCallback((name: string, uid: string, avatar: string) => {
     const newUser: User = {
+        ...defaultUser,
         uid,
         name,
         avatar,
-        games: 0,
-        wins: 0,
-        captures: 0,
-        score: 1000,
-        stars: 0,
-        protectionStars: 0,
-        friends: [],
-        sentRequests: [],
-        inventory: [],
     };
     setUsers(prev => ({...prev, [uid]: newUser }));
     setCurrentUID(uid);
@@ -210,7 +205,87 @@ export function useUserStore() {
   }, [currentUID]);
 
   const logout = useCallback(() => {
-    // This function is no longer needed as there's no login/logout flow
+    const defaultUID = defaultUser.uid;
+    if (!users[defaultUID]) {
+        setUsers(prev => ({ ...prev, [defaultUID]: defaultUser }));
+    }
+    setCurrentUID(defaultUID);
+  }, [users]);
+  
+  const sendGift = useCallback((recipientUid: string, items: Omit<Gift, 'id' | 'claimed' | 'from'>[]) => {
+      setUsers(prev => {
+          const recipient = prev[recipientUid];
+          const sender = prev[currentUID!];
+          if (!recipient) return prev;
+          
+          const newGifts: Gift[] = items.map(item => ({
+              ...item,
+              id: `${Date.now()}-${Math.random()}`,
+              from: sender.name,
+              claimed: false,
+          }));
+
+          const updatedRecipient = {
+              ...recipient,
+              mail: {
+                  ...recipient.mail,
+                  gifts: [...recipient.mail.gifts, ...newGifts]
+              }
+          };
+
+          return { ...prev, [recipientUid]: updatedRecipient };
+      });
+  }, [currentUID]);
+
+  const claimGift = useCallback((uid: string, giftId: string): Gift | null => {
+      let claimedGift: Gift | null = null;
+      setUsers(prev => {
+          const user = prev[uid];
+          if (!user) return prev;
+          
+          let giftToClaim: Gift | undefined;
+          const updatedGifts = user.mail.gifts.map(g => {
+              if (g.id === giftId && !g.claimed) {
+                  giftToClaim = g;
+                  return { ...g, claimed: true };
+              }
+              return g;
+          });
+
+          if (!giftToClaim) return prev;
+          claimedGift = giftToClaim;
+
+          let updatedUser = { 
+              ...user, 
+              mail: { ...user.mail, gifts: updatedGifts } 
+          };
+
+          if (giftToClaim.type === 'resource' && giftToClaim.amount) {
+              if (giftToClaim.name.includes('Coins')) {
+                  updatedUser.score = (updatedUser.score || 0) + giftToClaim.amount;
+              } else if (giftToClaim.name.includes('Stars')) {
+                  updatedUser.stars = (updatedUser.stars || 0) + giftToClaim.amount;
+              }
+          } else if (giftToClaim.type === 'membership' && giftToClaim.duration) {
+              const now = Date.now();
+              const durations = { 'daily': 1, 'weekly': 7, 'monthly': 30 };
+              const extension = durations[giftToClaim.duration] * 24 * 60 * 60 * 1000;
+              const currentExpiry = (updatedUser.membership && updatedUser.membership.expiresAt > now) ? updatedUser.membership.expiresAt : now;
+              
+              updatedUser.membership = {
+                  type: giftToClaim.duration,
+                  expiresAt: currentExpiry + extension
+              };
+          } else if (giftToClaim.type === 'skin' && giftToClaim.skinId) {
+              if (!updatedUser.inventory?.includes(giftToClaim.skinId)) {
+                   updatedUser.inventory = [...(updatedUser.inventory || []), giftToClaim.skinId];
+              }
+              updatedUser.activeSkin = giftToClaim.skinId;
+          }
+
+          return { ...prev, [uid]: updatedUser };
+      });
+      return claimedGift;
   }, []);
 
   const currentUser = currentUID ? users[currentUID] : null;
@@ -224,5 +299,7 @@ export function useUserStore() {
     addFriend,
     addSentRequest,
     logout,
+    sendGift,
+    claimGift,
   };
 }

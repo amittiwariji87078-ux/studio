@@ -1,5 +1,16 @@
 export type PlayerColor = 'Red' | 'Green' | 'Yellow' | 'Blue';
 
+export interface Gift {
+  id: string;
+  name: string;
+  from: string;
+  claimed: boolean;
+  type: 'resource' | 'membership' | 'skin';
+  amount?: number; // for coins or stars
+  duration?: 'daily' | 'weekly' | 'monthly'; // for membership
+  skinId?: 'fire_effect' | 'car_skin';
+}
+
 export interface Player {
   id: number;
   name: string;
@@ -54,6 +65,10 @@ export interface User {
   activeSkin?: 'fire' | 'car';
   lastCoinClaim?: number;
   lastStarClaim?: number;
+  mail: {
+    gifts: Gift[];
+  };
+  lastGameRewardClaimed?: number;
 }
 
 export interface Rank {

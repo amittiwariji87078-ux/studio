@@ -14,6 +14,8 @@ interface ProfileScreenProps {
   user: User;
   onBack: () => void;
   onEditProfile: () => void;
+  onRedeemCode: () => void;
+  onLogout: () => void;
 }
 
 const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string, value: string | number }) => (
@@ -25,7 +27,7 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
     </div>
 );
 
-export default function ProfileScreen({ user, onBack, onEditProfile }: ProfileScreenProps) {
+export default function ProfileScreen({ user, onBack, onEditProfile, onRedeemCode, onLogout }: ProfileScreenProps) {
   const { currentUser } = useUserStore();
   const isOwnProfile = currentUser?.uid === user.uid;
   const hasMembership = user.membership && user.membership.expiresAt > Date.now();
@@ -69,7 +71,7 @@ export default function ProfileScreen({ user, onBack, onEditProfile }: ProfileSc
                         </div>
                         <div className="flex items-center gap-2">
                             <Star className="w-6 h-6 text-yellow-400" fill="currentColor"/>
-                            <span className="text-2xl font-black text-white">{user?.stars || 0} Stars</span>
+                            <span className="text-2xl font-black text-white">{user?.stars || 0}</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <Shield className="w-6 h-6 text-blue-400" fill="currentColor"/>
@@ -86,6 +88,8 @@ export default function ProfileScreen({ user, onBack, onEditProfile }: ProfileSc
                     {isOwnProfile && (
                         <div className="grid grid-cols-1 gap-3 mt-4">
                             <Button variant="outline" onClick={onEditProfile}><Edit className="w-4 h-4 mr-2" /> Edit Profile</Button>
+                            <Button variant="outline" onClick={onRedeemCode}><Gift className="w-4 h-4 mr-2" /> Redeem Code</Button>
+                            <Button variant="destructive" onClick={onLogout}><LogOut className="w-4 h-4 mr-2" /> Logout</Button>
                         </div>
                     )}
                 </CardContent>

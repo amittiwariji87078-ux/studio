@@ -14,19 +14,20 @@ interface LobbyProps {
   onShopClick: () => void;
   onOnlineFriendsClick: () => void;
   onRankClick: () => void;
+  unreadMailCount: number;
 }
 
 const LobbyMenuButton = ({ children, ...props }: React.ComponentProps<typeof Button>) => (
     <Button 
         variant="secondary"
-        className="w-full justify-start text-left font-bold text-sm bg-white/5 hover:bg-white/10 border border-white/10"
+        className="w-full justify-start text-left font-bold text-sm bg-white/5 hover:bg-white/10 border border-white/10 relative"
         {...props}
     >
         {children}
     </Button>
 );
 
-export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick, onShopClick, onOnlineFriendsClick, onRankClick }: LobbyProps) {
+export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick, onShopClick, onOnlineFriendsClick, onRankClick, unreadMailCount }: LobbyProps) {
     const bannerImg = PlaceHolderImages.find(p => p.id === 'banner');
 
     return (
@@ -37,7 +38,10 @@ export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick
                   <LobbyMenuButton onClick={onShopClick}><ShoppingCart className="mr-2" /> Shop</LobbyMenuButton>
                   <LobbyMenuButton onClick={onShowLeaderboard}><Trophy className="mr-2" /> Leaderboard</LobbyMenuButton>
                   <LobbyMenuButton onClick={onRankClick}><Star className="mr-2" /> Rank</LobbyMenuButton>
-                  <LobbyMenuButton onClick={onMailClick}><Mail className="mr-2" /> Mail</LobbyMenuButton>
+                  <LobbyMenuButton onClick={onMailClick}>
+                    <Mail className="mr-2" /> Mail
+                    {unreadMailCount > 0 && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center animate-pulse">{unreadMailCount}</span>}
+                  </LobbyMenuButton>
               </div>
 
               <OnlineFriends onOnlineFriendsClick={onOnlineFriendsClick} />
