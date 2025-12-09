@@ -109,14 +109,6 @@ export function useUserStore() {
     return newUser;
   }, []);
 
-  const ensureGuestUser = useCallback(() => {
-    if (currentUID && users[currentUID]) {
-      return;
-    }
-    // This function is now deprecated in favor of the new create account flow,
-    // but kept for potential fallback. The new flow is handled in ludo-game.tsx
-  }, [currentUID, users]);
-
   const updateUser = useCallback((uid: string, updatedData: Partial<User>) => {
     setUsers(prev => {
       if (!prev[uid]) return prev;
@@ -178,16 +170,20 @@ export function useUserStore() {
       return !!users[uid];
   }, [users]);
   
+  const logout = useCallback(() => {
+    setCurrentUID(null);
+  }, []);
+
   const currentUser = currentUID ? users[currentUID] : null;
 
   return {
     users,
     currentUser,
     createUser,
-    ensureGuestUser,
     updateUser,
     addFriend,
     addSentRequest,
     checkUIDExists,
+    logout,
   };
 }

@@ -4,14 +4,18 @@ import type { User } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit, Crown } from 'lucide-react';
+import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit, Crown, LogOut } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { getRank } from '@/lib/rank-constants';
 import { cn } from '@/lib/utils';
+import { useUserStore } from '@/hooks/use-user-store';
 
 interface ProfileScreenProps {
   user: User;
   onBack: () => void;
+  onEditProfile: () => void;
+  onRedeemCode: () => void;
+  onLogout: () => void;
 }
 
 const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string, value: string | number }) => (
@@ -23,13 +27,14 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
     </div>
 );
 
-export default function ProfileScreen({ user, onBack }: ProfileScreenProps) {
+export default function ProfileScreen({ user, onBack, onEditProfile, onRedeemCode, onLogout }: ProfileScreenProps) {
+  const { currentUser } = useUserStore();
+  const isOwnProfile = currentUser?.uid === user.uid;
   const hasMembership = user.membership && user.membership.expiresAt > Date.now();
   const rank = getRank(user.stars || 0);
 
   return (
     <div className={cn('app max-w-md mx-auto min-h-dvh', 'p-3')}>
-        {/* The wrapping Card needs to be inside a container that has the golden-bg for the effect to work */}
         <div className={cn("rounded-lg", hasMembership && "golden-bg")}>
             <Card className={cn(
                 "bg-gradient-to-b from-white/5 to-transparent border-white/10 mt-3",
@@ -49,9 +54,9 @@ export default function ProfileScreen({ user, onBack }: ProfileScreenProps) {
                                     </div>
                                 )}
                             </div>
-                            <div className="flex flex-col">
-                                <h2 className={cn("font-black text-xl text-center", hasMembership ? "golden-name" : "text-white")}>{user?.name}</h2>
-                                <p className="text-xs text-muted-foreground font-mono text-center">UID: {user?.uid}</p>
+                            <div className="flex flex-col justify-center">
+                                <h2 className={cn("font-black text-xl", hasMembership ? "golden-name" : "text-white")}>{user?.name}</h2>
+                                <p className="text-xs text-muted-foreground font-mono">UID: {user?.uid}</p>
                             </div>
                         </div>
                         <div>
@@ -80,6 +85,13 @@ export default function ProfileScreen({ user, onBack }: ProfileScreenProps) {
                         <StatCard icon={<Swords className="w-3 h-3"/>} label="Captures" value={user?.captures || 0} />
                     </div>
 
+                    {isOwnProfile && (
+                        <div className="grid grid-cols-2 gap-3 mt-4">
+                            <Button variant="outline" onClick={onEditProfile}><Edit className="w-4 h-4 mr-2" /> Edit Profile</Button>
+                            <Button variant="outline" onClick={onRedeemCode}><Gift className="w-4 h-4 mr-2" /> Redeem Code</Button>
+                            <Button variant="destructive" className="col-span-2" onClick={onLogout}><LogOut className="w-4 h-4 mr-2" /> Logout</Button>
+                        </div>
+                    )}
                 </CardContent>
             </Card>
         </div>

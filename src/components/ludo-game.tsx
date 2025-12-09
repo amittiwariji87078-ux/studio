@@ -141,7 +141,7 @@ const useAudio = () => {
 export default function LudoGame() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [viewingProfile, setViewingProfile] = useState<User | null>(null);
-  const { users, currentUser, createUser, ensureGuestUser, updateUser, addFriend, addSentRequest, checkUIDExists } = useUserStore();
+  const { users, currentUser, createUser, updateUser, addFriend, addSentRequest, checkUIDExists, logout } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isCreateAccountModalOpen, setCreateAccountModalOpen] = useState(false);
   const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
@@ -154,19 +154,22 @@ export default function LudoGame() {
   const [friendLobbyPlayers, setFriendLobbyPlayers] = useState<(User | null)[]>([null, null, null, null]);
   const { toast } = useToast();
   const playSound = useAudio();
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   
   const allUsers = useMemo(() => Object.values(users).filter(u => !u.isBot).sort((a,b) => (b.stars || 0) - (a.stars || 0)), [users]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-        if (currentUser) {
-            setScreen('lobby');
-        } else {
-            setCreateAccountModalOpen(true); // Open modal if no current user
-        }
+      setIsInitialLoad(false);
+      if (currentUser) {
+        setScreen('lobby');
+      } else {
+        setCreateAccountModalOpen(true);
+      }
     }, 2500);
     return () => clearTimeout(timer);
   }, [currentUser]);
+
 
   useEffect(() => {
     if (currentUser && friendLobbyPlayers[0] === null) {
@@ -401,11 +404,17 @@ export default function LudoGame() {
       playSound('click');
   }
 
-  if (screen === 'splash' && !isCreateAccountModalOpen) {
+  const handleLogout = () => {
+    logout();
+    setScreen('splash');
+    setIsInitialLoad(true); // Re-trigger the initial load sequence
+  }
+
+  if (isInitialLoad) {
     return <SplashScreen />;
   }
   
-  if (!currentUser && isCreateAccountModalOpen) {
+  if (!currentUser) {
       return (
         <div className="flex flex-col h-full p-3 game-bg">
             <CreateAccountModal
@@ -458,6 +467,9 @@ export default function LudoGame() {
              return viewingProfile && <ProfileScreen
                         user={viewingProfile}
                         onBack={handleBackToLobby}
+                        onEditProfile={() => setEditProfileModalOpen(true)}
+                        onRedeemCode={() => setRedeemCodeModalOpen(true)}
+                        onLogout={handleLogout}
                     />
         case 'leaderboard':
             return <LeaderboardScreen
