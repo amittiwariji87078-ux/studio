@@ -4,7 +4,7 @@ import type { User } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Swords, Star, Shield, Gift, Edit, Crown } from 'lucide-react';
+import { User as UserIcon, Swords, Star, Shield, Gift, Edit, Crown, Check } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { getRank } from '@/lib/rank-constants';
 import { cn } from '@/lib/utils';
