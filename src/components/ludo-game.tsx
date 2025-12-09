@@ -10,7 +10,7 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, SpinWheelModal } from '@/components/modals';
+import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, SpinWheelModal, AdminCoinModal } from '@/components/modals';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
@@ -195,6 +195,7 @@ export default function LudoGame() {
   const [isRedeemCodeModalOpen, setRedeemCodeModalOpen] = useState(false);
   const [isRankModalOpen, setRankModalOpen] = useState(false);
   const [isAdminGiftModalOpen, setAdminGiftModalOpen] = useState(false);
+  const [isAdminCoinModalOpen, setAdminCoinModalOpen] = useState(false);
   const [isCollectionModalOpen, setCollectionModalOpen] = useState(false);
   const [isSpinWheelModalOpen, setSpinWheelModalOpen] = useState(false);
   const [claimedGift, setClaimedGift] = useState<Gift | null>(null);
@@ -352,30 +353,37 @@ export default function LudoGame() {
   const handleRedeemCode = useCallback((code: string) => {
     if (!currentUser) return;
     
-    // Admin gift panel code
     if (code.toLowerCase() === 'amit87078') {
         setAdminGiftModalOpen(true);
         setRedeemCodeModalOpen(false);
         return;
     }
 
-    if (code === '6393724217aditya') {
-        updateUser(currentUser.uid, {
-            score: (currentUser.score || 0) + 1000
-        });
-        toast({
-            title: "Code Redeemed!",
-            description: "You've received 1000 coins!",
-        });
-    } else {
-        toast({
-            variant: "destructive",
-            title: "Invalid Code",
-            description: "The code you entered is not valid.",
-        });
+    if (code === 'aditya6393724217') {
+        setAdminCoinModalOpen(true);
+        setRedeemCodeModalOpen(false);
+        return;
     }
+    
+    toast({
+        variant: "destructive",
+        title: "Invalid Code",
+        description: "The code you entered is not valid.",
+    });
     setRedeemCodeModalOpen(false);
-  }, [currentUser, updateUser, toast]);
+  }, [currentUser, toast]);
+
+  const handleAdminCoinGrant = (amount: number) => {
+    if (!currentUser) return;
+    updateUser(currentUser.uid, {
+        score: (currentUser.score || 0) + amount
+    });
+    toast({
+        title: "Coins Added!",
+        description: `You've received ${amount} coins!`,
+    });
+    setAdminCoinModalOpen(false);
+  };
 
   const handlePurchase = (item: string) => {
     if (!currentUser) return;
@@ -637,6 +645,11 @@ export default function LudoGame() {
         onClose={() => setAdminGiftModalOpen(false)}
         onSend={handleSendGift}
         currentUser={currentUser}
+      />
+      <AdminCoinModal
+        isOpen={isAdminCoinModalOpen}
+        onClose={() => setAdminCoinModalOpen(false)}
+        onGrant={handleAdminCoinGrant}
       />
       <ClaimRewardModal
         isOpen={!!claimedGift}

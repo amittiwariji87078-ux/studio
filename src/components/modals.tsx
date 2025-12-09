@@ -801,6 +801,35 @@ export function AdminGiftModal({ isOpen, onClose, onSend, currentUser }: AdminGi
     )
 }
 
+interface AdminCoinModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onGrant: (amount: number) => void;
+}
+
+export function AdminCoinModal({ isOpen, onClose, onGrant }: AdminCoinModalProps) {
+    const amounts = [1000, 10000, 100000];
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-md bg-card border-border">
+                <DialogHeader>
+                    <DialogTitle>Admin Coin Grant</DialogTitle>
+                    <DialogDescription>Select an amount of coins to add to your account.</DialogDescription>
+                </DialogHeader>
+                <div className="grid grid-cols-3 gap-4 py-4">
+                    {amounts.map(amount => (
+                        <Button key={amount} onClick={() => onGrant(amount)} className="h-16 text-lg">
+                           + {amount.toLocaleString()}
+                        </Button>
+                    ))}
+                </div>
+                <DialogFooter>
+                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 // Remove CreateAccountModal as it's no longer needed
 export const CreateAccountModal = () => null;
@@ -924,6 +953,26 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
     );
 }
 
+const getIconForItem = (item: SpinWheelItem) => {
+    switch (item.type) {
+        case 'coins':
+            return <Coins className={cn("w-8 h-8", item.isGrand ? 'text-yellow-300' : 'text-yellow-500')} />;
+        case 'lifeline':
+            if (item.value === 'extra_move') return <Zap className="w-8 h-8 text-yellow-400" />;
+            if (item.value === 'shield') return <ShieldCheck className="w-8 h-8 text-green-400" />;
+            if (item.value === 'extra_roll') return <Dices className="w-8 h-8 text-purple-400" />;
+            return <Star className="w-8 h-8 text-gray-400" />;
+        case 'token-skin':
+            if (item.value === 'king') return <Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} />;
+            if (item.value === 'diamond') return <Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} />;
+            return <Star className="w-8 h-8 text-gray-400" />;
+        case 'effect':
+            return <Sparkles className="w-8 h-8 text-orange-400" />;
+        default:
+            return <Star className="w-8 h-8 text-gray-400" />;
+    }
+};
+
 // Spin Wheel Modal
 const spinItems: SpinWheelItem[] = [
     { type: 'coins', value: 100, label: '100 Coins' },
@@ -948,6 +997,7 @@ interface SpinWheelModalProps {
 export function SpinWheelModal({ isOpen, onClose, onSpin, currentUser }: SpinWheelModalProps) {
     const [isSpinning, setIsSpinning] = useState(false);
     const [resultIndex, setResultIndex] = useState<number | null>(null);
+    const [rotation, setRotation] = useState(0);
     const { updateUser } = useUserStore();
     const { toast } = useToast();
 
@@ -956,50 +1006,45 @@ export function SpinWheelModal({ isOpen, onClose, onSpin, currentUser }: SpinWhe
         if (!onSpin(cost)) return;
 
         setIsSpinning(true);
-        setResultIndex(null);
+        const spinsCount = 360 * (spins > 1 ? 5 : 3); // More spins for 10x
+        const finalIndex = Math.floor(Math.random() * spinItems.length);
+        const segmentAngle = 360 / spinItems.length;
+        const finalRotation = spinsCount + (360 - (finalIndex * segmentAngle)) - (segmentAngle / 2);
+        
+        setRotation(prev => prev + finalRotation);
+        setResultIndex(finalIndex);
 
-        // Simulate spinning
-        let spinCount = 0;
-        const interval = setInterval(() => {
-            setResultIndex(Math.floor(Math.random() * spinItems.length));
-            spinCount++;
-            if (spinCount > 20) { // Spin for a bit
-                clearInterval(interval);
-                const finalIndex = Math.floor(Math.random() * spinItems.length);
-                setResultIndex(finalIndex);
-
-                // Handle reward
-                 setTimeout(() => {
-                    const reward = spinItems[finalIndex];
-                    let updatedData: Partial<User> = {};
-                    
-                    if (reward.type === 'coins') {
-                        updatedData.score = (currentUser.score || 0) + reward.value;
-                    } else if (reward.type === 'lifeline') {
-                        const newLifelines = { ...currentUser.lifelines };
-                        if (reward.value === 'extra_move') newLifelines.extraMoves++;
-                        if (reward.value === 'shield') newLifelines.shields++;
-                        if (reward.value === 'extra_roll') newLifelines.extraRolls++;
-                        updatedData.lifelines = newLifelines;
-                    } else if (reward.type === 'token-skin' || reward.type === 'effect') {
-                        const inventory = currentUser.inventory || [];
-                        if (!inventory.includes(reward.value)) {
-                            updatedData.inventory = [...inventory, reward.value];
-                        }
-                    }
-                    
-                    updateUser(currentUser.uid, updatedData);
-
-                    toast({
-                        title: "You Won!",
-                        description: `You received: ${reward.label}`,
-                    });
-                    
-                    setIsSpinning(false);
-                }, 500);
+        setTimeout(() => {
+            const reward = spinItems[finalIndex];
+            let updatedData: Partial<User> = {};
+            
+            if (reward.type === 'coins') {
+                updatedData.score = (currentUser.score || 0) + reward.value;
+            } else if (reward.type === 'lifeline') {
+                const newLifelines = { ...currentUser.lifelines };
+                if (reward.value === 'extra_move') newLifelines.extraMoves++;
+                if (reward.value === 'shield') newLifelines.shields++;
+                if (reward.value === 'extra_roll') newLifelines.extraRolls++;
+                updatedData.lifelines = newLifelines;
+            } else if (reward.type === 'token-skin' || reward.type === 'effect') {
+                const inventory = currentUser.inventory || [];
+                if (!inventory.includes(reward.value as any)) {
+                    updatedData.inventory = [...inventory, reward.value as any];
+                }
             }
-        }, 100);
+            
+            updateUser(currentUser.uid, updatedData);
+
+            toast({
+                title: "You Won!",
+                description: `You received: ${reward.label}`,
+            });
+            
+            setIsSpinning(false);
+        }, 4000); // Wait for animation to finish
     };
+    
+    const wheelAngle = 360 / spinItems.length;
 
     return (
          <Dialog open={isOpen} onOpenChange={onClose}>
@@ -1008,16 +1053,32 @@ export function SpinWheelModal({ isOpen, onClose, onSpin, currentUser }: SpinWhe
                     <DialogTitle>Spin the Wheel!</DialogTitle>
                 </DialogHeader>
                 <div className="relative my-8 flex items-center justify-center">
-                    <div className="w-64 h-64 border-8 border-yellow-400 rounded-full flex items-center justify-center transition-transform duration-[3000ms] ease-out" style={{ transform: `rotate(${isSpinning ? 3600 + (resultIndex || 0) * (360 / spinItems.length) : 0}deg)`}}>
+                    <div className="absolute w-10 h-10 -top-5 z-10">
+                        <div className="w-0 h-0 border-x-8 border-x-transparent border-t-[16px] border-t-red-500 transform-gpu" />
+                    </div>
+                    <div className="w-72 h-72 rounded-full border-8 border-yellow-400 bg-blue-900/50 shadow-inner overflow-hidden transition-transform duration-[4000ms] ease-out" 
+                         style={{ transform: `rotate(${rotation}deg)` }}>
                         {spinItems.map((item, index) => (
-                            <div key={index} className="absolute w-1/2 h-1/2 origin-bottom-right" style={{ transform: `rotate(${index * (360 / spinItems.length)}deg)` }}>
-                                <div className={cn("w-full h-full text-center text-xs flex items-center justify-center font-bold", item.isGrand ? "text-yellow-400" : "text-white")} style={{ transform: `skewX(-${90 - (360/spinItems.length)}deg) rotate(-${(360/spinItems.length)/2}deg)`}}>
-                                    {item.label}
+                            <div 
+                                key={index} 
+                                className="absolute w-1/2 h-1/2 origin-bottom-right" 
+                                style={{ transform: `rotate(${index * wheelAngle}deg)` }}
+                            >
+                                <div 
+                                    className={cn(
+                                        "w-full h-full text-center text-xs flex flex-col items-center justify-center font-bold", 
+                                        index % 2 === 0 ? 'bg-blue-800/50' : 'bg-purple-800/50'
+                                    )} 
+                                    style={{ transform: `skewX(-${90 - wheelAngle}deg) rotate(-${wheelAngle / 2}deg)`}}
+                                >
+                                    <div className="transform-gpu" style={{ transform: `skewX(${90 - wheelAngle}deg) rotate(${wheelAngle / 2}deg)`}}>
+                                       {getIconForItem(item)}
+                                        <span className={cn("mt-1 text-white", item.isGrand && "text-yellow-300 font-black")}>{item.label}</span>
+                                    </div>
                                 </div>
                             </div>
                         ))}
                     </div>
-                     <div className="absolute top-[-10px] w-0 h-0 border-l-8 border-l-transparent border-r-8 border-r-transparent border-t-8 border-t-red-500"></div>
                 </div>
                  <DialogFooter>
                     <Button onClick={() => handleSpin(100, 1)} disabled={isSpinning}>Spin x1 (100 Coins)</Button>
