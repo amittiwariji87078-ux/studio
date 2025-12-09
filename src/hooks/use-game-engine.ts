@@ -295,7 +295,8 @@ const getPossibleMoves = (playerId: number, dice: number, tokens: GameState['tok
           moves.push({ tokenIndex: i, newPosition: startPos, ...killCheck });
         }
       } else {
-         const homeStretchStart = PLAYER_HOME_STRETCH_START[player.color];
+        const homeStretchEntry = PLAYER_HOME_STRETCH_START[player.color];
+        
         if (pos >= 52) { // In home stretch
             let newPos = pos + dice;
             if (newPos <= 52 + HOME_STRETCH_LENGTH) {
@@ -304,24 +305,43 @@ const getPossibleMoves = (playerId: number, dice: number, tokens: GameState['tok
             }
         } else { // On main path
             let endPos = pos + dice;
-            
-            const lapCompleted = () => {
-                const startPosOnPath = PLAYER_START_POSITIONS[player.color];
-                if (player.color === 'Red') return endPos > 51;
-                if (pos < startPosOnPath && endPos >= startPosOnPath) return true;
-                if (pos >= startPosOnPath) return true;
-                return false;
-            };
-            
-            if (pos < homeStretchStart && endPos >= homeStretchStart && lapCompleted()) {
-                 const stepsIntoHome = endPos - homeStretchStart;
-                 let newPos = 52 + stepsIntoHome;
-                 if (newPos <= 52 + HOME_STRETCH_LENGTH) {
-                    const finalPos = newPos === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPos;
-                    moves.push({ tokenIndex: i, newPosition: finalPos, isKill: false });
-                 }
+
+            // Check if the token is about to cross its home stretch entry point.
+            // A token has completed a lap if its current position is before its entry point
+            // and its new position is at or after it. This handles the wraparound case for Red.
+            const hasCompletedLap = (player.color === 'Red') 
+                ? true // Red's entry point is after the wrap-around, so any move crossing 52 is a lap
+                : (pos < homeStretchEntry && endPos >= homeStretchEntry);
+
+            if (hasCompletedLap) {
+                // Check if the token passes its home stretch entry
+                let passesHomeEntry = false;
+                if (player.color === 'Red') {
+                    // Red's home entry is 52. If it wraps around, it's considered passing.
+                    passesHomeEntry = pos > endPos || endPos > homeStretchEntry;
+                } else {
+                    passesHomeEntry = pos < homeStretchEntry && endPos >= homeStretchEntry;
+                }
+                
+                if (passesHomeEntry) {
+                     const stepsIntoHome = endPos - homeStretchEntry;
+                     let newPos = 52 + stepsIntoHome;
+                     if (newPos <= 52 + HOME_STRETCH_LENGTH) {
+                        const finalPos = newPos === 52 + HOME_STRETCH_LENGTH ? FINISH_POSITION : newPos;
+                        moves.push({ tokenIndex: i, newPosition: finalPos, isKill: false });
+                     }
+                     // If it overshoots, it's not a valid home stretch move, so we don't add it.
+                } else {
+                    // Does not enter home stretch, just moves along the path
+                    let newPos = endPos >= PATH_LENGTH ? (endPos - PATH_LENGTH + 1) : endPos;
+                     if(newPos === 0) newPos = 52; // Fix for wrapping around to 0
+                    const killCheck = isKill(newPos, playerId, tokens, players);
+                    moves.push({ tokenIndex: i, newPosition: newPos, ...killCheck });
+                }
+
             } else {
-                let newPos = endPos >= PATH_LENGTH ? (endPos - PATH_LENGTH) : endPos;
+                let newPos = endPos >= PATH_LENGTH ? (endPos - PATH_LENGTH + 1) : endPos;
+                 if(newPos === 0) newPos = 52; // Fix for wrapping around to 0
                 const killCheck = isKill(newPos, playerId, tokens, players);
                 moves.push({ tokenIndex: i, newPosition: newPos, ...killCheck });
             }
