@@ -50,7 +50,7 @@ export interface User {
     type: 'monthly' | 'weekly' | 'daily';
     expiresAt: number;
   };
-  inventory?: ('fire_effect' | 'car_skin')[];
+  inventory?: ('fire_effect' | 'car_skin' | 'protection_star')[];
   activeSkin?: 'fire' | 'car';
 }
 

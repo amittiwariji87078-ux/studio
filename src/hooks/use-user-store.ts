@@ -45,6 +45,7 @@ const createBotUsers = (): Record<string, User> => {
             } : undefined,
             sentRequests: [],
             inventory: [],
+            activeSkin: Math.random() < 0.1 ? 'fire' : (Math.random() < 0.05 ? 'car' : undefined)
         };
     });
     return bots;

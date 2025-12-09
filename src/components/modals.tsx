@@ -520,7 +520,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
     if (!currentUser) return null;
     
     const hasMembership = currentUser.membership && currentUser.membership.expiresAt > Date.now();
-    const hasItem = (item: string) => currentUser.inventory?.includes(item);
+    const hasItem = (item: string) => !!currentUser.inventory?.includes(item);
 
     const ShopItem = ({ icon, name, description, cost, itemName, isEquipped }: { icon: React.ReactNode, name: string, description: string, cost: number, itemName: string, isEquipped?: boolean}) => (
         <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
@@ -543,7 +543,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
             ) : (
                 <Button 
                     onClick={() => onPurchase(itemName)}
-                    disabled={currentUser.score < cost}
+                    disabled={(currentUser.score || 0) < cost}
                     className="font-bold"
                 >
                     {cost} Coins

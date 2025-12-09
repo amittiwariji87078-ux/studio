@@ -338,40 +338,41 @@ export default function LudoGame() {
         'fire_effect': 1000,
         'car_skin': 5000,
     };
-    const cost = costMap[item];
+    const cost = costMap[item as keyof typeof costMap];
 
-    if (cost !== undefined) {
-        if (currentUser.score < cost) {
-            toast({
-                variant: 'destructive',
-                title: 'Not enough coins!',
-                description: `You need at least ${cost} coins to buy this item.`,
-            });
-            return;
+    if (item === 'fire_effect' || item === 'car_skin') {
+         if (!currentUser.inventory?.includes(item)) {
+            // This is a purchase
+            if ((currentUser.score || 0) < cost) {
+                toast({ variant: 'destructive', title: 'Not enough coins!', description: `You need at least ${cost} coins to buy this item.` });
+                return;
+            }
+            const newScore = (currentUser.score || 0) - cost;
+            const newInventory = [...(currentUser.inventory || []), item];
+            updateUser(currentUser.uid, { score: newScore, inventory: newInventory, activeSkin: item as 'fire' | 'car' });
+            toast({ title: 'Purchase Successful!', description: `You unlocked and equipped the ${item === 'fire_effect' ? 'Fire Effect' : 'Car Skin'}!` });
+        } else {
+            // This is just equipping
+            updateUser(currentUser.uid, { activeSkin: item as 'fire' | 'car' });
+            toast({ title: 'Equipped!', description: `You equipped the ${item === 'fire_effect' ? 'Fire Effect' : 'Car Skin'}.` });
         }
-
-        const newScore = currentUser.score - cost;
-        let updates: Partial<User> = { score: newScore };
-        let toastTitle = 'Purchase Successful';
-        let toastDescription = '';
-
-        if (item === 'protection_star') {
-            updates.protectionStars = (currentUser.protectionStars || 0) + 1;
-            toastDescription = 'You bought 1 Protection Star!';
-        } else if (item === 'fire_effect') {
-            updates.inventory = [...(currentUser.inventory || []), 'fire_effect'];
-            updates.activeSkin = 'fire';
-            toastDescription = 'You unlocked and equipped the Fire Effect!';
-        } else if (item === 'car_skin') {
-            updates.inventory = [...(currentUser.inventory || []), 'car_skin'];
-            updates.activeSkin = 'car';
-            toastDescription = 'You unlocked and equipped the Car Skin!';
-        }
-        
-        updateUser(currentUser.uid, updates);
-        toast({ title: toastTitle, description: toastDescription });
         return;
     }
+
+    if (item === 'protection_star') {
+        if ((currentUser.score || 0) < cost) {
+            toast({ variant: 'destructive', title: 'Not enough coins!', description: `You need at least ${cost} coins to buy this item.` });
+            return;
+        }
+        const newScore = (currentUser.score || 0) - cost;
+        updateUser(currentUser.uid, {
+            score: newScore,
+            protectionStars: (currentUser.protectionStars || 0) + 1,
+        });
+        toast({ title: 'Purchase Successful!', description: 'You bought 1 Protection Star!' });
+        return;
+    }
+
 
     if (item === 'daily_trial_ad') {
         // This is a placeholder for watching an ad

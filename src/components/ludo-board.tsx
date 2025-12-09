@@ -102,11 +102,12 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
         <div className="relative w-full h-full grid grid-cols-15 grid-rows-15 gap-0 z-0">
             <BoardCells />
             {players.map(player => {
-                const playerDetails = player as Player & { activeSkin?: 'fire' | 'car' };
+                if (!player || player.deactivated) return null;
+                const playerDetails = player as Player;
                 const hasFireEffect = playerDetails.activeSkin === 'fire';
                 const hasCarSkin = playerDetails.activeSkin === 'car';
 
-                return player && tokens[player.id]?.map((pos, ti) => {
+                return tokens[player.id]?.map((pos, ti) => {
                     const isTurnPlayer = player.id === turnPlayerId;
                     const moveData = highlightedTokens.find(m => m.tokenIndex === ti);
                     const canMove = isHumanTurn && isTurnPlayer && !!moveData;
@@ -125,7 +126,7 @@ export default function LudoBoard({ tokens, players, onTokenClick, highlightedTo
                                 "token absolute rounded-full flex items-center justify-center text-white font-black text-xs md:text-sm shadow-lg shadow-black/60 transition-all duration-300 ease-in-out border-2 border-white/80 -translate-x-1/2 -translate-y-1/2 z-10",
                                 isHumanTurn && isTurnPlayer && 'cursor-pointer',
                                 canMove && "ring-4 ring-offset-2 ring-offset-black/50 scale-125 z-20",
-                                canMove && moveData.isSuggestion ? "ring-yellow-400" : "ring-white",
+                                canMove && moveData?.isSuggestion ? "ring-yellow-400" : "ring-white",
                                 hasCarSkin && "!bg-transparent !border-0"
                             )}
                         >
