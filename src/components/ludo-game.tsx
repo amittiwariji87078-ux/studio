@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import type { Screen, User } from '@/lib/types';
@@ -141,7 +141,7 @@ const useAudio = () => {
 export default function LudoGame() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [viewingProfile, setViewingProfile] = useState<User | null>(null);
-  const { users, currentUser, createUser, ensureGuestUser, updateUser, addFriend, addSentRequest } = useUserStore();
+  const { users, currentUser, createUser, ensureGuestUser, updateUser, addFriend, addSentRequest, checkUIDExists } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isCreateAccountModalOpen, setCreateAccountModalOpen] = useState(false);
   const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
@@ -159,11 +159,14 @@ export default function LudoGame() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      ensureGuestUser();
-      setScreen('lobby');
+        if (currentUser) {
+            setScreen('lobby');
+        } else {
+            setCreateAccountModalOpen(true); // Open modal if no current user
+        }
     }, 2500);
     return () => clearTimeout(timer);
-  }, [ensureGuestUser]);
+  }, [currentUser]);
 
   useEffect(() => {
     if (currentUser && friendLobbyPlayers[0] === null) {
@@ -225,13 +228,14 @@ export default function LudoGame() {
     setScreen('lobby');
   }, [gameState, currentUser, updateUser, playSound, dispatchGameAction]);
 
-  const handleCreateAccount = useCallback((name: string) => {
-    const newUser = createUser(name);
+  const handleCreateAccount = useCallback((details: { name: string; uid: string; avatar: string; }) => {
+    const newUser = createUser(details);
     toast({
         title: "Account Created!",
-        description: `Welcome, ${name}! Your UID is ${newUser.uid}.`,
+        description: `Welcome, ${details.name}! Your UID is ${details.uid}.`,
     });
     setCreateAccountModalOpen(false);
+    setScreen('lobby');
   }, [createUser, toast]);
 
   const handleSaveProfile = useCallback((name: string, avatar: string) => {
@@ -396,8 +400,21 @@ export default function LudoGame() {
       playSound('click');
   }
 
-  if (screen === 'splash') {
+  if (screen === 'splash' && !isCreateAccountModalOpen) {
     return <SplashScreen />;
+  }
+  
+  if (!currentUser && isCreateAccountModalOpen) {
+      return (
+        <div className="flex flex-col h-full p-3 game-bg">
+            <CreateAccountModal
+                isOpen={isCreateAccountModalOpen}
+                onClose={() => {}} /* Prevent closing */
+                onCreate={handleCreateAccount}
+                checkUIDExists={checkUIDExists}
+            />
+        </div>
+    );
   }
 
   const renderScreen = () => {
@@ -440,9 +457,6 @@ export default function LudoGame() {
              return viewingProfile && <ProfileScreen
                         user={viewingProfile}
                         onBack={handleBackToLobby}
-                        onRedeemClick={() => { setRedeemCodeModalOpen(true); playSound('click'); }}
-                        onEditProfileClick={() => { setEditProfileModalOpen(true); playSound('click'); }}
-                        isCurrentUser={currentUser?.uid === viewingProfile.uid}
                     />
         case 'leaderboard':
             return <LeaderboardScreen
@@ -473,11 +487,6 @@ export default function LudoGame() {
       
       {renderScreen()}
 
-      <CreateAccountModal
-        isOpen={isCreateAccountModalOpen}
-        onClose={() => setCreateAccountModalOpen(false)}
-        onCreate={handleCreateAccount}
-      />
       <EditProfileModal
         isOpen={isEditProfileModalOpen}
         onClose={() => setEditProfileModalOpen(false)}

@@ -90,12 +90,9 @@ export function useUserStore() {
     }
   }, [currentUID]);
   
-  const createUser = useCallback((name: string): User => {
-    const uid = 'U' + Math.random().toString(36).substring(2, 9).toUpperCase();
+  const createUser = useCallback((details: { name: string; uid: string; avatar: string }): User => {
     const newUser: User = {
-      uid,
-      name,
-      avatar: `https://i.pravatar.cc/150?u=${uid}`,
+      ...details,
       games: 0,
       wins: 0,
       captures: 0,
@@ -106,8 +103,8 @@ export function useUserStore() {
       sentRequests: [],
       inventory: [],
     };
-    setUsers(prev => ({ ...prev, [uid]: newUser }));
-    setCurrentUID(uid);
+    setUsers(prev => ({ ...prev, [details.uid]: newUser }));
+    setCurrentUID(details.uid);
     return newUser;
   }, []);
 
@@ -115,14 +112,9 @@ export function useUserStore() {
     if (currentUID && users[currentUID]) {
       return;
     }
-    const guestUser = Object.values(users).find(u => u.name === 'Guest' && !u.isBot);
-    if (guestUser) {
-      setCurrentUID(guestUser.uid);
-    } else {
-      const newGuest = createUser('Guest');
-      setCurrentUID(newGuest.uid);
-    }
-  }, [currentUID, users, createUser]);
+    // This function is now deprecated in favor of the new create account flow,
+    // but kept for potential fallback. The new flow is handled in ludo-game.tsx
+  }, [currentUID, users]);
 
   const updateUser = useCallback((uid: string, updatedData: Partial<User>) => {
     setUsers(prev => {
@@ -180,6 +172,10 @@ export function useUserStore() {
         }
      });
   }, [currentUID]);
+
+  const checkUIDExists = useCallback((uid: string) => {
+      return !!users[uid];
+  }, [users]);
   
   const currentUser = currentUID ? users[currentUID] : null;
 
@@ -191,5 +187,6 @@ export function useUserStore() {
     updateUser,
     addFriend,
     addSentRequest,
+    checkUIDExists,
   };
 }

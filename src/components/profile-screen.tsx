@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import type { User } from '@/lib/types';
 import Image from 'next/image';
@@ -12,9 +12,6 @@ import { cn } from '@/lib/utils';
 interface ProfileScreenProps {
   user: User;
   onBack: () => void;
-  onRedeemClick: () => void;
-  onEditProfileClick: () => void;
-  isCurrentUser: boolean;
 }
 
 const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string, value: string | number }) => (
@@ -26,7 +23,7 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
     </div>
 );
 
-export default function ProfileScreen({ user, onBack, onRedeemClick, onEditProfileClick, isCurrentUser }: ProfileScreenProps) {
+export default function ProfileScreen({ user, onBack }: ProfileScreenProps) {
   const hasMembership = user.membership && user.membership.expiresAt > Date.now();
   const rank = getRank(user.stars || 0);
 
@@ -39,7 +36,7 @@ export default function ProfileScreen({ user, onBack, onRedeemClick, onEditProfi
                 hasMembership && "bg-transparent border-yellow-400/50"
             )}>
                 <CardContent className="p-4">
-                    <div className="flex justify-between items-center">
+                    <div className="flex justify-between items-start">
                         <div className="flex gap-4 items-center">
                             <div className="relative">
                                 <Avatar className="h-16 w-16 rounded-xl border-2 border-white/5">
@@ -52,9 +49,9 @@ export default function ProfileScreen({ user, onBack, onRedeemClick, onEditProfi
                                     </div>
                                 )}
                             </div>
-                            <div>
-                                <h2 className={cn("font-black text-xl", hasMembership ? "golden-name" : "text-white")}>{user?.name}</h2>
-                                <p className="text-xs text-muted-foreground font-mono">UID: {user?.uid}</p>
+                            <div className="flex flex-col">
+                                <h2 className={cn("font-black text-xl text-center", hasMembership ? "golden-name" : "text-white")}>{user?.name}</h2>
+                                <p className="text-xs text-muted-foreground font-mono text-center">UID: {user?.uid}</p>
                             </div>
                         </div>
                         <div>
@@ -83,16 +80,6 @@ export default function ProfileScreen({ user, onBack, onRedeemClick, onEditProfi
                         <StatCard icon={<Swords className="w-3 h-3"/>} label="Captures" value={user?.captures || 0} />
                     </div>
 
-                    {isCurrentUser && (
-                        <div className="grid grid-cols-2 gap-2 mt-4">
-                            <Button onClick={onRedeemClick} className="w-full font-bold" variant="outline">
-                                <Gift className="mr-2 h-4 w-4" /> Redeem Code
-                            </Button>
-                            <Button onClick={onEditProfileClick} className="w-full font-bold" variant="outline">
-                                <Edit className="mr-2 h-4 w-4" /> Edit Profile
-                            </Button>
-                        </div>
-                    )}
                 </CardContent>
             </Card>
         </div>
