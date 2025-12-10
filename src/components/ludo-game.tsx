@@ -747,6 +747,7 @@ export default function LudoGame() {
       <TradingHub
         isOpen={isTradingHubOpen}
         onClose={() => setTradingHubOpen(false)}
+        playSound={playSound}
       />
     </div>
   );

@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { useUserStore } from '@/hooks/use-user-store';
-import { toast } from '@/hooks/use-toast';
+import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { AviatorStatus } from '@/lib/types';
 import { Plane, History } from 'lucide-react';
@@ -13,13 +13,17 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
-export default function AviatorGame() {
+interface AviatorGameProps {
+    playSound: (type: 'win' | 'error') => void;
+}
+
+export default function AviatorGame({ playSound }: AviatorGameProps) {
   const { currentUser, updateUser } = useUserStore();
   const [betAmount, setBetAmount] = useState(10);
   const [status, setStatus] = useState<AviatorStatus>('waiting');
   const [multiplier, setMultiplier] = useState(1.0);
   const [hasBet, setHasBet] = useState(false);
-  const [countdown, setCountdown] = useState(5);
+  const [countdown, setCountdown] = useState(10);
   const [history, setHistory] = useState<number[]>([]);
   const gameIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -28,7 +32,7 @@ export default function AviatorGame() {
     setStatus('betting');
     setMultiplier(1.0);
     setHasBet(false);
-    let count = 5;
+    let count = 10;
     setCountdown(count);
     if(countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
     countdownIntervalRef.current = setInterval(() => {
@@ -55,13 +59,14 @@ export default function AviatorGame() {
     
     gameIntervalRef.current = setInterval(() => {
       setMultiplier(m => {
-        const newMultiplier = m * 1.01;
+        const newMultiplier = m * 1.005; // Slower multiplier
         if (newMultiplier >= crashMultiplier) {
           clearInterval(gameIntervalRef.current!);
           setStatus('crashed');
           setHistory(prev => [crashMultiplier, ...prev].slice(0, 10));
           if (hasBet) {
-            toast({ title: "Crashed!", description: "You lost your bet.", variant: 'destructive' });
+            playSound('error');
+            toast({ title: "You Lost!", description: `The plane crashed at ${crashMultiplier.toFixed(2)}x. You lost ${betAmount} coins.`, variant: 'destructive' });
           }
           setTimeout(startCountdown, 3000);
           return crashMultiplier;
@@ -85,13 +90,14 @@ export default function AviatorGame() {
     if (!currentUser || !hasBet) return;
     const winnings = Math.floor(betAmount * multiplier);
     updateUser(currentUser.uid, { score: currentUser.score + winnings });
-    toast({ title: "Cashed Out!", description: `You won ${winnings} coins!` });
+    playSound('win');
+    toast({ title: "Congratulations!", description: `You won ${winnings} coins at ${multiplier.toFixed(2)}x!` });
     setHasBet(false);
   };
 
   const planePosition = {
-    left: `${Math.min(90, (multiplier - 1) * 10)}%`,
-    bottom: `${Math.min(80, (multiplier - 1) * 10)}%`
+    left: `${Math.min(90, (multiplier - 1) * 5)}%`,
+    bottom: `${Math.min(80, (multiplier - 1) * 15)}%`
   };
 
   return (
@@ -112,20 +118,31 @@ export default function AviatorGame() {
         </Popover>
       </div>
 
-      <div className="relative h-60 bg-gray-800/50 rounded-lg flex items-center justify-center overflow-hidden mb-4 border border-white/10">
-        {status !== 'playing' && (
-            <div className="text-center z-10">
-                <h2 className="text-4xl font-black text-white">
-                    {status === 'betting' && `Starts in ${countdown}s`}
-                    {status === 'crashed' && `Crashed @ ${multiplier.toFixed(2)}x`}
-                    {status === 'waiting' && 'Waiting...'}
-                </h2>
+      <div className="relative h-60 bg-gradient-to-t from-green-900/50 via-sky-800/60 to-blue-900/70 rounded-lg flex items-center justify-center overflow-hidden mb-4 border border-white/10">
+        {/* Ground */}
+        <div className="absolute bottom-0 left-0 w-full h-1/4 bg-green-700/40" />
+
+        {status === 'betting' && (
+             <div className="text-center z-10">
+                <h2 className="text-6xl font-black text-white drop-shadow-lg">{countdown}</h2>
+                <Plane className="absolute text-yellow-300 -bottom-1 left-2 transform-gpu -rotate-45 scale-150" />
             </div>
         )}
+        {status === 'crashed' && (
+            <div className="text-center z-10">
+                 <h2 className="text-4xl font-black text-white">Crashed @ {multiplier.toFixed(2)}x</h2>
+            </div>
+        )}
+        {status === 'waiting' && (
+             <div className="text-center z-10">
+                <h2 className="text-4xl font-black text-white">Waiting...</h2>
+            </div>
+        )}
+
         {status === 'playing' && (
             <>
                  <Plane 
-                    className="absolute text-white transition-all duration-100" 
+                    className="absolute text-yellow-300 transition-all duration-100" 
                     style={{ 
                         ...planePosition,
                         transform: 'rotate(-45deg) scale(2)'
