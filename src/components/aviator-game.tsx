@@ -6,7 +6,7 @@ import { useUserStore } from '@/hooks/use-user-store';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { AviatorStatus } from '@/lib/types';
-import { Plane, History } from 'lucide-react';
+import { History } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -16,6 +16,28 @@ import {
 interface AviatorGameProps {
     playSound: (type: 'win' | 'error') => void;
 }
+
+const HelicopterIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" {...props}>
+        <g className="helicopter-body">
+            {/* Main Body */}
+            <path d="M20,50 C10,50 10,40 20,40 L60,40 C70,40 70,50 60,50 L50,60 L30,60 Z" fill="currentColor" />
+            {/* Tail */}
+            <path d="M60,45 L85,45 L90,40 L85,40 Z" fill="currentColor" />
+            <path d="M88,42 L88,30 L95,30 L95,25 L88,25 Z" fill="currentColor" />
+            {/* Landing Skids */}
+            <rect x="25" y="60" width="30" height="3" rx="1.5" fill="currentColor" />
+            <rect x="30" y="63" width="2" height="5" fill="currentColor" />
+            <rect x="50" y="63" width="2" height="5" fill="currentColor" />
+        </g>
+        {/* Rotor */}
+        <g className="rotor">
+            <rect x="49" y="30" width="2" height="10" fill="currentColor" />
+            <rect x="25" y="28" width="50" height="4" rx="2" fill="currentColor" />
+        </g>
+    </svg>
+);
+
 
 export default function AviatorGame({ playSound }: AviatorGameProps) {
   const { currentUser, updateUser } = useUserStore();
@@ -126,7 +148,7 @@ export default function AviatorGame({ playSound }: AviatorGameProps) {
         {status === 'betting' && (
              <div className="text-center z-10">
                 <h2 className="text-6xl font-black text-white drop-shadow-lg">{countdown}</h2>
-                <Plane className="absolute text-yellow-300 -bottom-1 left-2 transform-gpu -rotate-45 scale-150" />
+                <HelicopterIcon className="absolute text-yellow-300 w-20 h-20 bottom-1 left-2 transform-gpu -rotate-12" />
             </div>
         )}
         {status === 'crashed' && (
@@ -142,11 +164,11 @@ export default function AviatorGame({ playSound }: AviatorGameProps) {
 
         {status === 'playing' && (
             <>
-                 <Plane 
-                    className="absolute text-yellow-300 transition-all duration-100" 
+                 <HelicopterIcon 
+                    className="absolute text-yellow-300 w-20 h-20 transition-all duration-100" 
                     style={{ 
                         ...planePosition,
-                        transform: 'rotate(-45deg) scale(2)'
+                        transform: 'rotate(-15deg)'
                     }} 
                 />
                 <p className="text-6xl font-black text-white z-10 drop-shadow-lg">{multiplier.toFixed(2)}x</p>
