@@ -413,6 +413,17 @@ export default function LudoGame() {
 
   const handlePurchase = (item: string) => {
     if (!currentUser) return;
+
+    const skinItems = ['fire_effect', 'car_skin', 'king', 'diamond', 'crown_token', 'disco_token', 'coin_token', 'button_token', 'gem_token'];
+    const isSkin = skinItems.includes(item);
+    const isOwned = isSkin && currentUser.inventory?.includes(item);
+
+    if (isSkin && isOwned) {
+        // If it's an owned skin, just equip it without charging.
+        updateUser(currentUser.uid, { activeSkin: item });
+        toast({ title: 'Item Equipped!', description: `You equipped the ${item.replace(/_/g, ' ')}.` });
+        return;
+    }
     
     const costMap: Record<string, number> = {
         'protection_star': 100,
@@ -442,15 +453,10 @@ export default function LudoGame() {
     let description = '';
     let updatedData: Partial<User> = { score: newScore };
 
-    if (['fire_effect', 'car_skin', 'king', 'diamond', 'crown_token', 'disco_token', 'coin_token', 'button_token', 'gem_token'].includes(item)) {
-         if (!currentUser.inventory?.includes(item)) {
-            updatedData.inventory = [...(currentUser.inventory || []), item];
-            updatedData.activeSkin = item;
-            description = `You unlocked and equipped the ${item.replace('_', ' ')}!`;
-        } else {
-            updatedData.activeSkin = item;
-            description = `You equipped the ${item.replace('_', ' ')}.`;
-        }
+    if (isSkin) {
+         updatedData.inventory = [...(currentUser.inventory || []), item];
+         updatedData.activeSkin = item;
+         description = `You unlocked and equipped the ${item.replace(/_/g, ' ')}!`;
     } else if (item === 'protection_star') {
         updatedData.protectionStars = (currentUser.protectionStars || 0) + 1;
         description = 'You bought 1 Protection Star!';
@@ -460,7 +466,7 @@ export default function LudoGame() {
         if(item === 'shield') newLifelines.shields += 1;
         if(item === 'extra_roll') newLifelines.extraRolls += 1;
         updatedData.lifelines = newLifelines;
-        description = `You bought 1 ${item.replace('_', ' ')}!`;
+        description = `You bought 1 ${item.replace(/_/g, ' ')}!`;
     } else if (item === 'daily_trial_ad') {
         updatedData.membership = {
             type: 'daily',

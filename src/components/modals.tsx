@@ -477,10 +477,10 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
             ) : (
                 <Button 
                     onClick={() => onPurchase(itemName)}
-                    disabled={(currentUser.score || 0) < cost}
+                    disabled={(currentUser.score || 0) < cost && !isOwned}
                     className="font-bold"
                 >
-                    {cost} Coins
+                    {isOwned ? 'Equip' : `${cost} Coins`}
                 </Button>
             )}
         </div>
