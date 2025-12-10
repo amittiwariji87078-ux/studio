@@ -10,12 +10,13 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogClose,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User, Gift, SpinWheelItem, CollectionItem } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck, Briefcase, Coins, Box, BadgePercent, Disc, Dot, Diamond } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck, Briefcase, Coins, Box, BadgePercent, X } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -565,24 +566,6 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 isEquipped={currentUser.activeSkin === 'car_skin'}
                                 isOwned={hasItem('car_skin')}
                             />
-                              <ShopItem 
-                                icon={<Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} />}
-                                name="King Token"
-                                description="A token fit for a king."
-                                cost={2000}
-                                itemName="king"
-                                isEquipped={currentUser.activeSkin === 'king'}
-                                isOwned={hasItem('king')}
-                            />
-                             <ShopItem 
-                                icon={<Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} />}
-                                name="Diamond Token"
-                                description="A dazzling diamond token."
-                                cost={2500}
-                                itemName="diamond"
-                                isEquipped={currentUser.activeSkin === 'diamond'}
-                                isOwned={hasItem('diamond')}
-                            />
                         </div>
                     </TabsContent>
                      <TabsContent value="boosters">
@@ -861,8 +844,6 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
         { id: 'default', name: 'Default', type: 'token-skin', icon: <BadgePercent/> },
         { id: 'fire_effect', name: 'Fire Effect', type: 'effect', icon: <Sparkles/> },
         { id: 'car_skin', name: 'Car Skin', type: 'token-skin', icon: <Car/> },
-        { id: 'king', name: 'King', type: 'token-skin', icon: <Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={48} height={48} /> },
-        { id: 'diamond', name: 'Diamond', type: 'token-skin', icon: <Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={48} height={48} /> },
     ];
     
     const ownedItems = allItems.filter(item => item.id === 'default' || currentUser.inventory?.includes(item.id));
@@ -963,11 +944,8 @@ const getIconForItem = (item: SpinWheelItem) => {
             if (item.value === 'extra_roll') return <Dices className="w-8 h-8 text-purple-400" />;
             return <Star className="w-8 h-8 text-gray-400" />;
         case 'token-skin':
-            if (item.value === 'crown_token') return <Crown className="w-8 h-8 text-white" />;
-            if (item.value === 'disco_token') return <Disc className="w-8 h-8 text-white" />;
-            if (item.value === 'coin_token') return <Coins className="w-8 h-8 text-white" />;
-            if (item.value === 'button_token') return <Dot className="w-8 h-8 text-white" />;
-            if (item.value === 'gem_token') return <Diamond className="w-8 h-8 text-white" />;
+            if (item.value === 'king') return <Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} />;
+            if (item.value === 'diamond') return <Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} />;
             return <Star className="w-8 h-8 text-gray-400" />;
         case 'effect':
             return <Sparkles className="w-8 h-8 text-orange-400" />;
