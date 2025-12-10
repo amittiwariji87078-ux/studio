@@ -150,6 +150,20 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             }
         }
       }
+      
+      // Ensure the human player has the latest activeSkin
+      const humanPlayerInGame = players.find(p => p.uid === humanPlayer.uid);
+      if(humanPlayerInGame){
+        humanPlayerInGame.activeSkin = humanPlayer.activeSkin;
+      }
+      if(gameMode === 'pass-n-play') {
+          players.forEach(p => {
+              if (p.isHuman) {
+                  p.activeSkin = humanPlayer.activeSkin;
+              }
+          })
+      }
+
 
       const initialTokens: GameState['tokens'] = {};
       players.forEach(p => {
