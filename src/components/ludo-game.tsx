@@ -186,7 +186,7 @@ const useAudio = () => {
 export default function LudoGame() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [viewingProfile, setViewingProfile] = useState<User | null>(null);
-  const { users, currentUser, updateUser, addFriend, grantAdminGift, addSentRequest, logout, sendGift, claimGift } = useUserStore();
+  const { users, currentUser, updateUser, addFriend, grantAdminGift, addSentRequest, logout, sendGift, claimGift, currentUID } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
   const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
@@ -239,12 +239,14 @@ export default function LudoGame() {
   }, [screen]);
 
   const handleStartGame = useCallback((gameMode: 'computer' | 'pass-n-play', numPlayers?: 2 | 3 | 4, teamConfig?: '1v1' | '1v3' | '2v2') => {
-    if (!currentUser) return;
+    const freshCurrentUser = users[currentUID!];
+    if (!freshCurrentUser) return;
+
     playSound('click');
     let playersForGame: User[] = [];
 
     if (gameMode === 'pass-n-play' && numPlayers) {
-        playersForGame = [currentUser];
+        playersForGame = [freshCurrentUser];
         for (let i = 1; i < numPlayers; i++) {
             playersForGame.push({
                 ...defaultUser,
@@ -257,11 +259,11 @@ export default function LudoGame() {
     } else if (screen === 'friend-lobby') {
         playersForGame = friendLobbyPlayers.filter((p): p is User => p !== null)
     } else {
-        playersForGame = [currentUser];
+        playersForGame = [freshCurrentUser];
     }
     dispatchGameAction({ type: 'START_GAME', gameMode, players: playersForGame, allUsers: Object.values(users), teamConfig });
     setScreen('game');
-  }, [currentUser, dispatchGameAction, playSound, users, screen, friendLobbyPlayers]);
+  }, [currentUID, users, screen, friendLobbyPlayers, dispatchGameAction, playSound]);
 
   const handleLeaveGame = useCallback(() => {
     playSound('click');
