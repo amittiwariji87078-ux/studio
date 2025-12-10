@@ -418,7 +418,11 @@ export default function LudoGame() {
     if (!currentUser) return;
 
     if (item === '1_day_pack' && price !== null) {
-        updateUser(currentUser.uid, { score: (currentUser.score || 0) + 1000 });
+        if(price > (currentUser.score || 0)) {
+            toast({ title: 'Not enough coins!', variant: 'destructive'});
+            return;
+        }
+        updateUser(currentUser.uid, { score: (currentUser.score || 0) - price + 1000 });
         toast({ title: 'Purchase Successful!', description: 'You received 1,000 coins!' });
         return;
     }
