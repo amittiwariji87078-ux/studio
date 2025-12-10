@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import {
@@ -1113,3 +1113,5 @@ export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: Myster
     )
 }
 export { SpinWheelModal } from './modals-dep';
+
+    
