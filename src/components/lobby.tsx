@@ -13,7 +13,7 @@ interface LobbyProps {
   onAddFriendClick: () => void;
   onMailClick: () => void;
   onShopClick: () => void;
-  onOnlineFriendsClick: () => void;
+  onFriendLobbyClick: () => void;
   onRankClick: () => void;
   onSpinClick: () => void;
   onTradingClick: () => void;
@@ -31,7 +31,7 @@ const LobbyMenuButton = ({ children, className, ...props }: React.ComponentProps
     </Button>
 );
 
-export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick, onShopClick, onOnlineFriendsClick, onRankClick, onSpinClick, onTradingClick, onMembershipClick, unreadMailCount }: LobbyProps) {
+export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick, onShopClick, onFriendLobbyClick, onRankClick, onSpinClick, onTradingClick, onMembershipClick, unreadMailCount }: LobbyProps) {
 
     return (
         <div className="flex flex-col">
@@ -43,7 +43,7 @@ export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick
                      <Button onClick={onShowLeaderboard} className="font-bold text-xs h-16 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><Trophy />Leaderboard</Button>
                      <Button onClick={onTradingClick} className="font-bold text-xs h-16 flex-col gap-1 bg-green-500/10 border-green-500/20 hover:bg-green-500/20"><TrendingUp className="text-green-400"/> Trading</Button>
                      <Button onClick={onRankClick} className="font-bold text-xs h-16 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><Star />Rank</Button>
-                     <Button onClick={onOnlineFriendsClick} className="font-bold text-xs h-16 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><Users />Invite Friend</Button>
+                     <Button onClick={onFriendLobbyClick} className="font-bold text-xs h-16 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><Users />Play with Friends</Button>
                   </div>
                    <LobbyMenuButton onClick={onSpinClick} className="bg-yellow-500/10 border-yellow-500/20 hover:bg-yellow-500/20"><Box className="mr-2 text-yellow-400"/> Mystery Box</LobbyMenuButton>
                   <div className="grid grid-cols-2 gap-2">

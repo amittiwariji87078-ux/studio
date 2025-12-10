@@ -414,15 +414,20 @@ export default function LudoGame() {
     setAdminCoinModalOpen(false);
   };
 
-  const handlePurchase = (item: string) => {
+  const handlePurchase = (item: string, price: number | null = null) => {
     if (!currentUser) return;
+
+    if (item === '1_day_pack' && price !== null) {
+        updateUser(currentUser.uid, { score: (currentUser.score || 0) + 1000 });
+        toast({ title: 'Purchase Successful!', description: 'You received 1,000 coins!' });
+        return;
+    }
 
     const skinItems = ['fire_effect', 'car_skin'];
     const isSkin = skinItems.includes(item);
     const isOwned = isSkin && currentUser.inventory?.includes(item);
 
     if (isSkin && isOwned) {
-        // If it's an owned skin, just equip it without charging.
         updateUser(currentUser.uid, { activeSkin: item });
         toast({ title: 'Item Equipped!', description: `You equipped the ${item.replace(/_/g, ' ')}.` });
         return;
@@ -430,33 +435,28 @@ export default function LudoGame() {
     
     const costMap: Record<string, number> = {
         'protection_star': 100,
-        'fire_effect': 1000,
-        'car_skin': 5000,
         'extra_move': 50,
         'shield': 50,
         'extra_roll': 50,
         '50_percent_coin_boost': 100,
         '100_percent_coin_boost': 200,
-        'daily_trial_ad': 0, // Ad-based
-        'weekly_membership': 9, // Real money, handle separately
-        'monthly_membership': 49, // Real money, handle separately
     };
     const cost = costMap[item as keyof typeof costMap];
 
-    if (cost !== undefined && cost > 0 && (currentUser.score || 0) < cost) {
+    if (cost !== undefined && (currentUser.score || 0) < cost) {
         toast({ variant: 'destructive', title: 'Not enough coins!', description: `You need at least ${cost} coins to buy this item.` });
         return;
     }
     
-    const newScore = (currentUser.score || 0) - (cost > 0 ? cost : 0);
+    let newScore = currentUser.score || 0;
+    if (cost !== undefined) {
+        newScore -= cost;
+    }
+    
     let description = '';
     let updatedData: Partial<User> = { score: newScore };
 
-    if (isSkin) {
-         updatedData.inventory = [...(currentUser.inventory || []), item];
-         updatedData.activeSkin = item;
-         description = `You unlocked and equipped the ${item.replace(/_/g, ' ')}!`;
-    } else if (item === 'protection_star') {
+    if (item === 'protection_star') {
         updatedData.protectionStars = (currentUser.protectionStars || 0) + 1;
         description = 'You bought 1 Protection Star!';
     } else if (item === 'extra_move' || item === 'shield' || item === 'extra_roll') {
@@ -479,7 +479,6 @@ export default function LudoGame() {
         updatedData.activeBoosters = newBoosters;
         description = `You activated a ${item.split('_')[0]}% coin boost for 24 hours!`;
     } else if (item.includes('membership')) {
-        // Handle real money purchases - for now, just simulate
         updatedData.membership = {
             type: item.split('_')[0] as any,
             expiresAt: Date.now() + (item.includes('weekly') ? 7 : 30) * 24 * 60 * 60 * 1000
@@ -586,13 +585,13 @@ export default function LudoGame() {
                   onMailClick={() => { setMailboxModalOpen(true); playSound('click'); }}
                   onShopClick={() => { setShopModalOpen(true); playSound('click'); }}
                   onMembershipClick={() => { setMembershipModalOpen(true); playSound('click'); }}
-                  onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
+                  onFriendLobbyClick={() => { setScreen('friend-lobby'); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
                   onTradingClick={() => { setTradingHubOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
-                <GameModes onStartGame={handleStartGame} onFriendLobbyClick={() => setScreen('friend-lobby')} />
+                <GameModes onStartGame={handleStartGame} onInviteFriendClick={() => { setFriendsListModalOpen(true); playSound('click'); }} />
               </>
             );
         case 'friend-lobby':
@@ -638,13 +637,13 @@ export default function LudoGame() {
                   onMailClick={() => { setMailboxModalOpen(true); playSound('click'); }}
                   onShopClick={() => { setShopModalOpen(true); playSound('click'); }}
                   onMembershipClick={() => { setMembershipModalOpen(true); playSound('click'); }}
-                  onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
+                  onFriendLobbyClick={() => { setScreen('friend-lobby'); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
                   onTradingClick={() => { setTradingHubOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
-                <GameModes onStartGame={handleStartGame} onFriendLobbyClick={() => setScreen('friend-lobby')} />
+                <GameModes onStartGame={handleStartGame} onInviteFriendClick={() => { setFriendsListModalOpen(true); playSound('click'); }} />
               </>
             );
     }
