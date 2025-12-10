@@ -61,6 +61,7 @@ export interface User {
   friends: string[];
   sentRequests?: string[];
   isBot?: boolean;
+  isNewUser?: boolean;
   membership?: {
     type: 'monthly' | 'weekly' | 'daily';
     expiresAt: number;

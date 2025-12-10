@@ -21,7 +21,7 @@ import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { RANKS, getRank } from '@/lib/rank-constants';
+import { RANKS, getRank, getNextSeasonReset, SEASON_DURATION } from '@/lib/rank-constants';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from './ui/checkbox';
 
@@ -245,7 +245,7 @@ export function FriendsListModal({ isOpen, onClose, onInvite, onViewProfile, onA
     );
 }
 
-const Countdown = ({ to, onEnd }: { to: number; onEnd?: () => void }) => {
+const Countdown = ({ to, onEnd, isShort }: { to: number; onEnd?: () => void, isShort?: boolean }) => {
     const calculateTimeLeft = () => {
         const difference = to - Date.now();
         let timeLeft = {
@@ -286,6 +286,8 @@ const Countdown = ({ to, onEnd }: { to: number; onEnd?: () => void }) => {
     if (timeLeft.hours > 0) timerComponents.push(`${timeLeft.hours}h`);
     if (timeLeft.minutes > 0) timerComponents.push(`${timeLeft.minutes}m`);
     timerComponents.push(`${timeLeft.seconds}s`);
+    
+    const shortTimer = `${timeLeft.days}d ${timeLeft.hours}h ${timeLeft.minutes}m ${timeLeft.seconds}s`;
 
     if (timeLeft.days === 0 && timeLeft.hours === 0 && timeLeft.minutes === 0 && timeLeft.seconds === 0) {
         return <span className="text-xs font-semibold text-red-400">Expired</span>;
@@ -293,7 +295,7 @@ const Countdown = ({ to, onEnd }: { to: number; onEnd?: () => void }) => {
 
     return (
         <span className="text-xs font-semibold text-white">
-            {timerComponents.join(' ')} left
+            {isShort ? shortTimer : timerComponents.join(' ') + ' left'}
         </span>
     );
 };
@@ -397,6 +399,7 @@ export function RankModal({ isOpen, onClose, currentUser }: RankModalProps) {
     const nextRankIndex = RANKS.findIndex(r => r.minStars > currentUser.stars);
     const nextRank = nextRankIndex !== -1 ? RANKS[nextRankIndex] : null;
     const starsForNextRank = nextRank ? nextRank.minStars - currentUser.stars : 0;
+    const nextReset = getNextSeasonReset();
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -417,6 +420,9 @@ export function RankModal({ isOpen, onClose, currentUser }: RankModalProps) {
                         ) : (
                             <p className="text-xs text-yellow-400 font-bold">You are at the highest rank!</p>
                         )}
+                         <div className="mt-2 text-xs text-cyan-300 font-bold">
+                            Season ends in: <Countdown to={nextReset} isShort={true} />
+                        </div>
                     </div>
                      <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                         {RANKS.map((r, index) => (
@@ -485,24 +491,6 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
             )}
         </div>
     );
-
-    const RealMoneyItem = ({ icon, name, description, price, itemName }: { icon: React.ReactNode, name: string, description: string, price: number, itemName: string }) => (
-        <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
-            <div className="flex items-center gap-3">
-                {icon}
-                <div>
-                    <p className="font-bold text-white">{name}</p>
-                    <p className="text-xs text-muted-foreground">{description}</p>
-                </div>
-            </div>
-            <Button 
-                onClick={() => onPurchase(itemName)}
-                className="font-bold bg-green-600 hover:bg-green-700"
-            >
-                ₹{price}
-            </Button>
-        </div>
-    );
     
      const BoosterItem = ({ name, description, cost, itemName }: { name: string, description: string, cost: number, itemName: string }) => {
         const booster = currentUser.activeBoosters?.[itemName];
@@ -543,13 +531,6 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                     
                     <TabsContent value="items">
                         <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
-                            <RealMoneyItem
-                                icon={<Coins className="w-8 h-8 text-yellow-400" />}
-                                name="1 Day Pack"
-                                description="Get 1000 coins instantly."
-                                price={2}
-                                itemName="1_day_pack"
-                            />
                              <ShopItem 
                                 icon={<Shield className="w-8 h-8 text-blue-400" />}
                                 name="Protection Star"
@@ -647,7 +628,7 @@ export function RedeemCodeModal({ isOpen, onClose, onRedeem }: RedeemCodeModalPr
     const handleRedeem = () => {
         if(code.trim()) {
             onRedeem(code.trim());
-            // Don't clear code on failure, do it on success in parent
+            // Don't clear code on failure, do it on parent
         }
     };
 
@@ -1165,5 +1146,3 @@ export function MembershipModal({ isOpen, onClose, onPurchase, currentUser }: Me
         </Dialog>
     );
 }
-
-    

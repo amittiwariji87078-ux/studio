@@ -2,9 +2,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { User, Gift, Lifeline } from '@/lib/types';
+import { getRank, getNextSeasonReset, SEASON_DURATION } from '@/lib/rank-constants';
 
 const LS_USERS_KEY = 'omg_ludo_users_v3';
 const LS_CURRENT_UID_KEY = 'omg_ludo_current_uid_v3';
+const LS_LAST_SEASON_RESET_KEY = 'omg_ludo_last_season_reset_v3';
 
 const createBotUsers = (): Record<string, User> => {
     const botNames = [
@@ -72,6 +74,7 @@ const defaultUser: User = {
     inventory: [],
     lifelines: { extraMoves: 3, shields: 1, extraRolls: 2 },
     mail: { gifts: [] },
+    isNewUser: true,
 };
 
 const getInitialState = (): { users: Record<string, User>, currentUID: string | null } => {
@@ -114,11 +117,59 @@ export function useUserStore() {
   const [users, setUsers] = useState<Record<string, User>>({});
   const [currentUID, setCurrentUID] = useState<string | null>(null);
 
+  const grantMembership = useCallback((user: User, duration: 'daily' | 'weekly' | 'monthly'): Partial<User> => {
+      const now = Date.now();
+      const durations = { daily: 1, weekly: 7, monthly: 30 };
+      const extension = durations[duration] * 24 * 60 * 60 * 1000;
+      
+      const currentExpiry = (user.membership && user.membership.expiresAt > now) 
+          ? user.membership.expiresAt 
+          : now;
+      
+      return {
+          membership: {
+              type: duration,
+              expiresAt: currentExpiry + extension
+          }
+      };
+  }, []);
+
   useEffect(() => {
     const { users: initialUsers, currentUID: initialUID } = getInitialState();
     setUsers(initialUsers);
     setCurrentUID(initialUID);
-  }, []);
+
+    // Initial login reward
+    if (initialUID && initialUsers[initialUID]?.isNewUser) {
+        setUsers(prev => {
+            const user = prev[initialUID];
+            const membershipReward = grantMembership(user, 'daily');
+            return {
+                ...prev,
+                [initialUID]: { ...user, ...membershipReward, isNewUser: false }
+            };
+        });
+    }
+
+     // Season Reset Logic
+    const lastResetString = localStorage.getItem(LS_LAST_SEASON_RESET_KEY);
+    const lastReset = lastResetString ? new Date(lastResetString).getTime() : 0;
+    const nextReset = getNextSeasonReset();
+
+    if (Date.now() > nextReset && lastReset < nextReset) {
+      setUsers(prev => {
+        const updatedUsers = { ...prev };
+        for (const uid in updatedUsers) {
+          if (!updatedUsers[uid].isBot) {
+            updatedUsers[uid].stars = Math.floor(updatedUsers[uid].stars * 0.5);
+          }
+        }
+        return updatedUsers;
+      });
+      localStorage.setItem(LS_LAST_SEASON_RESET_KEY, new Date(nextReset).toISOString());
+    }
+
+  }, [grantMembership]);
 
   useEffect(() => {
     try {
@@ -138,10 +189,30 @@ export function useUserStore() {
   
   const updateUser = useCallback((uid: string, updatedData: Partial<User>) => {
     setUsers(prev => {
-      if (!prev[uid]) return prev;
+      const existingUser = prev[uid];
+      if (!existingUser) return prev;
+
+      // --- Rank Up Reward Logic ---
+      if (updatedData.stars !== undefined && updatedData.stars > existingUser.stars) {
+          const oldRank = getRank(existingUser.stars);
+          const newRank = getRank(updatedData.stars);
+
+          if (newRank.name !== oldRank.name) {
+              let membershipReward: Partial<User> = {};
+              if (newRank.name === 'God Empire') {
+                  membershipReward = grantMembership(existingUser, 'monthly');
+              } else if (newRank.name === 'Empire' || newRank.name === 'Grand Empire') {
+                  membershipReward = grantMembership(existingUser, 'weekly');
+              } else {
+                  membershipReward = grantMembership(existingUser, 'daily');
+              }
+              updatedData = { ...updatedData, ...membershipReward };
+          }
+      }
+      // --- End Rank Up Logic ---
 
        const newMembership = updatedData.membership;
-       const existingMembership = prev[uid].membership;
+       const existingMembership = existingUser.membership;
        
        if (newMembership && existingMembership && existingMembership.expiresAt > Date.now()) {
             const tiers = { 'daily': 1, 'weekly': 2, 'monthly': 3};
@@ -150,9 +221,9 @@ export function useUserStore() {
             }
        }
 
-      return { ...prev, [uid]: { ...prev[uid], ...updatedData } };
+      return { ...prev, [uid]: { ...existingUser, ...updatedData } };
     });
-  }, []);
+  }, [grantMembership]);
 
   const createUser = useCallback((name: string, uid: string, avatar: string) => {
     const newUser: User = {

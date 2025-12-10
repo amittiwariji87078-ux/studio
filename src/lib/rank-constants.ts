@@ -22,3 +22,16 @@ export const getRank = (stars: number): Rank => {
     }
     return currentRank;
 };
+
+// Season reset logic
+export const SEASON_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
+
+export const getNextSeasonReset = (): number => {
+    const now = Date.now();
+    // Use a fixed start date for consistent season calculations for all users.
+    // Let's say seasons started on Jan 1, 2024 UTC.
+    const seasonStartDate = new Date('2024-01-01T00:00:00Z').getTime();
+    const seasonsPassed = Math.floor((now - seasonStartDate) / SEASON_DURATION);
+    const nextResetTime = seasonStartDate + (seasonsPassed + 1) * SEASON_DURATION;
+    return nextResetTime;
+};
