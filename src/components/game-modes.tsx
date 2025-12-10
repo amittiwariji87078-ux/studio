@@ -19,7 +19,7 @@ interface GameModesProps {
 
 const GameModeButton = ({ children, className, ...props }: React.ComponentProps<typeof Button>) => (
     <Button
-        className={cn("h-auto w-full text-center font-black text-lg text-accent-foreground bg-gradient-to-b from-accent to-yellow-600 shadow-lg shadow-black/40 hover:from-yellow-500 hover:to-yellow-700 transition-all duration-300 py-4", className)}
+        className={cn("h-auto w-full text-center font-black text-sm flex-col gap-1 text-accent-foreground bg-gradient-to-b from-accent to-yellow-600 shadow-lg shadow-black/40 hover:from-yellow-500 hover:to-yellow-700 transition-all duration-300 py-3", className)}
         {...props}
     >
         {children}
@@ -32,8 +32,8 @@ export default function GameModes({ onStartGame, onFriendLobbyClick }: GameModes
             <Dialog>
                 <DialogTrigger asChild>
                     <GameModeButton className="bg-gradient-to-b from-purple-500 to-purple-700 hover:from-purple-600 hover:to-purple-800">
-                        <Bot className="mr-2" />
-                        RANK MATCH
+                        <Bot className="h-5 w-5" />
+                        Rank Match
                     </GameModeButton>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-md bg-card border-border">
@@ -57,8 +57,8 @@ export default function GameModes({ onStartGame, onFriendLobbyClick }: GameModes
             <Dialog>
                 <DialogTrigger asChild>
                     <GameModeButton>
-                        <Gamepad className="mr-2" />
-                        PASS-N-PLAY
+                        <Gamepad className="h-5 w-5" />
+                        Pass Play
                     </GameModeButton>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-md bg-card border-border">
