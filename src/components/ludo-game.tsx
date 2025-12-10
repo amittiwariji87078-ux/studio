@@ -10,7 +10,7 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, MysteryBoxModal, AdminCoinModal } from '@/components/modals';
+import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, MysteryBoxModal, MembershipModal, AdminCoinModal } from '@/components/modals';
 import TradingHub from '@/components/trading-hub';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
@@ -200,6 +200,7 @@ export default function LudoGame() {
   const [isCollectionModalOpen, setCollectionModalOpen] = useState(false);
   const [isMysteryBoxModalOpen, setMysteryBoxModalOpen] = useState(false);
   const [isTradingHubOpen, setTradingHubOpen] = useState(false);
+  const [isMembershipModalOpen, setMembershipModalOpen] = useState(false);
   const [claimedGift, setClaimedGift] = useState<Gift | null>(null);
   const [friendLobbyPlayers, setFriendLobbyPlayers] = useState<(User | null)[]>([null, null, null, null]);
   const { toast } = useToast();
@@ -443,10 +444,13 @@ export default function LudoGame() {
         'extra_roll': 50,
         '50_percent_coin_boost': 100,
         '100_percent_coin_boost': 200,
+        'daily_trial_ad': 0, // Ad-based
+        'weekly_membership': 9, // Real money, handle separately
+        'monthly_membership': 49, // Real money, handle separately
     };
     const cost = costMap[item as keyof typeof costMap];
 
-    if (cost !== undefined && (currentUser.score || 0) < cost) {
+    if (cost !== undefined && cost > 0 && (currentUser.score || 0) < cost) {
         toast({ variant: 'destructive', title: 'Not enough coins!', description: `You need at least ${cost} coins to buy this item.` });
         return;
     }
@@ -475,11 +479,20 @@ export default function LudoGame() {
             expiresAt: Date.now() + 24 * 60 * 60 * 1000 // 24 hours
         };
         description = 'You have membership benefits for 24 hours.';
+        setMembershipModalOpen(false);
     } else if (item === '50_percent_coin_boost' || item === '100_percent_coin_boost') {
         const newBoosters = { ...(currentUser.activeBoosters || {}) };
         newBoosters[item] = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
         updatedData.activeBoosters = newBoosters;
         description = `You activated a ${item.split('_')[0]}% coin boost for 24 hours!`;
+    } else if (item.includes('membership')) {
+        // Handle real money purchases - for now, just simulate
+        updatedData.membership = {
+            type: item.split('_')[0] as any,
+            expiresAt: Date.now() + (item.includes('weekly') ? 7 : 30) * 24 * 60 * 60 * 1000
+        };
+        description = `You've purchased the ${item.split('_')[0]} membership!`;
+        setMembershipModalOpen(false);
     }
 
     updateUser(currentUser.uid, updatedData);
@@ -579,6 +592,7 @@ export default function LudoGame() {
                   onAddFriendClick={() => { setAddFriendModalOpen(true); playSound('click'); }}
                   onMailClick={() => { setMailboxModalOpen(true); playSound('click'); }}
                   onShopClick={() => { setShopModalOpen(true); playSound('click'); }}
+                  onMembershipClick={() => { setMembershipModalOpen(true); playSound('click'); }}
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onCollectionClick={() => { setCollectionModalOpen(true); playSound('click'); }}
@@ -631,6 +645,7 @@ export default function LudoGame() {
                   onAddFriendClick={() => { setAddFriendModalOpen(true); playSound('click'); }}
                   onMailClick={() => { setMailboxModalOpen(true); playSound('click'); }}
                   onShopClick={() => { setShopModalOpen(true); playSound('click'); }}
+                  onMembershipClick={() => { setMembershipModalOpen(true); playSound('click'); }}
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onCollectionClick={() => { setCollectionModalOpen(true); playSound('click'); }}
@@ -721,6 +736,12 @@ export default function LudoGame() {
         isOpen={isMysteryBoxModalOpen}
         onClose={() => setMysteryBoxModalOpen(false)}
         onOpen={handleOpenMysteryBox}
+        currentUser={currentUser}
+      />
+       <MembershipModal
+        isOpen={isMembershipModalOpen}
+        onClose={() => setMembershipModalOpen(false)}
+        onPurchase={handlePurchase}
         currentUser={currentUser}
       />
       <TradingHub
