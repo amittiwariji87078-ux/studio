@@ -19,6 +19,7 @@ interface AviatorGameProps {
 
 export default function AviatorGame({ playSound }: AviatorGameProps) {
   const { currentUser, updateUser } = useUserStore();
+  const { toast } = useToast();
   const [betAmount, setBetAmount] = useState(10);
   const [status, setStatus] = useState<AviatorStatus>('waiting');
   const [multiplier, setMultiplier] = useState(1.0);
