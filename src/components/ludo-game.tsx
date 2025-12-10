@@ -417,7 +417,7 @@ export default function LudoGame() {
   const handlePurchase = (item: string) => {
     if (!currentUser) return;
 
-    const skinItems = ['fire_effect', 'car_skin', 'king', 'diamond', 'crown_token', 'disco_token', 'coin_token', 'button_token', 'gem_token'];
+    const skinItems = ['fire_effect', 'car_skin', 'king', 'diamond'];
     const isSkin = skinItems.includes(item);
     const isOwned = isSkin && currentUser.inventory?.includes(item);
 
@@ -434,11 +434,6 @@ export default function LudoGame() {
         'car_skin': 5000,
         'king': 2000,
         'diamond': 2500,
-        'crown_token': 1000,
-        'disco_token': 1000,
-        'coin_token': 1000,
-        'button_token': 1000,
-        'gem_token': 1000,
         'extra_move': 50,
         'shield': 50,
         'extra_roll': 50,
@@ -447,15 +442,16 @@ export default function LudoGame() {
         'daily_trial_ad': 0, // Ad-based
         'weekly_membership': 9, // Real money, handle separately
         'monthly_membership': 49, // Real money, handle separately
+        '1_day_pack': 2, // Real money
     };
     const cost = costMap[item as keyof typeof costMap];
 
-    if (cost !== undefined && cost > 0 && (currentUser.score || 0) < cost) {
+    if (cost !== undefined && cost > 0 && item !== '1_day_pack' && (currentUser.score || 0) < cost) {
         toast({ variant: 'destructive', title: 'Not enough coins!', description: `You need at least ${cost} coins to buy this item.` });
         return;
     }
-
-    const newScore = (currentUser.score || 0) - (cost || 0);
+    
+    const newScore = (currentUser.score || 0) - (cost > 0 && item !== '1_day_pack' ? cost : 0);
     let description = '';
     let updatedData: Partial<User> = { score: newScore };
 
@@ -463,6 +459,9 @@ export default function LudoGame() {
          updatedData.inventory = [...(currentUser.inventory || []), item];
          updatedData.activeSkin = item;
          description = `You unlocked and equipped the ${item.replace(/_/g, ' ')}!`;
+    } else if (item === '1_day_pack') {
+        updatedData.score = (currentUser.score || 0) + 1000;
+        description = 'You received 1000 coins!';
     } else if (item === 'protection_star') {
         updatedData.protectionStars = (currentUser.protectionStars || 0) + 1;
         description = 'You bought 1 Protection Star!';

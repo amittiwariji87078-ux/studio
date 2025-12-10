@@ -8,7 +8,7 @@ export interface Gift {
   type: 'resource' | 'membership' | 'skin';
   amount?: number; // for coins or stars
   duration?: 'daily' | 'weekly' | 'monthly'; // for membership
-  skinId?: 'fire_effect' | 'car_skin' | 'crown_token' | 'disco_token' | 'coin_token' | 'button_token' | 'gem_token';
+  skinId?: 'fire_effect' | 'car_skin';
 }
 
 export interface Player {

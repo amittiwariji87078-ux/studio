@@ -474,6 +474,24 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
             )}
         </div>
     );
+
+    const RealMoneyItem = ({ icon, name, description, price, itemName }: { icon: React.ReactNode, name: string, description: string, price: number, itemName: string }) => (
+        <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
+            <div className="flex items-center gap-3">
+                {icon}
+                <div>
+                    <p className="font-bold text-white">{name}</p>
+                    <p className="text-xs text-muted-foreground">{description}</p>
+                </div>
+            </div>
+            <Button 
+                onClick={() => onPurchase(itemName)}
+                className="font-bold bg-green-600 hover:bg-green-700"
+            >
+                ₹{price}
+            </Button>
+        </div>
+    );
     
      const BoosterItem = ({ name, description, cost, itemName }: { name: string, description: string, cost: number, itemName: string }) => {
         const booster = currentUser.activeBoosters?.[itemName];
@@ -514,50 +532,12 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                     
                     <TabsContent value="items">
                         <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
-                            <ShopItem 
-                                icon={<Crown className="w-8 h-8 text-yellow-400" />}
-                                name="Crown Token"
-                                description="Rule the board with the Crown token."
-                                cost={1000}
-                                itemName="crown_token"
-                                isEquipped={currentUser.activeSkin === 'crown_token'}
-                                isOwned={hasItem('crown_token')}
-                            />
-                             <ShopItem 
-                                icon={<Disc className="w-8 h-8 text-purple-400" />}
-                                name="Disco Ball Token"
-                                description="Party on the board with this groovy token."
-                                cost={1000}
-                                itemName="disco_token"
-                                isEquipped={currentUser.activeSkin === 'disco_token'}
-                                isOwned={hasItem('disco_token')}
-                            />
-                             <ShopItem 
-                                icon={<Coins className="w-8 h-8 text-yellow-500" />}
-                                name="Coin Token"
-                                description="Show off your wealth with a coin token."
-                                cost={1000}
-                                itemName="coin_token"
-                                isEquipped={currentUser.activeSkin === 'coin_token'}
-                                isOwned={hasItem('coin_token')}
-                            />
-                             <ShopItem 
-                                icon={<Dot className="w-8 h-8 text-gray-400" />}
-                                name="Button Token"
-                                description="A simple but classic button token."
-                                cost={1000}
-                                itemName="button_token"
-                                isEquipped={currentUser.activeSkin === 'button_token'}
-                                isOwned={hasItem('button_token')}
-                            />
-                            <ShopItem 
-                                icon={<Diamond className="w-8 h-8 text-cyan-400" />}
-                                name="Gem Token"
-                                description="A precious gem for a precious player."
-                                cost={1000}
-                                itemName="gem_token"
-                                isEquipped={currentUser.activeSkin === 'gem_token'}
-                                isOwned={hasItem('gem_token')}
+                            <RealMoneyItem
+                                icon={<Coins className="w-8 h-8 text-yellow-400" />}
+                                name="1 Day Pack"
+                                description="Get 1000 coins instantly."
+                                price={2}
+                                itemName="1_day_pack"
                             />
                              <ShopItem 
                                 icon={<Shield className="w-8 h-8 text-blue-400" />}
@@ -879,11 +859,6 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
     
     const allItems: CollectionItem[] = [
         { id: 'default', name: 'Default', type: 'token-skin', icon: <BadgePercent/> },
-        { id: 'crown_token', name: 'Crown', type: 'token-skin', icon: <Crown/> },
-        { id: 'disco_token', name: 'Disco', type: 'token-skin', icon: <Disc/> },
-        { id: 'coin_token', name: 'Coin', type: 'token-skin', icon: <Coins/> },
-        { id: 'button_token', name: 'Button', type: 'token-skin', icon: <Dot/> },
-        { id: 'gem_token', name: 'Gem', type: 'token-skin', icon: <Diamond/> },
         { id: 'fire_effect', name: 'Fire Effect', type: 'effect', icon: <Sparkles/> },
         { id: 'car_skin', name: 'Car Skin', type: 'token-skin', icon: <Car/> },
         { id: 'king', name: 'King', type: 'token-skin', icon: <Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={48} height={48} /> },
@@ -1166,9 +1141,16 @@ export function MembershipModal({ isOpen, onClose, onPurchase, currentUser }: Me
 
      return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-lg bg-card border-border">
+             <DialogContent className="sm:max-w-lg bg-card border-border">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Gem /> Membership</DialogTitle>
+                    <div className="flex justify-between items-center">
+                        <DialogTitle className="flex items-center gap-2"><Gem /> Membership</DialogTitle>
+                        <DialogClose asChild>
+                            <Button variant="ghost" size="icon" className="rounded-full">
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </DialogClose>
+                    </div>
                 </DialogHeader>
                  <div className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto">
                     {hasMembership && (
