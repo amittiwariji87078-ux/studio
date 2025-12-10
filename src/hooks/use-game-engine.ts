@@ -102,7 +102,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
           for (let i = 0; i < 4; i++) {
               if (i < playerUsers.length) {
                   const user = playerUsers[i];
-                  players.push({ ...defaultUser, ...user, id: i, color: playerColors[i], isHuman: true, isAI: false });
+                  players.push({ ...defaultUser, ...user, id: i, color: playerColors[i], isHuman: true, isAI: false, activeSkin: humanPlayer.activeSkin });
               } else {
                   players.push({ id: i, name: `Empty`, color: playerColors[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`, ...defaultUser });
               }
@@ -142,7 +142,7 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
             for (let i = 0; i < 4; i++) {
                 const user = playerSetup[i];
                 if (user) {
-                    const isHuman = i === 0 && gameMode === 'computer';
+                    const isHuman = i === 0;
                     players.push({ id: i, name: user.name, color: playerColors[i], isHuman: isHuman, isAI: !isHuman, uid: user.uid, ...user });
                 } else {
                     players.push({ id: i, name: `Empty`, color: playerColors[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`, ...defaultUser });

@@ -578,6 +578,42 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 itemName="protection_star"
                                 isLifeline
                             />
+                            <ShopItem 
+                                icon={<Sparkles className="w-8 h-8 text-orange-400" />}
+                                name="Fire Effect"
+                                description="A fiery effect for your tokens."
+                                cost={1000}
+                                itemName="fire_effect"
+                                isEquipped={currentUser.activeSkin === 'fire_effect'}
+                                isOwned={hasItem('fire_effect')}
+                            />
+                             <ShopItem 
+                                icon={<Car className="w-8 h-8 text-red-400" />}
+                                name="Car Skin"
+                                description="Race around the board with a car skin."
+                                cost={5000}
+                                itemName="car_skin"
+                                isEquipped={currentUser.activeSkin === 'car_skin'}
+                                isOwned={hasItem('car_skin')}
+                            />
+                              <ShopItem 
+                                icon={<Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} />}
+                                name="King Token"
+                                description="A token fit for a king."
+                                cost={2000}
+                                itemName="king"
+                                isEquipped={currentUser.activeSkin === 'king'}
+                                isOwned={hasItem('king')}
+                            />
+                             <ShopItem 
+                                icon={<Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} />}
+                                name="Diamond Token"
+                                description="A dazzling diamond token."
+                                cost={2500}
+                                itemName="diamond"
+                                isEquipped={currentUser.activeSkin === 'diamond'}
+                                isOwned={hasItem('diamond')}
+                            />
                         </div>
                     </TabsContent>
                      <TabsContent value="boosters">
@@ -861,6 +897,8 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
         { id: 'gem_token', name: 'Gem', type: 'token-skin', icon: <Diamond/> },
         { id: 'fire_effect', name: 'Fire Effect', type: 'effect', icon: <Sparkles/> },
         { id: 'car_skin', name: 'Car Skin', type: 'token-skin', icon: <Car/> },
+        { id: 'king', name: 'King', type: 'token-skin', icon: <Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={48} height={48} /> },
+        { id: 'diamond', name: 'Diamond', type: 'token-skin', icon: <Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={48} height={48} /> },
     ];
     
     const ownedItems = allItems.filter(item => item.id === 'default' || currentUser.inventory?.includes(item.id));
