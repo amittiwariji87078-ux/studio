@@ -8,7 +8,7 @@ export interface Gift {
   type: 'resource' | 'membership' | 'skin';
   amount?: number; // for coins or stars
   duration?: 'daily' | 'weekly' | 'monthly'; // for membership
-  skinId?: 'fire_effect' | 'car_skin';
+  skinId?: 'fire_effect' | 'car_skin' | 'crown_token' | 'disco_token' | 'coin_token' | 'button_token' | 'gem_token';
 }
 
 export interface Player {
@@ -113,7 +113,7 @@ export interface CollectionItem {
     id: string;
     name: string;
     type: 'token-skin' | 'effect';
-    imageUrl?: string;
+    icon: React.ReactNode;
 }
 
 export type AviatorStatus = "waiting" | "betting" | "playing" | "crashed";

@@ -14,6 +14,7 @@ import {
 
 interface GameModesProps {
     onStartGame: (mode: 'computer' | 'pass-n-play', numPlayers?: 2 | 3 | 4, teamConfig?: '1v1' | '1v3' | '2v2') => void;
+    onFriendLobbyClick: () => void;
 }
 
 const GameModeButton = ({ children, className, ...props }: React.ComponentProps<typeof Button>) => (
@@ -25,7 +26,7 @@ const GameModeButton = ({ children, className, ...props }: React.ComponentProps<
     </Button>
 );
 
-export default function GameModes({ onStartGame }: GameModesProps) {
+export default function GameModes({ onStartGame, onFriendLobbyClick }: GameModesProps) {
     return (
         <div className="mt-8 grid grid-cols-2 gap-4">
             <Dialog>
@@ -78,6 +79,11 @@ export default function GameModes({ onStartGame }: GameModesProps) {
                     </div>
                 </DialogContent>
             </Dialog>
+             <div className="col-span-2">
+                <Button className="font-bold w-full text-base" onClick={onFriendLobbyClick} variant="secondary">
+                    <Users className="mr-2"/> Play with Friends
+                </Button>
+            </div>
         </div>
     );
 }

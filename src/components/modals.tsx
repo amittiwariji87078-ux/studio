@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User, Gift, SpinWheelItem, CollectionItem } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck, Briefcase, Coins, Box } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck, Briefcase, Coins, Box, BadgePercent, Disc, Dot, Diamond } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -316,10 +316,9 @@ export function MailboxModal({ isOpen, onClose, currentUser, onClaim, onClaimGif
           <DialogTitle className="flex items-center gap-2"><Mail/> Mailbox</DialogTitle>
         </DialogHeader>
         <Tabs defaultValue="daily" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="daily">Daily</TabsTrigger>
                 <TabsTrigger value="requests">Requests</TabsTrigger>
-                <TabsTrigger value="messages">Messages</TabsTrigger>
             </TabsList>
             <TabsContent value="daily">
                 {hasMembership ? (
@@ -363,12 +362,6 @@ export function MailboxModal({ isOpen, onClose, currentUser, onClaim, onClaimGif
                 <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
                   <ServerCrash className="w-8 h-8"/>
                   <p>No new friend requests.</p>
-                </div>
-            </TabsContent>
-            <TabsContent value="messages">
-                <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
-                  <ServerCrash className="w-8 h-8"/>
-                  <p>No new messages.</p>
                 </div>
             </TabsContent>
         </Tabs>
@@ -524,50 +517,58 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                 </DialogHeader>
 
                 <Tabs defaultValue="items" className="w-full">
-                    <TabsList className="grid w-full grid-cols-4">
+                    <TabsList className="grid w-full grid-cols-3">
                         <TabsTrigger value="items">Items</TabsTrigger>
                         <TabsTrigger value="boosters">Boosters</TabsTrigger>
                         <TabsTrigger value="lifelines">Lifelines</TabsTrigger>
-                        <TabsTrigger value="memberships">Memberships</TabsTrigger>
                     </TabsList>
                     
                     <TabsContent value="items">
                         <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
                             <ShopItem 
-                                icon={<Sparkles className="w-8 h-8 text-orange-400" />}
-                                name="Fire Effect"
-                                description="Your tokens will burn with cosmic fire."
+                                icon={<Crown className="w-8 h-8 text-yellow-400" />}
+                                name="Crown Token"
+                                description="Rule the board with the Crown token."
                                 cost={1000}
-                                itemName="fire_effect"
-                                isEquipped={currentUser.activeSkin === 'fire_effect'}
-                                isOwned={hasItem('fire_effect')}
+                                itemName="crown_token"
+                                isEquipped={currentUser.activeSkin === 'crown_token'}
+                                isOwned={hasItem('crown_token')}
                             />
                              <ShopItem 
-                                icon={<Car className="w-8 h-8 text-cyan-400" />}
-                                name="Car Skin"
-                                description="Your tokens become stylish cars."
-                                cost={5000}
-                                itemName="car_skin"
-                                isEquipped={currentUser.activeSkin === 'car_skin'}
-                                isOwned={hasItem('car_skin')}
+                                icon={<Disc className="w-8 h-8 text-purple-400" />}
+                                name="Disco Ball Token"
+                                description="Party on the board with this groovy token."
+                                cost={1000}
+                                itemName="disco_token"
+                                isEquipped={currentUser.activeSkin === 'disco_token'}
+                                isOwned={hasItem('disco_token')}
                             />
                              <ShopItem 
-                                icon={<Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} unoptimized />}
-                                name="King Token"
-                                description="Rule the board with the King token."
-                                cost={2000}
-                                itemName="king"
-                                isEquipped={currentUser.activeSkin === 'king'}
-                                isOwned={hasItem('king')}
+                                icon={<Coins className="w-8 h-8 text-yellow-500" />}
+                                name="Coin Token"
+                                description="Show off your wealth with a coin token."
+                                cost={1000}
+                                itemName="coin_token"
+                                isEquipped={currentUser.activeSkin === 'coin_token'}
+                                isOwned={hasItem('coin_token')}
                             />
                              <ShopItem 
-                                icon={<Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} unoptimized />}
-                                name="Diamond Token"
-                                description="Shine bright with the Diamond token."
-                                cost={2500}
-                                itemName="diamond"
-                                isEquipped={currentUser.activeSkin === 'diamond'}
-                                isOwned={hasItem('diamond')}
+                                icon={<Dot className="w-8 h-8 text-gray-400" />}
+                                name="Button Token"
+                                description="A simple but classic button token."
+                                cost={1000}
+                                itemName="button_token"
+                                isEquipped={currentUser.activeSkin === 'button_token'}
+                                isOwned={hasItem('button_token')}
+                            />
+                            <ShopItem 
+                                icon={<Diamond className="w-8 h-8 text-cyan-400" />}
+                                name="Gem Token"
+                                description="A precious gem for a precious player."
+                                cost={1000}
+                                itemName="gem_token"
+                                isEquipped={currentUser.activeSkin === 'gem_token'}
+                                isOwned={hasItem('gem_token')}
                             />
                              <ShopItem 
                                 icon={<Shield className="w-8 h-8 text-blue-400" />}
@@ -625,28 +626,6 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                         </div>
                     </TabsContent>
 
-                    <TabsContent value="memberships">
-                         <div className="grid gap-4 py-4">
-                           {membershipItems.map(item => (
-                               <div key={item.type} className={cn("flex items-center justify-between p-3 rounded-lg bg-white/5", hasMembership && currentUser.membership?.type === item.type && 'border border-yellow-400')}>
-                                <div className="flex items-center gap-3">
-                                     {item.icon}
-                                     <div>
-                                        <p className="font-bold text-white">{item.name}</p>
-                                        <p className="text-xs text-muted-foreground">{item.description}</p>
-                                     </div>
-                                </div>
-                                {hasMembership && currentUser.membership?.type === item.type ? (
-                                     <Countdown to={currentUser.membership.expiresAt} onEnd={handleMembershipEnd}/>
-                                ) : (
-                                    <Button className={cn("font-bold", item.actionStyle)} onClick={() => onPurchase(item.purchaseKey)} disabled={hasMembership}>
-                                        {item.actionText}
-                                    </Button>
-                                )}
-                            </div>
-                           ))}
-                        </div>
-                    </TabsContent>
                 </Tabs>
 
 
@@ -732,11 +711,14 @@ export function AdminGiftModal({ isOpen, onClose, onSend, currentUser }: AdminGi
             .filter(([_, isSelected]) => isSelected)
             .map(([itemId]) => {
                 const item = giftableItems.find(i => i.id === itemId)!;
-                let details: any = { id: item.id, name: item.name, type: item.type };
+                let details: any = { id: item.id, name: item.name };
                 if (item.id === '1000_coins') details.amount = 1000;
                 if (item.id === '10000_coins') details.amount = 10000;
                 if (item.id === '10_stars') details.amount = 10;
                 if (item.id === '100_stars') details.amount = 100;
+                if (item.type === 'membership') details.type = item.id.split('_')[1];
+                if (item.type === 'skin') details.skinId = item.id;
+                
                 return details;
             });
 
@@ -871,11 +853,14 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
     };
     
     const allItems: CollectionItem[] = [
-        { id: 'default', name: 'Default Token', type: 'token-skin' },
-        { id: 'car_skin', name: 'Car', type: 'token-skin', imageUrl: 'https://i.ibb.co/gDFsC22/rank-3-superhero.png' },
-        { id: 'king', name: 'King', type: 'token-skin', imageUrl: 'https://i.ibb.co/JqDgv7w/rank-4-master.png' },
-        { id: 'diamond', name: 'Diamond', type: 'token-skin', imageUrl: 'https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png' },
-        { id: 'fire_effect', name: 'Fire Effect', type: 'effect' },
+        { id: 'default', name: 'Default', type: 'token-skin', icon: <BadgePercent/> },
+        { id: 'crown_token', name: 'Crown', type: 'token-skin', icon: <Crown/> },
+        { id: 'disco_token', name: 'Disco', type: 'token-skin', icon: <Disc/> },
+        { id: 'coin_token', name: 'Coin', type: 'token-skin', icon: <Coins/> },
+        { id: 'button_token', name: 'Button', type: 'token-skin', icon: <Dot/> },
+        { id: 'gem_token', name: 'Gem', type: 'token-skin', icon: <Diamond/> },
+        { id: 'fire_effect', name: 'Fire Effect', type: 'effect', icon: <Sparkles/> },
+        { id: 'car_skin', name: 'Car Skin', type: 'token-skin', icon: <Car/> },
     ];
     
     const ownedItems = allItems.filter(item => item.id === 'default' || currentUser.inventory?.includes(item.id));
@@ -899,7 +884,7 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
                             {tokenSkins.map(skin => (
                                 <div key={skin.id} className="flex flex-col items-center gap-2">
                                     <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex flex-col items-center justify-center", currentUser.activeSkin === skin.id && "ring-2 ring-accent")}>
-                                        {skin.imageUrl ? <Image src={skin.imageUrl} alt={skin.name} width={64} height={64} unoptimized /> : <div className="w-16 h-16 rounded-full bg-primary" />}
+                                        {React.cloneElement(skin.icon as React.ReactElement, { className: "w-12 h-12 text-white" })}
                                         <p className="text-xs text-center mt-1 text-white">{skin.name}</p>
                                     </div>
                                     <Button size="sm" disabled={currentUser.activeSkin === skin.id} onClick={() => handleEquip(skin.id)}>
@@ -912,18 +897,18 @@ export function CollectionModal({ isOpen, onClose, currentUser }: CollectionModa
                      <TabsContent value="effects">
                          <div className="grid grid-cols-3 gap-4 py-4">
                              <div className="flex flex-col items-center gap-2">
-                                <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex flex-col items-center justify-center", !currentUser.activeSkin || currentUser.activeSkin === 'default' || currentUser.activeSkin === 'car_skin' || currentUser.activeSkin === 'king' || currentUser.activeSkin === 'diamond' ? "ring-2 ring-accent" : "")}>
+                                <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex flex-col items-center justify-center", !currentUser.activeSkin || currentUser.activeSkin === 'default' || !effects.map(e => e.id).includes(currentUser.activeSkin) ? "ring-2 ring-accent" : "")}>
                                     <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center"><Sparkles className="w-8 h-8 text-muted-foreground" /></div>
                                     <p className="text-xs text-center mt-1 text-white">No Effect</p>
                                 </div>
-                                <Button size="sm" disabled={!currentUser.activeSkin || currentUser.activeSkin === 'default' || currentUser.activeSkin === 'car_skin' || currentUser.activeSkin === 'king' || currentUser.activeSkin === 'diamond'} onClick={() => handleEquip('default')}>
-                                    {currentUser.activeSkin === 'default' ? 'Equipped' : 'Equip'}
+                                <Button size="sm" disabled={!currentUser.activeSkin || !effects.map(e => e.id).includes(currentUser.activeSkin)} onClick={() => handleEquip('default')}>
+                                    {'Equipped'}
                                 </Button>
                             </div>
                             {effects.map(effect => (
                                 <div key={effect.id} className="flex flex-col items-center gap-2">
                                     <div className={cn("p-2 rounded-lg bg-white/5 w-24 h-24 flex flex-col items-center justify-center", currentUser.activeSkin === effect.id && "ring-2 ring-accent")}>
-                                        <Sparkles className="w-16 h-16 text-orange-400" />
+                                        {React.cloneElement(effect.icon as React.ReactElement, { className: "w-12 h-12 text-orange-400" })}
                                          <p className="text-xs text-center mt-1 text-white">{effect.name}</p>
                                     </div>
                                     <Button size="sm" disabled={currentUser.activeSkin === effect.id} onClick={() => handleEquip(effect.id)}>
@@ -976,8 +961,11 @@ const getIconForItem = (item: SpinWheelItem) => {
             if (item.value === 'extra_roll') return <Dices className="w-8 h-8 text-purple-400" />;
             return <Star className="w-8 h-8 text-gray-400" />;
         case 'token-skin':
-            if (item.value === 'king') return <Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} unoptimized />;
-            if (item.value === 'diamond') return <Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} unoptimized />;
+            if (item.value === 'crown_token') return <Crown className="w-8 h-8 text-white" />;
+            if (item.value === 'disco_token') return <Disc className="w-8 h-8 text-white" />;
+            if (item.value === 'coin_token') return <Coins className="w-8 h-8 text-white" />;
+            if (item.value === 'button_token') return <Dot className="w-8 h-8 text-white" />;
+            if (item.value === 'gem_token') return <Diamond className="w-8 h-8 text-white" />;
             return <Star className="w-8 h-8 text-gray-400" />;
         case 'effect':
             return <Sparkles className="w-8 h-8 text-orange-400" />;
@@ -1076,10 +1064,10 @@ export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: Myster
     }
     
     const renderContent = () => {
-        if (isOpening) {
+        if (showCongrats) {
             return (
-                <div className="animate-in fade-in zoom-in-95">
-                    <h2 className="text-2xl font-black text-accent text-center">Congratulations!</h2>
+                <div className="animate-in fade-in zoom-in-95 flex flex-col items-center">
+                    <h2 className="text-2xl font-black text-accent">Congratulations!</h2>
                 </div>
             );
         }

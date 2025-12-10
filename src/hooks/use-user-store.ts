@@ -166,7 +166,7 @@ export function useUserStore() {
     return newUser;
   }, []);
 
-  const addFriend = useCallback((friendUID: string): { success: boolean; message: string; requestSentTo?: string } => {
+  const addFriend = useCallback((friendUID: string): { success: boolean; message: string; requestSentTo?: string; accepted?: boolean } => {
     if (!currentUID || !users[currentUID]) {
       return { success: false, message: "You are not logged in." };
     }
@@ -180,20 +180,20 @@ export function useUserStore() {
     if (currentUID === friendUID) {
       return { success: false, message: "You cannot add yourself as a friend." };
     }
-    
+
     const currentUser = users[currentUID];
 
+    // For this version, we auto-accept the friend request.
     const updatedUserFriends = [...currentUser.friends, friendUID];
+    const updatedTargetFriends = targetUser.isBot ? targetUser.friends : [...targetUser.friends, currentUID];
+
     setUsers(prev => ({
-        ...prev,
-        [currentUID]: { ...currentUser, friends: updatedUserFriends },
+      ...prev,
+      [currentUID]: { ...currentUser, friends: updatedUserFriends },
+      [friendUID]: { ...targetUser, friends: updatedTargetFriends },
     }));
 
-    if (targetUser.isBot) {
-        return { success: true, message: `${targetUser.name} is now your friend!` };
-    }
-
-    return { success: true, message: `Friend request sent to ${targetUser.name}.`, requestSentTo: targetUser.uid };
+    return { success: true, message: `${targetUser.name} is now your friend!`, accepted: true };
   }, [currentUID, users]);
 
   const addSentRequest = useCallback((targetUID: string) => {
@@ -256,7 +256,7 @@ export function useUserStore() {
       setUsers(prev => {
           const recipient = prev[recipientUid];
           const sender = prev[currentUID!];
-          if (!recipient) return prev;
+          if (!recipient || !sender) return prev;
           
           const newGifts: Gift[] = items.map(item => {
             let gift: Gift = {
@@ -266,12 +266,13 @@ export function useUserStore() {
                 claimed: false,
             };
 
-            if (item.id === 'membership_daily') gift.duration = 'daily';
-            else if (item.id === 'membership_weekly') gift.duration = 'weekly';
-            else if (item.id === 'membership_monthly') gift.duration = 'monthly';
+            if (item.id.startsWith('membership_')) gift.type = 'membership';
+            else if (item.id.includes('coin') || item.id.includes('star')) gift.type = 'resource';
+            else gift.type = 'skin';
+            
+            if (gift.type === 'membership') gift.duration = item.id.split('_')[1] as any;
+            if (gift.type === 'skin') gift.skinId = item.id as any;
 
-            if (item.id === 'fire_effect') gift.skinId = 'fire_effect';
-            else if (item.id === 'car_skin') gift.skinId = 'car_skin';
 
             return gift;
           });

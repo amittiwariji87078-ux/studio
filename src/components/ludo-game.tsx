@@ -326,18 +326,25 @@ export default function LudoGame() {
 
   const handleAddFriend = useCallback((friendUID: string) => {
     const result = addFriend(friendUID);
-    if(result.success && result.requestSentTo) {
-        addSentRequest(result.requestSentTo);
+    if (result.success && result.requestSentTo) {
+      addSentRequest(result.requestSentTo);
     }
     toast({
-        title: result.success ? "Friend Added" : "Error",
-        description: result.message,
-        variant: result.success ? 'default' : 'destructive'
+      title: result.success ? "Success" : "Error",
+      description: result.message,
+      variant: result.success ? 'default' : 'destructive',
     });
     if (result.success) {
+      if (result.accepted) {
+        const friend = users[friendUID];
+        if (friend && currentUser) {
+          setFriendLobbyPlayers([currentUser, friend, null, null]);
+          setScreen('friend-lobby');
+        }
+      }
       setAddFriendModalOpen(false);
     }
-  }, [addFriend, addSentRequest, toast]);
+  }, [addFriend, addSentRequest, toast, users, currentUser]);
   
   const handleFriendInviteToLobby = (user: User) => {
     const emptyIndex = friendLobbyPlayers.findIndex(p => p === null);
@@ -413,6 +420,11 @@ export default function LudoGame() {
         'car_skin': 5000,
         'king': 2000,
         'diamond': 2500,
+        'crown_token': 1000,
+        'disco_token': 1000,
+        'coin_token': 1000,
+        'button_token': 1000,
+        'gem_token': 1000,
         'extra_move': 50,
         'shield': 50,
         'extra_roll': 50,
@@ -430,7 +442,7 @@ export default function LudoGame() {
     let description = '';
     let updatedData: Partial<User> = { score: newScore };
 
-    if (item === 'fire_effect' || item === 'car_skin' || item === 'king' || item === 'diamond') {
+    if (['fire_effect', 'car_skin', 'king', 'diamond', 'crown_token', 'disco_token', 'coin_token', 'button_token', 'gem_token'].includes(item)) {
          if (!currentUser.inventory?.includes(item)) {
             updatedData.inventory = [...(currentUser.inventory || []), item];
             updatedData.activeSkin = item;
@@ -502,13 +514,7 @@ export default function LudoGame() {
   }
 
   const handleSendGift = (recipientUid: string, items: any[]) => {
-      const recipient = allUsers.find(u => u.uid === recipientUid);
-      if (!recipient) {
-          toast({ variant: 'destructive', title: "User not found" });
-          return;
-      }
-      grantAdminGift(recipientUid, items);
-      toast({ title: `Gift sent to ${recipient.name}!`});
+      sendGift(recipientUid, items);
   };
 
   const handleClaimGift = (giftId: string) => {
@@ -572,7 +578,7 @@ export default function LudoGame() {
                   onTradingClick={() => { setTradingHubOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
-                <GameModes onStartGame={handleStartGame} />
+                <GameModes onStartGame={handleStartGame} onFriendLobbyClick={() => setScreen('friend-lobby')} />
               </>
             );
         case 'friend-lobby':
@@ -624,7 +630,7 @@ export default function LudoGame() {
                   onTradingClick={() => { setTradingHubOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
-                <GameModes onStartGame={handleStartGame} />
+                <GameModes onStartGame={handleStartGame} onFriendLobbyClick={() => setScreen('friend-lobby')} />
               </>
             );
     }
