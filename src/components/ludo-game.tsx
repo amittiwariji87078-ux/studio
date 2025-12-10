@@ -417,7 +417,7 @@ export default function LudoGame() {
   const handlePurchase = (item: string) => {
     if (!currentUser) return;
 
-    const skinItems = ['fire_effect', 'car_skin', 'king', 'diamond'];
+    const skinItems = ['fire_effect', 'car_skin'];
     const isSkin = skinItems.includes(item);
     const isOwned = isSkin && currentUser.inventory?.includes(item);
 
@@ -432,8 +432,6 @@ export default function LudoGame() {
         'protection_star': 100,
         'fire_effect': 1000,
         'car_skin': 5000,
-        'king': 2000,
-        'diamond': 2500,
         'extra_move': 50,
         'shield': 50,
         'extra_roll': 50,
@@ -594,7 +592,6 @@ export default function LudoGame() {
                   onMembershipClick={() => { setMembershipModalOpen(true); playSound('click'); }}
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
-                  onCollectionClick={() => { setCollectionModalOpen(true); playSound('click'); }}
                   onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
                   onTradingClick={() => { setTradingHubOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
@@ -647,7 +644,6 @@ export default function LudoGame() {
                   onMembershipClick={() => { setMembershipModalOpen(true); playSound('click'); }}
                   onOnlineFriendsClick={() => { setFriendsListModalOpen(true); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
-                  onCollectionClick={() => { setCollectionModalOpen(true); playSound('click'); }}
                   onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
                   onTradingClick={() => { setTradingHubOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
@@ -686,6 +682,7 @@ export default function LudoGame() {
                 handleViewProfile(user);
             }
         }}
+        onAddFriend={handleAddFriend}
       />
       <MailboxModal
         isOpen={isMailboxModalOpen}

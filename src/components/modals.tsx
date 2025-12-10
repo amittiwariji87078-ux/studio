@@ -156,9 +156,10 @@ interface FriendsListModalProps {
     onClose: () => void;
     onInvite: (user: User) => void;
     onViewProfile: (uid: string) => void;
+    onAddFriend: (uid: string) => void;
 }
 
-export function FriendsListModal({ isOpen, onClose, onInvite, onViewProfile }: FriendsListModalProps) {
+export function FriendsListModal({ isOpen, onClose, onInvite, onViewProfile, onAddFriend }: FriendsListModalProps) {
     const { users, currentUser } = useUserStore();
     
     const friends = currentUser?.friends.map(fid => users[fid]).filter(Boolean) || [];
@@ -167,16 +168,20 @@ export function FriendsListModal({ isOpen, onClose, onInvite, onViewProfile }: F
     // Mock online status
     const getOnlineStatus = (uid: string) => parseInt(uid.replace(/\D/g,''), 10) % 2 === 0;
 
+    const allOnlineUsers = Object.values(users).filter(u => getOnlineStatus(u.uid) && u.uid !== currentUser?.uid);
+    const realPlayers = allOnlineUsers.filter(u => !u.isBot);
+    const botPlayers = allOnlineUsers.filter(u => u.isBot);
+
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-md bg-card border-border">
                 <DialogHeader>
-                    <DialogTitle>Online Friends</DialogTitle>
+                    <DialogTitle>Invite Friend</DialogTitle>
                 </DialogHeader>
                  <Tabs defaultValue="friends" className="w-full">
                     <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="friends">Friends</TabsTrigger>
-                        <TabsTrigger value="requests">Requests</TabsTrigger>
+                        <TabsTrigger value="open-world">Open World</TabsTrigger>
                     </TabsList>
                     <TabsContent value="friends">
                         <div className="mt-4 max-h-[50vh] overflow-y-auto pr-2 space-y-2">
@@ -202,28 +207,33 @@ export function FriendsListModal({ isOpen, onClose, onInvite, onViewProfile }: F
                             )}
                         </div>
                     </TabsContent>
-                    <TabsContent value="requests">
+                    <TabsContent value="open-world">
                          <div className="mt-4 max-h-[50vh] overflow-y-auto pr-2 space-y-2">
-                            {sentRequests.length > 0 ? sentRequests.map(req => (
-                                 <div key={req.uid} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
-                                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => onViewProfile(req.uid)}>
+                            {[...realPlayers, ...botPlayers].map(user => (
+                                 <div key={user.uid} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => onViewProfile(user.uid)}>
                                         <Avatar className="h-10 w-10 rounded-lg">
-                                            <AvatarImage src={req.avatar || `https://i.pravatar.cc/150?u=${req.uid}`} alt={req.name} />
-                                            <AvatarFallback>{req.name.charAt(0)}</AvatarFallback>
+                                            <AvatarImage src={user.avatar || `https://i.pravatar.cc/150?u=${user.uid}`} alt={user.name} />
+                                            <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                         <div>
-                                            <p className="font-bold text-white">{req.name}</p>
-                                            <p className="text-xs text-muted-foreground">UID: {req.uid}</p>
+                                            <p className="font-bold text-white">{user.name}</p>
+                                            <div className="flex items-center gap-1 text-xs">
+                                                 <span className={`w-2 h-2 rounded-full ${getOnlineStatus(user.uid) ? 'bg-green-500' : 'bg-gray-500'}`}></span>
+                                                <span className="text-muted-foreground">{getOnlineStatus(user.uid) ? 'Online' : 'Offline'}</span>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                         <span className="text-xs text-yellow-400 flex items-center gap-1"><Clock className="w-3 h-3"/>Pending</span>
-                                         <Button variant="ghost" size="sm" className="text-xs">Cancel</Button>
-                                    </div>
+                                    {!currentUser?.friends.includes(user.uid) && !currentUser?.sentRequests?.includes(user.uid) && (
+                                        <Button variant="ghost" size="icon" onClick={() => onAddFriend(user.uid)}>
+                                            <UserPlus className="w-5 h-5 text-green-400" />
+                                        </Button>
+                                    )}
+                                     {currentUser?.sentRequests?.includes(user.uid) && (
+                                        <div className="text-xs text-yellow-400 flex items-center gap-1"><Clock className="w-3 h-3"/>Pending</div>
+                                     )}
                                 </div>
-                            )) : (
-                                <p className="text-muted-foreground text-center text-xs pt-4">No pending requests.</p>
-                            )}
+                            ))}
                         </div>
                     </TabsContent>
                 </Tabs>
@@ -944,8 +954,7 @@ const getIconForItem = (item: SpinWheelItem) => {
             if (item.value === 'extra_roll') return <Dices className="w-8 h-8 text-purple-400" />;
             return <Star className="w-8 h-8 text-gray-400" />;
         case 'token-skin':
-            if (item.value === 'king') return <Image src="https://i.ibb.co/JqDgv7w/rank-4-master.png" alt="King Token" width={32} height={32} />;
-            if (item.value === 'diamond') return <Image src="https://i.ibb.co/fX7Hrtk/rank-5-supermaster.png" alt="Diamond Token" width={32} height={32} />;
+            if (item.value === 'car_skin') return <Car className="w-8 h-8 text-red-400" />;
             return <Star className="w-8 h-8 text-gray-400" />;
         case 'effect':
             return <Sparkles className="w-8 h-8 text-orange-400" />;
@@ -964,8 +973,6 @@ const mysteryBoxItems: SpinWheelItem[] = [
     { type: 'lifeline', value: 'extra_roll', label: 'Extra Roll', rarity: 'uncommon' },
     { type: 'coins', value: 1000, label: '1000 Coins', isGrand: true, rarity: 'rare' },
     { type: 'effect', value: 'fire_effect', label: 'Fire Effect', isGrand: true, rarity: 'rare' },
-    { type: 'token-skin', value: 'king', label: 'King Token', isGrand: true, rarity: 'epic' },
-    { type: 'token-skin', value: 'diamond', label: 'Diamond Token', isGrand: true, rarity: 'epic' },
     { type: 'token-skin', value: 'car_skin', label: 'Car Skin', isGrand: true, rarity: 'legendary' },
 ];
 
@@ -998,7 +1005,6 @@ export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: Myster
             if (rand < 50) chosenItem = mysteryBoxItems.filter(i => i.rarity === 'common')[Math.floor(Math.random() * 3)];
             else if (rand < 80) chosenItem = mysteryBoxItems.filter(i => i.rarity === 'uncommon')[Math.floor(Math.random() * 3)];
             else if (rand < 95) chosenItem = mysteryBoxItems.filter(i => i.rarity === 'rare')[Math.floor(Math.random() * 2)];
-            else if (rand < 99) chosenItem = mysteryBoxItems.filter(i => i.rarity === 'epic')[Math.floor(Math.random() * 2)];
             else chosenItem = mysteryBoxItems.find(i => i.rarity === 'legendary')!;
 
             wonRewards.push(chosenItem);
