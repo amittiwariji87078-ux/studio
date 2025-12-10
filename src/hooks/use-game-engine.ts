@@ -102,13 +102,13 @@ const gameReducer = (state: GameState, action: GameAction): GameState => {
           for (let i = 0; i < 4; i++) {
               if (i < playerUsers.length) {
                   const user = playerUsers[i];
+                  // All human players in pass-n-play get the skin of the main user (player 0)
                   players.push({ ...defaultUser, ...user, id: i, color: playerColors[i], isHuman: true, isAI: false, activeSkin: humanPlayer.activeSkin });
               } else {
                   players.push({ id: i, name: `Empty`, color: playerColors[i], isHuman: false, isAI: false, deactivated: true, uid: `deactivated_${i}`, ...defaultUser });
               }
           }
       } else { // Computer mode
-        players.push({ id: 0, name: humanPlayer.name, color: 'Red', isHuman: true, isAI: false, uid: humanPlayer.uid, ...humanPlayer });
         let playerSetup: (User | null)[];
         
         switch (teamConfig) {
