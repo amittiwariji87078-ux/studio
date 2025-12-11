@@ -10,7 +10,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogClose,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
@@ -24,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { RANKS, getRank, getNextSeasonReset, SEASON_DURATION } from '@/lib/rank-constants';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from './ui/checkbox';
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 
 const availableAvatars = [
@@ -314,7 +314,7 @@ export function MailboxModal({ isOpen, onClose, currentUser, onClaim, onClaimGif
     const canClaimCoins = !currentUser?.lastCoinClaim || Date.now() - currentUser.lastCoinClaim > 24 * 60 * 60 * 1000;
     const canClaimStars = !currentUser?.lastStarClaim || Date.now() - currentUser.lastStarClaim > 24 * 60 * 60 * 1000;
     
-    const unreadGifts = currentUser?.mail.gifts.filter(g => !g.claimed).length || 0;
+    const unreadGifts = currentUser?.mail.gifts.filter(g => !g.claimed) || [];
     
     const getTimeToNextClaim = (lastClaim: number | undefined) => {
         if (!lastClaim) return 0;
@@ -329,8 +329,9 @@ export function MailboxModal({ isOpen, onClose, currentUser, onClaim, onClaimGif
           <DialogTitle className="flex items-center gap-2"><Mail/> Mailbox</DialogTitle>
         </DialogHeader>
         <Tabs defaultValue="daily" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="daily">Daily</TabsTrigger>
+                <TabsTrigger value="gifts">Gifts</TabsTrigger>
                 <TabsTrigger value="requests">Requests</TabsTrigger>
             </TabsList>
             <TabsContent value="daily">
@@ -370,6 +371,26 @@ export function MailboxModal({ isOpen, onClose, currentUser, onClaim, onClaimGif
                         <p className="text-xs">Purchase a membership to receive daily gifts!</p>
                     </div>
                 )}
+            </TabsContent>
+            <TabsContent value="gifts">
+                 <div className="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-2">
+                    {unreadGifts.length > 0 ? unreadGifts.map(gift => (
+                        <div key={gift.id} className="flex items-center justify-between p-2 rounded-lg bg-white/5">
+                            <div>
+                                <p className="font-bold text-white">{gift.name}</p>
+                                <p className="text-xs text-muted-foreground">From: {gift.from}</p>
+                            </div>
+                            <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => onClaimGift(gift.id)}>
+                                <Check className="w-4 h-4 mr-1"/> Claim
+                            </Button>
+                        </div>
+                    )) : (
+                        <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
+                            <GiftIcon className="w-8 h-8"/>
+                            <p>Your gift box is empty.</p>
+                        </div>
+                    )}
+                </div>
             </TabsContent>
             <TabsContent value="requests">
                 <div className="text-center py-8 text-muted-foreground flex flex-col items-center gap-2">
@@ -451,7 +472,7 @@ export function RankModal({ isOpen, onClose, currentUser }: RankModalProps) {
 interface ShopModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onPurchase: (item: string) => void;
+    onPurchase: (item: string, price?: number | null) => void;
     currentUser: User | null;
 }
 
@@ -1084,7 +1105,7 @@ export { SpinWheelModal } from './modals-dep';
 interface MembershipModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onPurchase: (item: string) => void;
+    onPurchase: (item: string, price?: number | null) => void;
     currentUser: User | null;
 }
 
@@ -1135,7 +1156,7 @@ export function MembershipModal({ isOpen, onClose, onPurchase, currentUser }: Me
                                         <p className="text-xs text-muted-foreground">{item.description}</p>
                                     </div>
                                 </div>
-                                <Button onClick={() => onPurchase(item.purchaseKey)} className={cn("font-bold", item.actionStyle)} disabled={isCurrentPlan}>
+                                <Button onClick={() => onPurchase(item.purchaseKey, item.price)} className={cn("font-bold", item.actionStyle)} disabled={isCurrentPlan}>
                                     {isCurrentPlan ? 'Active' : item.actionText}
                                 </Button>
                             </div>
@@ -1146,3 +1167,11 @@ export function MembershipModal({ isOpen, onClose, onPurchase, currentUser }: Me
         </Dialog>
     );
 }
+
+interface DialogCloseProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Close> {}
+const DialogClose = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Close>, DialogCloseProps>(
+  ({ className, ...props }, ref) => (
+    <DialogPrimitive.Close ref={ref} className={className} {...props} />
+  )
+);
+DialogClose.displayName = DialogPrimitive.Close.displayName;
