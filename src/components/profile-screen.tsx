@@ -34,7 +34,7 @@ export default function ProfileScreen({ user, onBack, onEditProfile, onRedeemCod
   const rank = getRank(user.stars || 0);
 
   return (
-    <div className={cn('app max-w-sm mx-auto min-h-dvh', 'p-3')}>
+    <div className={cn('app max-w-xs mx-auto min-h-dvh', 'p-3')}>
         <div className={cn("rounded-lg", hasMembership && "golden-bg")}>
             <Card className={cn(
                 "bg-gradient-to-b from-white/5 to-transparent border-white/10 mt-3",

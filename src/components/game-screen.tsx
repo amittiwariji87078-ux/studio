@@ -396,7 +396,7 @@ export default function GameScreen({
         </div>
       )}
 
-      <div className="relative w-full max-w-md aspect-square mt-16">
+      <div className="relative w-full max-w-xs aspect-square mt-16">
         <LudoBoard
           tokens={tokens}
           players={players}
@@ -407,12 +407,12 @@ export default function GameScreen({
         />
       </div>
       
-      <div className="w-full max-w-md mt-2 px-2">
+      <div className="w-full max-w-xs mt-2 px-2">
         <Progress value={timerProgress} className="h-2 bg-black/30" />
       </div>
 
 
-      <div className="w-full max-w-md flex justify-between items-end px-2 gap-2 mt-3">
+      <div className="w-full max-w-xs flex justify-between items-end px-2 gap-2 mt-3">
         {players.map(p => <PlayerInfo key={p.id} player={p} score={scores[p.id]} isTurn={turn === p.id} />)}
       </div>
 

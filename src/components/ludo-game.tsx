@@ -669,7 +669,7 @@ export default function LudoGame() {
   }
 
   return (
-    <div className={cn('app max-w-sm mx-auto min-h-dvh', !['game', 'splash'].includes(screen) && 'p-3')}>
+    <div className={cn('app max-w-xs mx-auto min-h-dvh', !['game', 'splash'].includes(screen) && 'p-3')}>
       {currentUser && !['game', 'splash', 'friend-lobby'].includes(screen) && <TopBar user={currentUser} onProfileClick={() => handleViewProfile(currentUser)} />}
       
       {renderScreen()}
