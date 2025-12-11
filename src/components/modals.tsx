@@ -1093,8 +1093,8 @@ export function MysteryBoxModal({ isOpen, onClose, onOpen, currentUser }: Myster
                     {renderContent()}
                 </div>
                  <DialogFooter>
-                    <Button onClick={() => handleOpen(100, 1)} disabled={isOpening || rewards.length > 0}>Open x1 (100 Coins)</Button>
-                    <Button onClick={() => handleOpen(1000, 10)} disabled={isOpening || rewards.length > 0}>Open x10 (1000 Coins)</Button>
+                    <Button onClick={() => handleOpen(1000, 1)} disabled={isOpening || rewards.length > 0}>Open x1 (1000 Coins)</Button>
+                    <Button onClick={() => handleOpen(10000, 10)} disabled={isOpening || rewards.length > 0}>Open x10 (10000 Coins)</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
