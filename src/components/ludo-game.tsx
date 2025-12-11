@@ -426,6 +426,21 @@ export default function LudoGame() {
         toast({ title: 'Purchase Successful!', description: 'You received 1,000 coins!' });
         return;
     }
+    
+     if (item === 'ad_for_coins') {
+      const now = Date.now();
+      const lastClaim = currentUser.lastAdCoinClaim || 0;
+      if (now - lastClaim < 5 * 60 * 1000) { // 5 minute cooldown
+        toast({ title: "Please wait!", description: "You can claim again in a few minutes.", variant: "destructive" });
+        return;
+      }
+      updateUser(currentUser.uid, { 
+          score: (currentUser.score || 0) + 100,
+          lastAdCoinClaim: now
+      });
+      toast({ title: "Success!", description: "You received 100 coins." });
+      return;
+    }
 
     const skinItems = ['fire_effect', 'car_skin'];
     const isSkin = skinItems.includes(item);

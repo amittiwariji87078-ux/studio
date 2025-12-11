@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogClose,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
@@ -482,6 +483,44 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
     const [_, setForceUpdate] = useState(0);
 
     const hasItem = (item: string) => !!currentUser.inventory?.includes(item);
+    
+    const AdForCoins = () => {
+        const now = Date.now();
+        const lastClaim = currentUser.lastAdCoinClaim || 0;
+        const cooldown = 5 * 60 * 1000; // 5 minutes
+        const canClaim = now - lastClaim > cooldown;
+        const [dummy, setDummy] = useState(0);
+
+        useEffect(() => {
+            if (!canClaim) {
+                const interval = setInterval(() => {
+                    if (Date.now() - lastClaim > cooldown) {
+                        setDummy(d => d + 1);
+                        clearInterval(interval);
+                    } else {
+                        setDummy(d => d + 1);
+                    }
+                }, 1000);
+                return () => clearInterval(interval);
+            }
+        }, [canClaim, lastClaim]);
+
+        return (
+             <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
+                <div className="flex items-center gap-3">
+                     <PlayCircle className="w-8 h-8 text-green-400" />
+                     <div>
+                        <p className="font-bold text-white">Watch Ad</p>
+                        <p className="text-xs text-muted-foreground">+100 Coins</p>
+                     </div>
+                </div>
+                <Button onClick={() => onPurchase('ad_for_coins')} disabled={!canClaim} className="font-bold">
+                    {canClaim ? 'Watch Ad' : <Countdown to={lastClaim + cooldown} />}
+                </Button>
+            </div>
+        )
+
+    }
 
     const ShopItem = ({ icon, name, description, cost, itemName, isEquipped, isLifeline, isOwned }: { icon: React.ReactNode, name: string, description: string, cost: number, itemName: string, isEquipped?: boolean, isLifeline?: boolean, isOwned?: boolean }) => (
         <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
@@ -544,10 +583,11 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                 </DialogHeader>
 
                 <Tabs defaultValue="items" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
+                    <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="items">Items</TabsTrigger>
                         <TabsTrigger value="boosters">Boosters</TabsTrigger>
                         <TabsTrigger value="lifelines">Lifelines</TabsTrigger>
+                        <TabsTrigger value="free">Free Coins</TabsTrigger>
                     </TabsList>
                     
                     <TabsContent value="items">
@@ -623,6 +663,12 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                                 itemName="extra_roll"
                                 isLifeline
                             />
+                        </div>
+                    </TabsContent>
+                    
+                    <TabsContent value="free">
+                        <div className="grid gap-4 py-4">
+                           <AdForCoins />
                         </div>
                     </TabsContent>
 
@@ -1155,6 +1201,25 @@ export function MembershipModal({ isOpen, onClose, onPurchase, currentUser }: Me
                     )}
                     {membershipItems.map((item) => {
                         const isCurrentPlan = hasMembership && currentUser.membership!.type === item.type;
+                        
+                        // Special handling for the ad-based trial
+                        if(item.purchaseKey === 'daily_trial_ad') {
+                             return (
+                                <div key={item.name} className="flex items-center justify-between p-3 rounded-lg bg-white/5">
+                                    <div className="flex items-center gap-3">
+                                        {item.icon}
+                                        <div>
+                                            <p className="font-bold text-white">{item.name}</p>
+                                            <p className="text-xs text-muted-foreground">{item.description}</p>
+                                        </div>
+                                    </div>
+                                    <Button onClick={() => onPurchase(item.purchaseKey)} className={cn("font-bold", item.actionStyle)} disabled={hasMembership}>
+                                        {hasMembership ? 'Active' : item.actionText}
+                                    </Button>
+                                </div>
+                            );
+                        }
+                        
                         return (
                             <div key={item.name} className="flex items-center justify-between p-3 rounded-lg bg-white/5">
                                 <div className="flex items-center gap-3">
@@ -1176,10 +1241,3 @@ export function MembershipModal({ isOpen, onClose, onPurchase, currentUser }: Me
     );
 }
 
-interface DialogCloseProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Close> {}
-const DialogClose = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Close>, DialogCloseProps>(
-  ({ className, ...props }, ref) => (
-    <DialogPrimitive.Close ref={ref} className={className} {...props} />
-  )
-);
-DialogClose.displayName = DialogPrimitive.Close.displayName;

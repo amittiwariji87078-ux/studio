@@ -82,6 +82,7 @@ export interface User {
   activeBoosters?: {
     [boosterId: string]: number; // key is booster id, value is expiry timestamp
   };
+  lastAdCoinClaim?: number;
 }
 
 export interface Rank {
