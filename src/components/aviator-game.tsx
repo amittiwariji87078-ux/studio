@@ -18,23 +18,15 @@ interface AviatorGameProps {
 }
 
 const HelicopterIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" {...props}>
-        <g className="helicopter-body">
-            {/* Main Body */}
-            <path d="M20,50 C10,50 10,40 20,40 L60,40 C70,40 70,50 60,50 L50,60 L30,60 Z" fill="currentColor" />
-            {/* Tail */}
-            <path d="M60,45 L85,45 L90,40 L85,40 Z" fill="currentColor" />
-            <path d="M88,42 L88,30 L95,30 L95,25 L88,25 Z" fill="currentColor" />
-            {/* Landing Skids */}
-            <rect x="25" y="60" width="30" height="3" rx="1.5" fill="currentColor" />
-            <rect x="30" y="63" width="2" height="5" fill="currentColor" />
-            <rect x="50" y="63" width="2" height="5" fill="currentColor" />
-        </g>
-        {/* Rotor */}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" {...props}>
         <g className="rotor">
-            <rect x="49" y="30" width="2" height="10" fill="currentColor" />
-            <rect x="25" y="28" width="50" height="4" rx="2" fill="currentColor" />
+            <path d="M100 80 L100 20" stroke="gray" strokeWidth="4" />
+            <path d="M40 15 H 160" stroke="darkgray" strokeWidth="8" />
         </g>
+        <path d="M175 100 L110 100 Q 90 100 80 120 L 70 140 H 50 L 60 120 Q 70 100 90 100 L 30 100 Q 10 100 10 80 V 70 Q 10 50 30 50 L 90 50 Q 70 50 60 70 L 50 90 H 70 L 80 70 Q 90 50 110 50 L 175 50" fill="#f39c12"/>
+        <path d="M175 100 L 190 95 V 55 L 175 50 Z" fill="#e67e22"/>
+        <path d="M30 140 H 70" stroke="#7f8c8d" strokeWidth="6" />
+        <path d="M35 140 V 150 M65 140 V 150" stroke="#7f8c8d" strokeWidth="6" />
     </svg>
 );
 
@@ -148,7 +140,7 @@ export default function AviatorGame({ playSound }: AviatorGameProps) {
         {status === 'betting' && (
              <div className="text-center z-10">
                 <h2 className="text-6xl font-black text-white drop-shadow-lg">{countdown}</h2>
-                <HelicopterIcon className="absolute text-yellow-300 w-20 h-20 bottom-1 left-2 transform-gpu -rotate-12" />
+                <HelicopterIcon className="absolute w-20 h-20 bottom-1 left-2 transform-gpu -rotate-12" />
             </div>
         )}
         {status === 'crashed' && (
@@ -165,7 +157,7 @@ export default function AviatorGame({ playSound }: AviatorGameProps) {
         {status === 'playing' && (
             <>
                  <HelicopterIcon 
-                    className="absolute text-yellow-300 w-20 h-20 transition-all duration-100" 
+                    className="absolute w-20 h-20 transition-all duration-100" 
                     style={{ 
                         ...planePosition,
                         transform: 'rotate(-15deg)'
