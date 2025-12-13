@@ -71,18 +71,19 @@ export default function ColorTrading({ balance, onBet, onWin, onLoss }: ColorTra
       setHistory(prev => [winner, ...prev].slice(0, 10));
       setStatus('finished');
       
-      const totalBetAmount = Object.values(bets).reduce((sum, b) => sum + b, 0);
       const winningBet = bets[winner];
       
       if (winningBet > 0) {
         const colorInfo = COLORS.find(c => c.name === winner)!;
         const totalWinnings = winningBet * colorInfo.multiplier;
-        const netWin = totalWinnings - totalBetAmount;
-        onWin(netWin); // We send the net win/loss to the parent
+        onWin(totalWinnings);
         toast({ title: "You Won!", description: `You won ${totalWinnings} coins on ${winner}!` });
-      } else if (totalBetAmount > 0) {
-        onLoss(totalBetAmount);
-        toast({ title: "You Lost", description: "Better luck next time!", variant: 'destructive' });
+      } else {
+        const totalBetAmount = Object.values(bets).reduce((sum, b) => sum + b, 0);
+        if (totalBetAmount > 0) {
+          onLoss(totalBetAmount);
+          toast({ title: "You Lost", description: "Better luck next time!", variant: 'destructive' });
+        }
       }
       
       setBets({ Red: 0, Green: 0, Purple: 0 });

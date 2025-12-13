@@ -64,12 +64,12 @@ export default function EarnEnjoyHub({ isOpen, onClose, playSound }: EarnEnjoyHu
     }
 
     const handleColorTradeBet = (betAmount: number, color: string): boolean => {
-      // For color trading, the bet is handled internally for now, so we just check.
-      if (!currentUser || (currentUser.miniGameWallet || 0) < betAmount) {
-        toast({ title: "Not enough coins in mini-game wallet!", variant: 'destructive'});
-        return false;
+      if (!currentUser) return false;
+      const totalBetSoFar = 0; // The component handles its own bet state
+      if ((currentUser.miniGameWallet || 0) < (totalBetSoFar + betAmount)) {
+          toast({ title: "Not enough coins in mini-game wallet!", variant: 'destructive' });
+          return false;
       }
-      // The component will handle deductions via onWin/onLoss
       return true;
     }
     
@@ -80,7 +80,6 @@ export default function EarnEnjoyHub({ isOpen, onClose, playSound }: EarnEnjoyHu
     
     const handleMiniGameLoss = (lossAmount: number) => {
         if (!currentUser) return;
-        // The bet amount is already deducted, but for games like color trade, we handle the loss here.
         updateUser(currentUser.uid, { miniGameWallet: (currentUser.miniGameWallet || 0) - lossAmount });
     }
 
@@ -131,9 +130,18 @@ export default function EarnEnjoyHub({ isOpen, onClose, playSound }: EarnEnjoyHu
                     <TabsContent value="colors">
                         <ColorTrading 
                             balance={currentUser?.miniGameWallet || 0}
-                            onBet={handleColorTradeBet}
+                            onBet={(amount, color) => {
+                                if(!currentUser || (currentUser.miniGameWallet || 0) < amount) {
+                                    toast({ title: "Not enough coins!", variant: "destructive" });
+                                    return false;
+                                }
+                                updateUser(currentUser.uid, { miniGameWallet: (currentUser.miniGameWallet || 0) - amount });
+                                return true;
+                            }}
                             onWin={handleMiniGameWin}
-                            onLoss={handleMiniGameLoss}
+                            onLoss={(lostAmount) => {
+                               // This is now just for showing toast, the deduction is done onBet
+                            }}
                         />
                     </TabsContent>
                 </Tabs>
