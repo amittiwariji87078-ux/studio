@@ -186,7 +186,7 @@ const useAudio = () => {
 export default function LudoGame() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [viewingProfile, setViewingProfile] = useState<User | null>(null);
-  const { users, currentUser, updateUser, addFriend, grantAdminGift, addSentRequest, logout, login, createUser, currentUID } = useUserStore();
+  const { users, currentUser, updateUser, addFriend, grantAdminGift, addSentRequest, logout, login, createUser, currentUID, sendGift, claimGift } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
   const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
@@ -259,7 +259,7 @@ export default function LudoGame() {
                 name: `Player ${i + 1}`,
                 isBot: false,
                 isHuman: true,
-            });
+            } as User);
         }
     } else if (screen === 'friend-lobby') {
         playersForGame = friendLobbyPlayers.filter((p): p is User => p !== null)
@@ -473,13 +473,13 @@ export default function LudoGame() {
         updatedData.protectionStars = (currentUser.protectionStars || 0) + 1;
         description = 'You bought 1 Protection Star!';
     } else if (item === 'extra_move' || item === 'shield' || item === 'extra_roll') {
-        const newLifelines = { ...currentUser.lifelines };
+        const newLifelines: User['lifelines'] = { ...currentUser.lifelines };
         if(item === 'extra_move') newLifelines.extraMoves += 1;
         if(item === 'shield') newLifelines.shields += 1;
         if(item === 'extra_roll') newLifelines.extraRolls += 1;
         updatedData.lifelines = newLifelines;
         description = `You bought 1 ${item.replace(/_/g, ' ')}!`;
-    } else if (item === 'daily_trial_ad') {
+    } else if (item === 'daily_trial_ad' || item.includes('membership')) {
         toast({ title: "Coming Soon!", description: "Membership purchasing is not yet available." });
         return;
     } else if (item === '50_percent_coin_boost' || item === '100_percent_coin_boost') {
@@ -487,9 +487,6 @@ export default function LudoGame() {
         newBoosters[item] = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
         updatedData.activeBoosters = newBoosters;
         description = `You activated a ${item.split('_')[0]}% coin boost for 24 hours!`;
-    } else if (item.includes('membership')) {
-        toast({ title: "Coming Soon!", description: "Membership purchasing is not yet available." });
-        return;
     }
 
     updateUser(currentUser.uid, updatedData);
@@ -545,7 +542,7 @@ export default function LudoGame() {
 
   const handleCreateAccount = (name: string, uid: string, pass: string) => {
     try {
-      createUser(name, uid, pass);
+      const newUser = createUser(name, uid, pass, `https://i.pravatar.cc/150?u=${uid}`);
       toast({ title: 'Account Created!', description: 'Welcome to OMG Ludo!' });
       setCreateAccountModalOpen(false);
       setScreen('lobby');
@@ -553,10 +550,6 @@ export default function LudoGame() {
       toast({ title: 'Account Creation Failed', description: e.message, variant: 'destructive' });
     }
   }
-
-  const handleSendGift = (recipientUid: string, items: any[]) => {
-      sendGift(recipientUid, items);
-  };
 
   const handleClaimGift = (giftId: string) => {
     if (!currentUser) return;
@@ -722,7 +715,11 @@ export default function LudoGame() {
        <AdminGiftModal
         isOpen={isAdminGiftModalOpen}
         onClose={() => setAdminGiftModalOpen(false)}
-        onSend={handleSendGift}
+        onSend={(recipientUid, items) => { 
+          // This should actually send a gift, not directly grant items.
+          // For now, let's make it send a gift that can be claimed.
+          sendGift(recipientUid, items as any);
+        }}
         currentUser={currentUser}
       />
       <AdminCoinModal
@@ -760,7 +757,7 @@ export default function LudoGame() {
       <EarnEnjoyHub
         isOpen={isEarnEnjoyHubOpen}
         onClose={() => setEarnEnjoyHubOpen(false)}
-        playSound={playSound}
+        playSound={(type) => playSound(type as 'win' | 'error')}
       />
     </div>
   );

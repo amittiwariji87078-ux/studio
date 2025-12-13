@@ -60,10 +60,10 @@ const createBotUsers = (): Record<string, User> => {
     return bots;
 };
 
-const defaultUser: User = {
-    uid: 'U12345678',
-    name: "Player 1",
-    avatar: `https://i.pravatar.cc/150?u=U12345678`,
+const guestUser: User = {
+    uid: 'GUEST_USER',
+    name: "Guest",
+    avatar: `https://i.pravatar.cc/150?u=GUEST_USER`,
     games: 0,
     wins: 0,
     captures: 0,
@@ -76,6 +76,7 @@ const defaultUser: User = {
     lifelines: { extraMoves: 3, shields: 1, extraRolls: 2 },
     mail: { gifts: [] },
     isNewUser: true,
+    isGuest: true,
     miniGameWallet: 0,
 };
 
@@ -90,8 +91,8 @@ const getInitialState = (): { users: Record<string, User>, currentUID: string | 
     // We merge bots and local users, local users overwrite bots if UIDs clash.
     const allUsers = { ...bots, ...localUsers };
 
-    if (!allUsers[defaultUser.uid]) {
-        allUsers[defaultUser.uid] = defaultUser;
+    if (!localUID || !allUsers[localUID]) {
+        allUsers[guestUser.uid] = guestUser;
     }
     
     // Ensure all users have the mail property and lifelines
@@ -107,13 +108,13 @@ const getInitialState = (): { users: Record<string, User>, currentUID: string | 
         }
     }
 
-    return { users: allUsers, currentUID: localUID || defaultUser.uid };
+    return { users: allUsers, currentUID: localUID || guestUser.uid };
 
   } catch (e) {
     // If anything fails, start fresh
     const bots = createBotUsers();
-    bots[defaultUser.uid] = defaultUser;
-    return { users: bots, currentUID: defaultUser.uid };
+    bots[guestUser.uid] = guestUser;
+    return { users: bots, currentUID: guestUser.uid };
   }
 };
 
@@ -145,7 +146,7 @@ export function useUserStore() {
     setCurrentUID(initialUID);
 
     // Initial login reward
-    if (initialUID && initialUsers[initialUID]?.isNewUser) {
+    if (initialUID && initialUsers[initialUID]?.isNewUser && !initialUsers[initialUID].isGuest) {
         setUsers(prev => {
             const user = prev[initialUID];
             const membershipReward = grantMembership(user, 'daily');
@@ -230,17 +231,42 @@ export function useUserStore() {
     });
   }, [grantMembership]);
 
-  const createUser = useCallback((name: string, uid: string, avatar: string) => {
+  const createUser = useCallback((name: string, uid: string, pass: string, avatar: string) => {
+    if (users[uid]) {
+      throw new Error("UID already exists.");
+    }
     const newUser: User = {
-        ...defaultUser,
         uid,
         name,
         avatar,
+        games: 0,
+        wins: 0,
+        captures: 0,
+        score: 1000,
+        stars: 0,
+        protectionStars: 0,
+        friends: [],
+        sentRequests: [],
+        inventory: [],
+        lifelines: { extraMoves: 3, shields: 1, extraRolls: 2 },
+        mail: { gifts: [] },
+        isNewUser: true,
+        password: pass,
+        miniGameWallet: 0,
     };
     setUsers(prev => ({...prev, [uid]: newUser }));
     setCurrentUID(uid);
     return newUser;
-  }, []);
+  }, [users]);
+  
+  const login = useCallback((uid: string, pass: string): boolean => {
+      const user = users[uid];
+      if (user && !user.isBot && user.password === pass) {
+          setCurrentUID(uid);
+          return true;
+      }
+      return false;
+  }, [users]);
 
   const addFriend = useCallback((friendUID: string): { success: boolean; message: string; requestSentTo?: string; accepted?: boolean } => {
     if (!currentUID || !users[currentUID]) {
@@ -290,11 +316,10 @@ export function useUserStore() {
   }, [currentUID]);
 
   const logout = useCallback(() => {
-    const defaultUID = defaultUser.uid;
-    if (!users[defaultUID]) {
-        setUsers(prev => ({ ...prev, [defaultUID]: defaultUser }));
+    if (!users[guestUser.uid]) {
+        setUsers(prev => ({ ...prev, [guestUser.uid]: guestUser }));
     }
-    setCurrentUID(defaultUID);
+    setCurrentUID(guestUser.uid);
   }, [users]);
   
   const grantAdminGift = useCallback((recipientUid: string, items: Omit<Gift, 'id' | 'claimed' | 'from'>[]) => {
@@ -340,7 +365,7 @@ export function useUserStore() {
                 id: `${Date.now()}-${Math.random()}`,
                 from: sender.name,
                 claimed: false,
-            };
+            } as Gift;
 
             if (item.id.startsWith('membership_')) gift.type = 'membership';
             else if (item.id.includes('coin') || item.id.includes('star')) gift.type = 'resource';
@@ -448,6 +473,7 @@ export function useUserStore() {
     currentUID,
     updateUser,
     createUser,
+    login,
     addFriend,
     grantAdminGift,
     addSentRequest,

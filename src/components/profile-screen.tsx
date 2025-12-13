@@ -4,7 +4,7 @@ import type { User } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit, Crown, LogOut, LogIn } from 'lucide-react';
+import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit, Crown, LogOut, LogIn, UserPlus } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { getRank } from '@/lib/rank-constants';
 import { cn } from '@/lib/utils';
@@ -32,7 +32,7 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
 export default function ProfileScreen({ user, onBack, onEditProfile, onRedeemCode, onLogout, onCreateAccount, onLogin }: ProfileScreenProps) {
   const { currentUser } = useUserStore();
   const isOwnProfile = currentUser?.uid === user.uid;
-  const isGuest = !currentUser || currentUser?.isGuest;
+  const isGuest = !currentUser || currentUser.isGuest;
   const hasMembership = user.membership && user.membership.expiresAt > Date.now();
   const rank = getRank(user.stars || 0);
 

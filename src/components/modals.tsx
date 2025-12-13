@@ -843,7 +843,7 @@ export function RedeemCodeModal({ isOpen, onClose, onRedeem }: RedeemCodeModalPr
 interface AdminGiftModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSend: (recipientUid: string, items: { id: string; name: string; amount?: number, type?: 'monthly' | 'weekly' | 'daily' }[]) => void;
+    onSend: (recipientUid: string, items: { id: string; name: string; amount?: number, duration?: 'monthly' | 'weekly' | 'daily', type?: string, skinId?: string }[]) => void;
     currentUser: User | null;
 }
 
@@ -873,7 +873,7 @@ export function AdminGiftModal({ isOpen, onClose, onSend, currentUser }: AdminGi
                 if (item.id === '10000_coins') details.amount = 10000;
                 if (item.id === '10_stars') details.amount = 10;
                 if (item.id === '100_stars') details.amount = 100;
-                if (item.type === 'membership') details.type = item.id.split('_')[1];
+                if (item.type === 'membership') details.duration = item.id.split('_')[1];
                 if (item.type === 'skin') details.skinId = item.id;
                 
                 return details;
@@ -1321,7 +1321,7 @@ export function MembershipModal({ isOpen, onClose, onPurchase, currentUser }: Me
                                             <p className="text-xs text-muted-foreground">{item.description}</p>
                                         </div>
                                     </div>
-                                    <Button onClick={() => onPurchase(item.purchaseKey)} className={cn("font-bold", item.actionStyle)} disabled={hasMembership}>
+                                    <Button onClick={handlePurchaseClick} className={cn("font-bold", item.actionStyle)} disabled={hasMembership}>
                                         {hasMembership ? 'Active' : item.actionText}
                                     </Button>
                                 </div>
