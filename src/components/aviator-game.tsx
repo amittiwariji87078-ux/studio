@@ -5,7 +5,7 @@ import { Input } from './ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { AviatorStatus } from '@/lib/types';
-import { History, Plane } from 'lucide-react';
+import { History } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -19,6 +19,16 @@ interface AviatorGameProps {
     onWin: (amount: number) => void;
     onLoss: () => void;
 }
+
+const PlaneIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="w-20 h-20 text-gray-200 drop-shadow-lg">
+        <path fill="#e0e0e0" d="M448 336v-40L288 192V79.2c0-17.7-14.8-31.2-32-31.2s-32 13.5-32 31.2V192L64 296v40l160-48v112l-48 32v32l80-16 80 16v-32l-48-32V288l160 48z"/>
+        <g className="rotor">
+            <path fill="#f39c12" d="m256 224-80-80h160l-80 80z" />
+        </g>
+    </svg>
+);
+
 
 export default function AviatorGame({ playSound, balance, onBet, onWin, onLoss }: AviatorGameProps) {
   const { toast } = useToast();
@@ -125,7 +135,7 @@ export default function AviatorGame({ playSound, balance, onBet, onWin, onLoss }
         {status === 'betting' && (
              <div className="text-center z-10">
                 <h2 className="text-6xl font-black text-white drop-shadow-lg">{countdown}</h2>
-                <Plane className="absolute w-20 h-20 bottom-1 left-2 transform-gpu -rotate-12 text-gray-300" />
+                <div className="absolute w-20 h-20 bottom-1 left-2 transform-gpu -rotate-12 text-gray-300"><PlaneIcon/></div>
             </div>
         )}
         {status === 'crashed' && (
@@ -141,13 +151,15 @@ export default function AviatorGame({ playSound, balance, onBet, onWin, onLoss }
 
         {status === 'playing' && (
             <>
-                 <Plane 
-                    className="absolute w-20 h-20 transition-all duration-100 text-gray-200 drop-shadow-lg" 
+                 <div 
+                    className="absolute transition-all duration-100" 
                     style={{ 
                         ...planePosition,
                         transform: `rotate(-15deg) scale(${1 + (multiplier-1) * 0.05})`
                     }} 
-                />
+                >
+                  <PlaneIcon/>
+                </div>
                 <p className="text-6xl font-black text-white z-10 drop-shadow-lg">{multiplier.toFixed(2)}x</p>
             </>
         )}
@@ -160,7 +172,7 @@ export default function AviatorGame({ playSound, balance, onBet, onWin, onLoss }
                 value={betAmount}
                 onChange={e => setBetAmount(Math.max(10, parseInt(e.target.value) || 10))}
                 className="bg-black/30 text-center font-bold text-lg"
-                disabled={status !== 'betting'}
+                disabled={status !== 'betting' || hasBet}
             />
              <Button
                 onClick={handleBet}
