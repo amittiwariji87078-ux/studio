@@ -332,6 +332,15 @@ export default function LudoGame() {
   }, [currentUser, updateUser, toast]);
 
   const handleAddFriend = useCallback((friendUID: string) => {
+    if (!currentUser || currentUser.isGuest) {
+      toast({
+        title: "Account Required",
+        description: "Please create an account to add friends.",
+        variant: "destructive"
+      });
+      setCreateAccountModalOpen(true);
+      return;
+    }
     const result = addFriend(friendUID);
     if (result.success && result.requestSentTo) {
       addSentRequest(result.requestSentTo);
@@ -346,6 +355,7 @@ export default function LudoGame() {
         const friend = users[friendUID];
         if (friend && currentUser) {
           setFriendLobbyPlayers([currentUser, friend, null, null]);
+          setFriendsListModalOpen(false);
           setScreen('friend-lobby');
         }
       }
@@ -479,8 +489,11 @@ export default function LudoGame() {
         if(item === 'extra_roll') newLifelines.extraRolls += 1;
         updatedData.lifelines = newLifelines;
         description = `You bought 1 ${item.replace(/_/g, ' ')}!`;
-    } else if (item === 'daily_trial_ad' || item.includes('membership')) {
-        toast({ title: "Coming Soon!", description: "Membership purchasing is not yet available." });
+    } else if (item.includes('membership')) {
+        toast({
+            title: "Coming Soon!",
+            description: "Membership purchasing is not yet available.",
+        });
         return;
     } else if (item === '50_percent_coin_boost' || item === '100_percent_coin_boost') {
         const newBoosters = { ...(currentUser.activeBoosters || {}) };
@@ -716,8 +729,6 @@ export default function LudoGame() {
         isOpen={isAdminGiftModalOpen}
         onClose={() => setAdminGiftModalOpen(false)}
         onSend={(recipientUid, items) => { 
-          // This should actually send a gift, not directly grant items.
-          // For now, let's make it send a gift that can be claimed.
           sendGift(recipientUid, items as any);
         }}
         currentUser={currentUser}
@@ -752,13 +763,14 @@ export default function LudoGame() {
         isOpen={isMembershipModalOpen}
         onClose={() => setMembershipModalOpen(false)}
         onPurchase={handlePurchase}
-        currentUser={currentUser}
       />
-      <EarnEnjoyHub
-        isOpen={isEarnEnjoyHubOpen}
-        onClose={() => setEarnEnjoyHubOpen(false)}
-        playSound={(type) => playSound(type as 'win' | 'error')}
-      />
+      {isEarnEnjoyHubOpen && (
+        <EarnEnjoyHub
+            isOpen={isEarnEnjoyHubOpen}
+            onClose={() => setEarnEnjoyHubOpen(false)}
+            playSound={(type) => playSound(type as 'win' | 'error')}
+        />
+      )}
     </div>
   );
 }

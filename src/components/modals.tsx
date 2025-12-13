@@ -1259,11 +1259,11 @@ export { SpinWheelModal } from './modals-dep';
 interface MembershipModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onPurchase: (item: string, price?: number | null) => void;
-    currentUser: User | null;
+    onPurchase: (item: string) => void;
 }
 
-export function MembershipModal({ isOpen, onClose, onPurchase, currentUser }: MembershipModalProps) {
+export function MembershipModal({ isOpen, onClose, onPurchase }: MembershipModalProps) {
+    const { currentUser } = useUserStore();
     if (!currentUser) return null;
 
     const [_, setForceUpdate] = useState(0);
@@ -1274,10 +1274,7 @@ export function MembershipModal({ isOpen, onClose, onPurchase, currentUser }: Me
     };
     
     const handlePurchaseClick = () => {
-        toast({
-            title: "Coming Soon!",
-            description: "Membership purchasing is not yet available.",
-        });
+        onPurchase('membership');
     }
 
     const membershipItems = [

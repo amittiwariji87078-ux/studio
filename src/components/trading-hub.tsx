@@ -79,8 +79,11 @@ export default function EarnEnjoyHub({ isOpen, onClose, playSound }: EarnEnjoyHu
     }
     
     const handleMiniGameLoss = (lossAmount: number) => {
-        if (!currentUser) return;
-        updateUser(currentUser.uid, { miniGameWallet: (currentUser.miniGameWallet || 0) - lossAmount });
+        // This is now just for showing toast, the deduction is done onBet
+    }
+
+    if (!isOpen) {
+        return null;
     }
 
     return (
@@ -139,9 +142,7 @@ export default function EarnEnjoyHub({ isOpen, onClose, playSound }: EarnEnjoyHu
                                 return true;
                             }}
                             onWin={handleMiniGameWin}
-                            onLoss={(lostAmount) => {
-                               // This is now just for showing toast, the deduction is done onBet
-                            }}
+                            onLoss={handleMiniGameLoss}
                         />
                     </TabsContent>
                 </Tabs>
