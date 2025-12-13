@@ -10,7 +10,7 @@ import Lobby from '@/components/lobby';
 import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
-import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, MysteryBoxModal, MembershipModal, AdminCoinModal } from '@/components/modals';
+import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, MysteryBoxModal, MembershipModal, AdminCoinModal, CreateAccountModal, LoginModal } from '@/components/modals';
 import EarnEnjoyHub from '@/components/trading-hub';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
@@ -186,7 +186,7 @@ const useAudio = () => {
 export default function LudoGame() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [viewingProfile, setViewingProfile] = useState<User | null>(null);
-  const { users, currentUser, updateUser, addFriend, grantAdminGift, addSentRequest, logout, sendGift, claimGift, currentUID } = useUserStore();
+  const { users, currentUser, updateUser, addFriend, grantAdminGift, addSentRequest, logout, login, createUser, currentUID } = useUserStore();
   const { state: gameState, dispatch: dispatchGameAction, getPossibleMoves } = useGameEngine();
   const [isEditProfileModalOpen, setEditProfileModalOpen] = useState(false);
   const [isAddFriendModalOpen, setAddFriendModalOpen] = useState(false);
@@ -201,6 +201,8 @@ export default function LudoGame() {
   const [isMysteryBoxModalOpen, setMysteryBoxModalOpen] = useState(false);
   const [isEarnEnjoyHubOpen, setEarnEnjoyHubOpen] = useState(false);
   const [isMembershipModalOpen, setMembershipModalOpen] = useState(false);
+  const [isCreateAccountModalOpen, setCreateAccountModalOpen] = useState(false);
+  const [isLoginModalOpen, setLoginModalOpen] = useState(false);
   const [claimedGift, setClaimedGift] = useState<Gift | null>(null);
   const [friendLobbyPlayers, setFriendLobbyPlayers] = useState<(User | null)[]>([null, null, null, null]);
   const { toast } = useToast();
@@ -212,12 +214,10 @@ export default function LudoGame() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsInitialLoad(false);
-      if (currentUser) {
-        setScreen('lobby');
-      }
+      setScreen('lobby');
     }, 2500);
     return () => clearTimeout(timer);
-  }, [currentUser]);
+  }, []);
 
 
   useEffect(() => {
@@ -225,6 +225,9 @@ export default function LudoGame() {
       const newLobby = [...friendLobbyPlayers];
       newLobby[0] = currentUser;
       setFriendLobbyPlayers(newLobby);
+    } else if (!currentUser && friendLobbyPlayers[0] !== null) {
+      // User logged out, clear them from lobby
+      setFriendLobbyPlayers([null, null, null, null]);
     }
   }, [currentUser, friendLobbyPlayers]);
   
@@ -240,7 +243,8 @@ export default function LudoGame() {
   }, [screen]);
 
   const handleStartGame = useCallback((gameMode: 'computer' | 'pass-n-play', numPlayers?: 2 | 3 | 4, teamConfig?: '1v1' | '1v3' | '2v2') => {
-    const freshCurrentUser = users[currentUID!];
+    if (!currentUser) return;
+    const freshCurrentUser = users[currentUser.uid];
     if (!freshCurrentUser) return;
 
     playSound('click');
@@ -250,7 +254,7 @@ export default function LudoGame() {
         playersForGame = [freshCurrentUser];
         for (let i = 1; i < numPlayers; i++) {
             playersForGame.push({
-                ...defaultUser,
+                ...freshCurrentUser,
                 uid: `P${i + 1}`,
                 name: `Player ${i + 1}`,
                 isBot: false,
@@ -264,7 +268,7 @@ export default function LudoGame() {
     }
     dispatchGameAction({ type: 'START_GAME', gameMode, players: playersForGame, allUsers: Object.values(users), teamConfig });
     setScreen('game');
-  }, [currentUID, users, screen, friendLobbyPlayers, dispatchGameAction, playSound]);
+  }, [currentUser, users, screen, friendLobbyPlayers, dispatchGameAction, playSound]);
 
   const handleLeaveGame = useCallback(() => {
     playSound('click');
@@ -476,12 +480,8 @@ export default function LudoGame() {
         updatedData.lifelines = newLifelines;
         description = `You bought 1 ${item.replace(/_/g, ' ')}!`;
     } else if (item === 'daily_trial_ad') {
-        updatedData.membership = {
-            type: 'daily',
-            expiresAt: Date.now() + 24 * 60 * 60 * 1000 // 24 hours
-        };
-        description = 'You have membership benefits for 24 hours.';
-        setMembershipModalOpen(false);
+        toast({ title: "Coming Soon!", description: "Membership purchasing is not yet available." });
+        return;
     } else if (item === '50_percent_coin_boost' || item === '100_percent_coin_boost') {
         const newBoosters = { ...(currentUser.activeBoosters || {}) };
         newBoosters[item] = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
@@ -527,8 +527,31 @@ export default function LudoGame() {
 
   const handleLogout = () => {
     logout();
+    setViewingProfile(null);
     toast({ title: "You have been logged out." });
-    setScreen('lobby'); // Go back to lobby with default user
+    setScreen('lobby');
+  }
+
+  const handleLogin = (uid: string, pass: string) => {
+    const success = login(uid, pass);
+    if (success) {
+      toast({ title: 'Login Successful!' });
+      setLoginModalOpen(false);
+      setScreen('lobby');
+    } else {
+      toast({ title: 'Login Failed', description: 'Invalid UID or password.', variant: 'destructive' });
+    }
+  }
+
+  const handleCreateAccount = (name: string, uid: string, pass: string) => {
+    try {
+      createUser(name, uid, pass);
+      toast({ title: 'Account Created!', description: 'Welcome to OMG Ludo!' });
+      setCreateAccountModalOpen(false);
+      setScreen('lobby');
+    } catch(e: any) {
+      toast({ title: 'Account Creation Failed', description: e.message, variant: 'destructive' });
+    }
   }
 
   const handleSendGift = (recipientUid: string, items: any[]) => {
@@ -558,27 +581,9 @@ export default function LudoGame() {
   if (isInitialLoad) {
     return <SplashScreen />;
   }
-  
-  if (!currentUser) {
-    return <SplashScreen />; // Should be brief, then useEffect creates a user
-  }
 
   const unreadGifts = currentUser?.mail.gifts.filter(g => !g.claimed).length || 0;
   
-  const defaultUser = {
-    uid: 'P1',
-    name: 'Player 1',
-    score: 0,
-    games: 0,
-    wins: 0,
-    captures: 0,
-    stars: 0,
-    protectionStars: 0,
-    friends: [],
-    lifelines: { extraMoves: 0, shields: 0, extraRolls: 0 },
-    mail: { gifts: [] },
-  };
-
   const renderScreen = () => {
     switch(screen) {
         case 'lobby':
@@ -626,6 +631,8 @@ export default function LudoGame() {
                         onEditProfile={() => setEditProfileModalOpen(true)}
                         onRedeemCode={() => setRedeemCodeModalOpen(true)}
                         onLogout={handleLogout}
+                        onCreateAccount={() => setCreateAccountModalOpen(true)}
+                        onLogin={() => setLoginModalOpen(true)}
                     />
         case 'leaderboard':
             return <LeaderboardScreen
@@ -660,6 +667,16 @@ export default function LudoGame() {
       
       {renderScreen()}
 
+      <CreateAccountModal 
+        isOpen={isCreateAccountModalOpen}
+        onClose={() => setCreateAccountModalOpen(false)}
+        onCreate={handleCreateAccount}
+      />
+      <LoginModal 
+        isOpen={isLoginModalOpen}
+        onClose={() => setLoginModalOpen(false)}
+        onLogin={handleLogin}
+      />
       <EditProfileModal
         isOpen={isEditProfileModalOpen}
         onClose={() => setEditProfileModalOpen(false)}

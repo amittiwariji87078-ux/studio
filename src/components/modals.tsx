@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User, Gift, SpinWheelItem, CollectionItem } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck, Briefcase, Coins, Box, BadgePercent, X } from 'lucide-react';
+import { Check, Mail, ServerCrash, UserPlus, Star, Trophy, Shield, ShoppingCart, Gift as GiftIcon, Clock, Gem, PlayCircle, Edit, Car, Sparkles, LogOut, Send, Crown, Dices, Zap, ShieldCheck, Briefcase, Coins, Box, BadgePercent, X, LogIn } from 'lucide-react';
 import { useUserStore } from '@/hooks/use-user-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -35,6 +35,117 @@ const availableAvatars = [
     'https://i.pravatar.cc/150?u=e',
     'https://i.pravatar.cc/150?u=f',
 ];
+
+interface CreateAccountModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onCreate: (name: string, uid: string, pass: string) => void;
+}
+
+export function CreateAccountModal({ isOpen, onClose, onCreate }: CreateAccountModalProps) {
+    const [name, setName] = useState('');
+    const [password, setPassword] = useState('');
+    const [selectedUID, setSelectedUID] = useState<string | null>(null);
+    const [availableUIDs, setAvailableUIDs] = useState<string[]>([]);
+    
+    useEffect(() => {
+        if (isOpen) {
+            // Generate 4 random UIDs
+            const uids = Array.from({ length: 4 }, () => 
+                `U${Math.floor(10000000 + Math.random() * 90000000)}`
+            );
+            setAvailableUIDs(uids);
+            setSelectedUID(uids[0]);
+            setName('');
+            setPassword('');
+        }
+    }, [isOpen]);
+
+    const handleCreate = () => {
+        if (name.trim() && selectedUID && password.trim()) {
+            onCreate(name.trim(), selectedUID, password.trim());
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-md bg-card border-border">
+                <DialogHeader>
+                    <DialogTitle>Create Your Account</DialogTitle>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="name">Enter Your Name</Label>
+                        <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your Name" />
+                    </div>
+                    <div className="space-y-2">
+                         <Label>Choose Your UID</Label>
+                         <div className="grid grid-cols-2 gap-2">
+                            {availableUIDs.map(uid => (
+                                <Button 
+                                    key={uid} 
+                                    variant={selectedUID === uid ? 'default' : 'outline'}
+                                    onClick={() => setSelectedUID(uid)}
+                                >
+                                    {uid}
+                                </Button>
+                            ))}
+                         </div>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="password">Create a Password</Label>
+                        <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button onClick={handleCreate}>Create Account</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+interface LoginModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onLogin: (uid: string, pass: string) => void;
+}
+
+export function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
+    const [uid, setUid] = useState('');
+    const [password, setPassword] = useState('');
+
+    const handleLogin = () => {
+        if (uid.trim() && password.trim()) {
+            onLogin(uid.trim(), password.trim());
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-md bg-card border-border">
+                <DialogHeader>
+                    <DialogTitle>Login to Your Account</DialogTitle>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="login-uid">Your UID</Label>
+                        <Input id="login-uid" value={uid} onChange={(e) => setUid(e.target.value)} placeholder="Enter UID" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="login-password">Password</Label>
+                        <Input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter Password" />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button onClick={handleLogin}>Login</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 interface EditProfileModalProps {
     isOpen: boolean;
@@ -733,7 +844,7 @@ interface AdminGiftModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSend: (recipientUid: string, items: { id: string; name: string; amount?: number, type?: 'monthly' | 'weekly' | 'daily' }[]) => void;
-    currentUser: User;
+    currentUser: User | null;
 }
 
 const giftableItems = [
@@ -849,9 +960,6 @@ export function AdminCoinModal({ isOpen, onClose, onGrant }: AdminCoinModalProps
         </Dialog>
     );
 }
-
-// Remove CreateAccountModal as it's no longer needed
-export const CreateAccountModal = () => null;
 
 interface ClaimRewardModalProps {
     isOpen: boolean;
@@ -1240,4 +1348,3 @@ export function MembershipModal({ isOpen, onClose, onPurchase, currentUser }: Me
         </Dialog>
     );
 }
-

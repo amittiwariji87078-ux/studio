@@ -62,6 +62,8 @@ export interface User {
   sentRequests?: string[];
   isBot?: boolean;
   isNewUser?: boolean;
+  isGuest?: boolean;
+  password?: string;
   membership?: {
     type: 'monthly' | 'weekly' | 'daily';
     expiresAt: number;

@@ -4,7 +4,7 @@ import type { User } from '@/lib/types';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit, Crown, LogOut } from 'lucide-react';
+import { User as UserIcon, Check, Swords, Star, Shield, Gift, Edit, Crown, LogOut, LogIn } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { getRank } from '@/lib/rank-constants';
 import { cn } from '@/lib/utils';
@@ -16,6 +16,8 @@ interface ProfileScreenProps {
   onEditProfile: () => void;
   onRedeemCode: () => void;
   onLogout: () => void;
+  onCreateAccount: () => void;
+  onLogin: () => void;
 }
 
 const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string, value: string | number }) => (
@@ -27,9 +29,10 @@ const StatCard = ({ icon, label, value }: { icon: React.ReactNode, label: string
     </div>
 );
 
-export default function ProfileScreen({ user, onBack, onEditProfile, onRedeemCode, onLogout }: ProfileScreenProps) {
+export default function ProfileScreen({ user, onBack, onEditProfile, onRedeemCode, onLogout, onCreateAccount, onLogin }: ProfileScreenProps) {
   const { currentUser } = useUserStore();
   const isOwnProfile = currentUser?.uid === user.uid;
+  const isGuest = !currentUser || currentUser?.isGuest;
   const hasMembership = user.membership && user.membership.expiresAt > Date.now();
   const rank = getRank(user.stars || 0);
 
@@ -87,9 +90,16 @@ export default function ProfileScreen({ user, onBack, onEditProfile, onRedeemCod
 
                     {isOwnProfile && (
                         <div className="grid grid-cols-1 gap-3 mt-4">
-                            <Button variant="outline" onClick={onEditProfile}><Edit className="w-4 h-4 mr-2" /> Edit Profile</Button>
-                            <Button variant="outline" onClick={onRedeemCode}><Gift className="w-4 h-4 mr-2" /> Redeem Code</Button>
-                            <Button variant="destructive" onClick={onLogout}><LogOut className="w-4 h-4 mr-2" /> Logout</Button>
+                            {!isGuest && <Button variant="outline" onClick={onEditProfile}><Edit className="w-4 h-4 mr-2" /> Edit Profile</Button>}
+                            {!isGuest && <Button variant="outline" onClick={onRedeemCode}><Gift className="w-4 h-4 mr-2" /> Redeem Code</Button>}
+                            {isGuest ? (
+                                <>
+                                    <Button onClick={onCreateAccount}><UserPlus className="w-4 h-4 mr-2" /> Create Account</Button>
+                                    <Button variant="secondary" onClick={onLogin}><LogIn className="w-4 h-4 mr-2" /> Login</Button>
+                                </>
+                            ) : (
+                                <Button variant="destructive" onClick={onLogout}><LogOut className="w-4 h-4 mr-2" /> Logout</Button>
+                            )}
                         </div>
                     )}
                 </CardContent>
