@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { Button } from './ui/button';
-import { useUserStore } from '@/hooks/use-user-store';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { ColorTradingStatus } from '@/lib/types';
@@ -24,8 +23,14 @@ const colorClasses: Record<string, string> = {
     Purple: 'bg-purple-500',
 }
 
-export default function ColorTrading() {
-  const { currentUser, updateUser } = useUserStore();
+interface ColorTradingProps {
+    balance: number;
+    onBet: (amount: number, color: string) => boolean;
+    onWin: (amount: number) => void;
+    onLoss: (amount: number) => void;
+}
+
+export default function ColorTrading({ balance, onBet, onWin, onLoss }: ColorTradingProps) {
   const [bets, setBets] = useState<Record<string, number>>({ Red: 0, Green: 0, Purple: 0 });
   const [status, setStatus] = useState<ColorTradingStatus>('betting');
   const [countdown, setCountdown] = useState(15);
@@ -66,14 +71,17 @@ export default function ColorTrading() {
       setHistory(prev => [winner, ...prev].slice(0, 10));
       setStatus('finished');
       
-      let totalWinnings = 0;
+      const totalBetAmount = Object.values(bets).reduce((sum, b) => sum + b, 0);
       const winningBet = bets[winner];
-      if (winningBet > 0 && currentUser) {
+      
+      if (winningBet > 0) {
         const colorInfo = COLORS.find(c => c.name === winner)!;
-        totalWinnings = winningBet * colorInfo.multiplier;
-        updateUser(currentUser.uid, { score: currentUser.score + totalWinnings });
+        const totalWinnings = winningBet * colorInfo.multiplier;
+        const netWin = totalWinnings - totalBetAmount;
+        onWin(netWin); // We send the net win/loss to the parent
         toast({ title: "You Won!", description: `You won ${totalWinnings} coins on ${winner}!` });
-      } else if (Object.values(bets).some(b => b > 0)) {
+      } else if (totalBetAmount > 0) {
+        onLoss(totalBetAmount);
         toast({ title: "You Lost", description: "Better luck next time!", variant: 'destructive' });
       }
       
@@ -83,13 +91,10 @@ export default function ColorTrading() {
   };
 
   const handleBet = (color: string, amount: number) => {
-    if (!currentUser || status !== 'betting') return;
-    if (currentUser.score < amount) {
-      toast({ title: 'Not enough coins!', variant: 'destructive' });
-      return;
+    if (status !== 'betting') return;
+    if (onBet(amount, color)) {
+        setBets(prev => ({ ...prev, [color]: (prev[color] || 0) + amount }));
     }
-    updateUser(currentUser.uid, { score: currentUser.score - amount });
-    setBets(prev => ({ ...prev, [color]: (prev[color] || 0) + amount }));
   };
 
   return (
@@ -131,7 +136,7 @@ export default function ColorTrading() {
                             status === 'finished' && winningColor === color.name ? 'ring-4 ring-yellow-400' : 'ring-0',
                             status !== 'betting' && 'opacity-70'
                         )}
-                        onClick={() => handleBet(color.name, 10)}
+                        onClick={() => handleBet(color.name, 10)} // Default bet of 10
                         disabled={status !== 'betting'}
                     >
                         <div className="scale-110">{color.icon}</div>
@@ -145,16 +150,18 @@ export default function ColorTrading() {
         <div className="flex justify-center gap-2 mt-3">
             {[10, 50, 100, 1000].map(amount => (
                 <Button key={amount} size="sm" variant="secondary" className="h-8 px-3 text-xs" onClick={() => {
-                    const lastBetColor = Object.keys(bets).find(k => bets[k] > 0) || 'Red'; // Default to Red if no color chosen
+                    const lastBetColor = Object.keys(bets).find(k => bets[k] > 0) || 'Red'; 
                     handleBet(lastBetColor, amount);
                 }} disabled={status !== 'betting'}>
                     +{amount}
                 </Button>
             ))}
              <Button size="sm" variant="destructive" className="h-8 px-3 text-xs" onClick={() => {
-                 if(!currentUser) return;
+                 // Clearing bets should refund the money to the mini-game wallet
                  const totalBet = Object.values(bets).reduce((a,b) => a + b, 0);
-                 updateUser(currentUser.uid, { score: currentUser.score + totalBet });
+                 if (totalBet > 0) {
+                    onWin(totalBet); // 'Winning' the bet amount back to refund it
+                 }
                  setBets({ Red: 0, Green: 0, Purple: 0 });
              }} disabled={status !== 'betting'}>
                 Clear

@@ -83,6 +83,7 @@ export interface User {
     [boosterId: string]: number; // key is booster id, value is expiry timestamp
   };
   lastAdCoinClaim?: number;
+  miniGameWallet?: number;
 }
 
 export interface Rank {

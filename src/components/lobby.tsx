@@ -16,7 +16,7 @@ interface LobbyProps {
   onFriendLobbyClick: () => void;
   onRankClick: () => void;
   onSpinClick: () => void;
-  onTradingClick: () => void;
+  onEarnEnjoyClick: () => void;
   onMembershipClick: () => void;
   unreadMailCount: number;
 }
@@ -31,7 +31,7 @@ const LobbyMenuButton = ({ children, className, ...props }: React.ComponentProps
     </Button>
 );
 
-export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick, onShopClick, onFriendLobbyClick, onRankClick, onSpinClick, onTradingClick, onMembershipClick, unreadMailCount }: LobbyProps) {
+export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick, onShopClick, onFriendLobbyClick, onRankClick, onSpinClick, onEarnEnjoyClick, onMembershipClick, unreadMailCount }: LobbyProps) {
 
     return (
         <div className="flex flex-col">
@@ -41,7 +41,7 @@ export default function Lobby({ onShowLeaderboard, onAddFriendClick, onMailClick
                      <Button onClick={onAddFriendClick} className="font-bold text-xs h-16 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><UserPlus />Add Friend</Button>
                      <Button onClick={onShopClick} className="font-bold text-xs h-16 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><ShoppingCart />Shop</Button>
                      <Button onClick={onShowLeaderboard} className="font-bold text-xs h-16 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><Trophy />Leaderboard</Button>
-                     <Button onClick={onTradingClick} className="font-bold text-xs h-16 flex-col gap-1 bg-green-500/10 border-green-500/20 hover:bg-green-500/20"><TrendingUp className="text-green-400"/> Trading</Button>
+                     <Button onClick={onEarnEnjoyClick} className="font-bold text-xs h-16 flex-col gap-1 bg-green-500/10 border-green-500/20 hover:bg-green-500/20"><TrendingUp className="text-green-400"/> Earn & Enjoy</Button>
                      <Button onClick={onRankClick} className="font-bold text-xs h-16 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><Star />Rank</Button>
                      <Button onClick={onFriendLobbyClick} className="font-bold text-xs h-16 flex-col gap-1 bg-white/5 hover:bg-white/10 border border-white/10"><Users />Play with Friends</Button>
                   </div>

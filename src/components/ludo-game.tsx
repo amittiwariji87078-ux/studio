@@ -11,7 +11,7 @@ import GameScreen from '@/components/game-screen';
 import ProfileScreen from '@/components/profile-screen';
 import LeaderboardScreen from '@/components/leaderboard-screen';
 import { AddFriendModal, FriendsListModal, MailboxModal, ShopModal, RedeemCodeModal, EditProfileModal, RankModal, AdminGiftModal, ClaimRewardModal, CollectionModal, MysteryBoxModal, MembershipModal, AdminCoinModal } from '@/components/modals';
-import TradingHub from '@/components/trading-hub';
+import EarnEnjoyHub from '@/components/trading-hub';
 import { useToast } from "@/hooks/use-toast";
 import GameOverScreen from './game-over-screen';
 import { cn } from '@/lib/utils';
@@ -199,7 +199,7 @@ export default function LudoGame() {
   const [isAdminCoinModalOpen, setAdminCoinModalOpen] = useState(false);
   const [isCollectionModalOpen, setCollectionModalOpen] = useState(false);
   const [isMysteryBoxModalOpen, setMysteryBoxModalOpen] = useState(false);
-  const [isTradingHubOpen, setTradingHubOpen] = useState(false);
+  const [isEarnEnjoyHubOpen, setEarnEnjoyHubOpen] = useState(false);
   const [isMembershipModalOpen, setMembershipModalOpen] = useState(false);
   const [claimedGift, setClaimedGift] = useState<Gift | null>(null);
   const [friendLobbyPlayers, setFriendLobbyPlayers] = useState<(User | null)[]>([null, null, null, null]);
@@ -416,16 +416,6 @@ export default function LudoGame() {
 
   const handlePurchase = (item: string, price: number | null = null) => {
     if (!currentUser) return;
-
-    if (item === '1_day_pack' && price !== null) {
-        if(price > (currentUser.score || 0)) {
-            toast({ title: 'Not enough coins!', variant: 'destructive'});
-            return;
-        }
-        updateUser(currentUser.uid, { score: (currentUser.score || 0) - price + 1000 });
-        toast({ title: 'Purchase Successful!', description: 'You received 1,000 coins!' });
-        return;
-    }
     
      if (item === 'ad_for_coins') {
       const now = Date.now();
@@ -498,16 +488,12 @@ export default function LudoGame() {
         updatedData.activeBoosters = newBoosters;
         description = `You activated a ${item.split('_')[0]}% coin boost for 24 hours!`;
     } else if (item.includes('membership')) {
-        updatedData.membership = {
-            type: item.split('_')[0] as any,
-            expiresAt: Date.now() + (item.includes('weekly') ? 7 : 30) * 24 * 60 * 60 * 1000
-        };
-        description = `You've purchased the ${item.split('_')[0]} membership!`;
-        setMembershipModalOpen(false);
+        toast({ title: "Coming Soon!", description: "Membership purchasing is not yet available." });
+        return;
     }
 
     updateUser(currentUser.uid, updatedData);
-    toast({ title: 'Purchase Successful!', description });
+    if(description) toast({ title: 'Purchase Successful!', description });
   };
 
   const handleClaimReward = (type: 'coins' | 'stars') => {
@@ -607,7 +593,7 @@ export default function LudoGame() {
                   onFriendLobbyClick={() => { setScreen('friend-lobby'); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
-                  onTradingClick={() => { setTradingHubOpen(true); playSound('click'); }}
+                  onEarnEnjoyClick={() => { setEarnEnjoyHubOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
                 <GameModes onStartGame={handleStartGame} onInviteFriendClick={() => { setFriendsListModalOpen(true); playSound('click'); }} />
@@ -659,7 +645,7 @@ export default function LudoGame() {
                   onFriendLobbyClick={() => { setScreen('friend-lobby'); playSound('click'); }}
                   onRankClick={() => { setRankModalOpen(true); playSound('click'); }}
                   onSpinClick={() => { setMysteryBoxModalOpen(true); playSound('click'); }}
-                  onTradingClick={() => { setTradingHubOpen(true); playSound('click'); }}
+                  onEarnEnjoyClick={() => { setEarnEnjoyHubOpen(true); playSound('click'); }}
                   unreadMailCount={unreadGifts}
                 />
                 <GameModes onStartGame={handleStartGame} onInviteFriendClick={() => { setFriendsListModalOpen(true); playSound('click'); }} />
@@ -754,9 +740,9 @@ export default function LudoGame() {
         onPurchase={handlePurchase}
         currentUser={currentUser}
       />
-      <TradingHub
-        isOpen={isTradingHubOpen}
-        onClose={() => setTradingHubOpen(false)}
+      <EarnEnjoyHub
+        isOpen={isEarnEnjoyHubOpen}
+        onClose={() => setEarnEnjoyHubOpen(false)}
         playSound={playSound}
       />
     </div>

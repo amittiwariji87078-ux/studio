@@ -2,11 +2,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { useUserStore } from '@/hooks/use-user-store';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { AviatorStatus } from '@/lib/types';
-import { History } from 'lucide-react';
+import { History, Plane } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -15,24 +14,13 @@ import {
 
 interface AviatorGameProps {
     playSound: (type: 'win' | 'error') => void;
+    balance: number;
+    onBet: (amount: number) => boolean;
+    onWin: (amount: number) => void;
+    onLoss: () => void;
 }
 
-const HelicopterIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" {...props}>
-        <g className="rotor">
-            <path d="M100 80 L100 20" stroke="gray" strokeWidth="4" />
-            <path d="M40 15 H 160" stroke="darkgray" strokeWidth="8" />
-        </g>
-        <path d="M175 100 L110 100 Q 90 100 80 120 L 70 140 H 50 L 60 120 Q 70 100 90 100 L 30 100 Q 10 100 10 80 V 70 Q 10 50 30 50 L 90 50 Q 70 50 60 70 L 50 90 H 70 L 80 70 Q 90 50 110 50 L 175 50" fill="#f39c12"/>
-        <path d="M175 100 L 190 95 V 55 L 175 50 Z" fill="#e67e22"/>
-        <path d="M30 140 H 70" stroke="#7f8c8d" strokeWidth="6" />
-        <path d="M35 140 V 150 M65 140 V 150" stroke="#7f8c8d" strokeWidth="6" />
-    </svg>
-);
-
-
-export default function AviatorGame({ playSound }: AviatorGameProps) {
-  const { currentUser, updateUser } = useUserStore();
+export default function AviatorGame({ playSound, balance, onBet, onWin, onLoss }: AviatorGameProps) {
   const { toast } = useToast();
   const [betAmount, setBetAmount] = useState(10);
   const [status, setStatus] = useState<AviatorStatus>('waiting');
@@ -74,14 +62,15 @@ export default function AviatorGame({ playSound }: AviatorGameProps) {
     
     gameIntervalRef.current = setInterval(() => {
       setMultiplier(m => {
-        const newMultiplier = m * 1.005; // Slower multiplier
+        const newMultiplier = m * 1.005; 
         if (newMultiplier >= crashMultiplier) {
           clearInterval(gameIntervalRef.current!);
           setStatus('crashed');
           setHistory(prev => [crashMultiplier, ...prev].slice(0, 10));
           if (hasBet) {
             playSound('error');
-            toast({ title: "You Lost!", description: `The plane crashed at ${crashMultiplier.toFixed(2)}x. You lost ${betAmount} coins.`, variant: 'destructive' });
+            onLoss();
+            toast({ title: "You Lost!", description: `The plane flew away at ${crashMultiplier.toFixed(2)}x. You lost ${betAmount} coins.`, variant: 'destructive' });
           }
           setTimeout(startCountdown, 3000);
           return crashMultiplier;
@@ -92,19 +81,16 @@ export default function AviatorGame({ playSound }: AviatorGameProps) {
   };
 
   const handleBet = () => {
-    if (!currentUser || currentUser.score < betAmount) {
-      toast({ title: "Not enough coins!", variant: 'destructive' });
-      return;
+    if (onBet(betAmount)) {
+        setHasBet(true);
+        toast({ title: "Bet Placed!", description: `You bet ${betAmount} coins.` });
     }
-    updateUser(currentUser.uid, { score: currentUser.score - betAmount });
-    setHasBet(true);
-    toast({ title: "Bet Placed!", description: `You bet ${betAmount} coins.` });
   };
 
   const handleCashOut = () => {
-    if (!currentUser || !hasBet) return;
+    if (!hasBet) return;
     const winnings = Math.floor(betAmount * multiplier);
-    updateUser(currentUser.uid, { score: currentUser.score + winnings });
+    onWin(winnings);
     playSound('win');
     toast({ title: "Congratulations!", description: `You won ${winnings} coins at ${multiplier.toFixed(2)}x!` });
     setHasBet(false);
@@ -123,7 +109,7 @@ export default function AviatorGame({ playSound }: AviatorGameProps) {
             <Button variant="ghost" size="sm" className="text-xs text-muted-foreground"><History className="mr-1 h-4 w-4"/> View History</Button>
           </PopoverTrigger>
           <PopoverContent className="w-48 p-2">
-            <div className="text-center text-xs font-bold mb-2">Last 10 Crashes</div>
+            <div className="text-center text-xs font-bold mb-2">Last 10 Flights</div>
             <div className="flex flex-wrap gap-2 justify-center">
               {history.map((h, i) => (
                 <span key={i} className={cn("font-bold text-xs p-1 rounded-sm", h < 2 ? 'text-red-400' : h < 5 ? 'text-yellow-400' : 'text-green-400')}>{h.toFixed(2)}x</span>
@@ -133,34 +119,33 @@ export default function AviatorGame({ playSound }: AviatorGameProps) {
         </Popover>
       </div>
 
-      <div className="relative h-60 bg-gradient-to-t from-green-900/50 via-sky-800/60 to-blue-900/70 rounded-lg flex items-center justify-center overflow-hidden mb-4 border border-white/10">
-        {/* Ground */}
+      <div className="relative h-60 bg-gradient-to-t from-blue-900/50 via-sky-800/60 to-indigo-900/70 rounded-lg flex items-center justify-center overflow-hidden mb-4 border border-white/10">
         <div className="absolute bottom-0 left-0 w-full h-1/4 bg-green-700/40" />
 
         {status === 'betting' && (
              <div className="text-center z-10">
                 <h2 className="text-6xl font-black text-white drop-shadow-lg">{countdown}</h2>
-                <HelicopterIcon className="absolute w-20 h-20 bottom-1 left-2 transform-gpu -rotate-12" />
+                <Plane className="absolute w-20 h-20 bottom-1 left-2 transform-gpu -rotate-12 text-gray-300" />
             </div>
         )}
         {status === 'crashed' && (
             <div className="text-center z-10">
-                 <h2 className="text-4xl font-black text-white">Crashed @ {multiplier.toFixed(2)}x</h2>
+                 <h2 className="text-4xl font-black text-red-400">Flew Away @ {multiplier.toFixed(2)}x</h2>
             </div>
         )}
         {status === 'waiting' && (
              <div className="text-center z-10">
-                <h2 className="text-4xl font-black text-white">Waiting...</h2>
+                <h2 className="text-4xl font-black text-white">Waiting for next flight...</h2>
             </div>
         )}
 
         {status === 'playing' && (
             <>
-                 <HelicopterIcon 
-                    className="absolute w-20 h-20 transition-all duration-100" 
+                 <Plane 
+                    className="absolute w-20 h-20 transition-all duration-100 text-gray-200 drop-shadow-lg" 
                     style={{ 
                         ...planePosition,
-                        transform: 'rotate(-15deg)'
+                        transform: `rotate(-15deg) scale(${1 + (multiplier-1) * 0.05})`
                     }} 
                 />
                 <p className="text-6xl font-black text-white z-10 drop-shadow-lg">{multiplier.toFixed(2)}x</p>

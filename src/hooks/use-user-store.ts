@@ -54,6 +54,7 @@ const createBotUsers = (): Record<string, User> => {
             },
             activeSkin: Math.random() < 0.1 ? 'fire' : (Math.random() < 0.05 ? 'car' : undefined),
             mail: { gifts: [] },
+            miniGameWallet: 0,
         };
     });
     return bots;
@@ -75,6 +76,7 @@ const defaultUser: User = {
     lifelines: { extraMoves: 3, shields: 1, extraRolls: 2 },
     mail: { gifts: [] },
     isNewUser: true,
+    miniGameWallet: 0,
 };
 
 const getInitialState = (): { users: Record<string, User>, currentUID: string | null } => {
@@ -99,6 +101,9 @@ const getInitialState = (): { users: Record<string, User>, currentUID: string | 
         }
         if (!allUsers[uid].lifelines) {
             allUsers[uid].lifelines = { extraMoves: 0, shields: 0, extraRolls: 0 };
+        }
+         if (allUsers[uid].miniGameWallet === undefined) {
+            allUsers[uid].miniGameWallet = 0;
         }
     }
 
