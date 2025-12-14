@@ -12,6 +12,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from './ui/label';
 import type { User, Gift, SpinWheelItem, CollectionItem } from '@/lib/types';
@@ -24,7 +25,6 @@ import { cn } from '@/lib/utils';
 import { RANKS, getRank, getNextSeasonReset, SEASON_DURATION } from '@/lib/rank-constants';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from './ui/checkbox';
-import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 
 const availableAvatars = [
@@ -422,6 +422,7 @@ interface MailboxModalProps {
 }
 
 export function MailboxModal({ isOpen, onClose, currentUser, onClaim, onClaimGift }: MailboxModalProps) {
+    if (!currentUser) return null;
     const hasMembership = currentUser?.membership && currentUser.membership.expiresAt > Date.now();
     const canClaimCoins = !currentUser?.lastCoinClaim || Date.now() - currentUser.lastCoinClaim > 24 * 60 * 60 * 1000;
     const canClaimStars = !currentUser?.lastStarClaim || Date.now() - currentUser.lastStarClaim > 24 * 60 * 60 * 1000;
@@ -1264,17 +1265,21 @@ interface MembershipModalProps {
 
 export function MembershipModal({ isOpen, onClose, onPurchase }: MembershipModalProps) {
     const { currentUser } = useUserStore();
-    if (!currentUser) return null;
-
     const [_, setForceUpdate] = useState(0);
     const { toast } = useToast();
+
+    if (!currentUser) return null;
+
     const hasMembership = currentUser.membership && currentUser.membership.expiresAt > Date.now();
     const handleMembershipEnd = () => {
         setForceUpdate(Date.now());
     };
     
     const handlePurchaseClick = () => {
-        onPurchase('membership');
+        toast({
+            title: "Coming Soon!",
+            description: "Membership purchasing is not yet available.",
+        });
     }
 
     const membershipItems = [
