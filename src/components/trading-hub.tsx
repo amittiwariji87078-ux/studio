@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -28,6 +28,12 @@ export default function EarnEnjoyHub({ isOpen, onClose, playSound }: EarnEnjoyHu
     const { currentUser, updateUser } = useUserStore();
     const { toast } = useToast();
     const [amount, setAmount] = useState(100);
+    const [miniGameWallet, setMiniGameWallet] = useState(currentUser?.miniGameWallet || 0);
+
+    useEffect(() => {
+        setMiniGameWallet(currentUser?.miniGameWallet || 0);
+    }, [currentUser?.miniGameWallet, isOpen]);
+
 
     const handleAddCoin = () => {
         if (!currentUser) return;
@@ -39,47 +45,55 @@ export default function EarnEnjoyHub({ isOpen, onClose, playSound }: EarnEnjoyHu
             score: currentUser.score - amount,
             miniGameWallet: (currentUser.miniGameWallet || 0) + amount
         });
+        setMiniGameWallet(prev => prev + amount);
         toast({ title: "Coins Added!", description: `${amount} coins moved to your mini-game wallet.`});
     };
 
     const handleWithdrawCoin = () => {
-        if (!currentUser || (currentUser.miniGameWallet || 0) < amount) {
+        if (!currentUser || miniGameWallet < amount) {
             toast({ title: "Not enough coins in mini-game wallet!", variant: 'destructive'});
             return;
         }
         updateUser(currentUser.uid, {
             score: currentUser.score + amount,
-            miniGameWallet: (currentUser.miniGameWallet || 0) - amount
+            miniGameWallet: miniGameWallet - amount
         });
+        setMiniGameWallet(prev => prev - amount);
         toast({ title: "Coins Withdrawn!", description: `${amount} coins moved to your main balance.`});
     };
     
     const handleMiniGameBet = (betAmount: number): boolean => {
-      if (!currentUser || (currentUser.miniGameWallet || 0) < betAmount) {
+      if (!currentUser || miniGameWallet < betAmount) {
         toast({ title: "Not enough coins in mini-game wallet!", variant: 'destructive'});
         return false;
       }
-      updateUser(currentUser.uid, { miniGameWallet: (currentUser.miniGameWallet || 0) - betAmount });
+      setMiniGameWallet(prev => prev - betAmount);
+      // No need to call updateUser here, it's optimistic. Actual update happens on win/loss.
       return true;
     }
 
     const handleColorTradeBet = (betAmount: number, color: string): boolean => {
       if (!currentUser) return false;
       const totalBetSoFar = 0; // The component handles its own bet state
-      if ((currentUser.miniGameWallet || 0) < (totalBetSoFar + betAmount)) {
+      if (miniGameWallet < (totalBetSoFar + betAmount)) {
           toast({ title: "Not enough coins in mini-game wallet!", variant: 'destructive' });
           return false;
       }
-      return true;
+       setMiniGameWallet(prev => prev - betAmount);
+       return true;
     }
     
     const handleMiniGameWin = (winAmount: number) => {
       if (!currentUser) return;
-      updateUser(currentUser.uid, { miniGameWallet: (currentUser.miniGameWallet || 0) + winAmount });
+      const newBalance = miniGameWallet + winAmount;
+      setMiniGameWallet(newBalance);
+      updateUser(currentUser.uid, { miniGameWallet: newBalance });
     }
     
     const handleMiniGameLoss = (lossAmount: number) => {
-        // This is now just for showing toast, the deduction is done onBet
+        if (!currentUser) return;
+        // The bet amount was already deducted optimistically. Now, make it permanent.
+        updateUser(currentUser.uid, { miniGameWallet: miniGameWallet });
     }
 
     if (!isOpen) {
@@ -94,13 +108,13 @@ export default function EarnEnjoyHub({ isOpen, onClose, playSound }: EarnEnjoyHu
                     <span className="sr-only">Close</span>
                 </DialogClose>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><TrendingUp /> Earn & Enjoy</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2"><TrendingUp /> Earn &amp; Enjoy</DialogTitle>
                 </DialogHeader>
 
                 <div className="p-2 rounded-lg bg-black/20 flex justify-between items-center">
                     <div>
                         <p className="text-xs text-muted-foreground">{currentUser?.name}</p>
-                        <p className="font-bold text-lg text-white flex items-center gap-2"><Coins className="text-yellow-400" /> {currentUser?.miniGameWallet || 0}</p>
+                        <p className="font-bold text-lg text-white flex items-center gap-2"><Coins className="text-yellow-400" /> {miniGameWallet}</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <Input 
@@ -124,25 +138,33 @@ export default function EarnEnjoyHub({ isOpen, onClose, playSound }: EarnEnjoyHu
                     <TabsContent value="aviator">
                         <AviatorGame 
                             playSound={playSound}
-                            balance={currentUser?.miniGameWallet || 0}
+                            balance={miniGameWallet}
                             onBet={handleMiniGameBet}
                             onWin={handleMiniGameWin}
-                            onLoss={() => { /* Loss is handled by the bet itself */ }}
+                            onLoss={() => { 
+                                if (!currentUser) return;
+                                updateUser(currentUser.uid, { miniGameWallet: miniGameWallet });
+                            }}
                         />
                     </TabsContent>
                     <TabsContent value="colors">
                         <ColorTrading 
-                            balance={currentUser?.miniGameWallet || 0}
+                            balance={miniGameWallet}
                             onBet={(amount, color) => {
-                                if(!currentUser || (currentUser.miniGameWallet || 0) < amount) {
+                                if(miniGameWallet < amount) {
                                     toast({ title: "Not enough coins!", variant: "destructive" });
                                     return false;
                                 }
-                                updateUser(currentUser.uid, { miniGameWallet: (currentUser.miniGameWallet || 0) - amount });
+                                setMiniGameWallet(prev => prev - amount);
                                 return true;
                             }}
                             onWin={handleMiniGameWin}
-                            onLoss={handleMiniGameLoss}
+                            onLoss={(lostAmount) => {
+                                if (!currentUser) return;
+                                // The bet amount was deducted optimistically when placing the bet.
+                                // Now we finalize the state in the user store.
+                                updateUser(currentUser.uid, { miniGameWallet: miniGameWallet });
+                            }}
                         />
                     </TabsContent>
                 </Tabs>

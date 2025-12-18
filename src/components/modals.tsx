@@ -592,10 +592,26 @@ interface ShopModalProps {
 export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModalProps) {
     if (!currentUser) return null;
     
-    const [_, setForceUpdate] = useState(0);
-
+    const { toast } = useToast();
+    const { updateUser } = useUserStore();
     const hasItem = (item: string) => !!currentUser.inventory?.includes(item);
     
+    const handleSkinPurchase = (itemName: string, cost: number) => {
+        if ((currentUser.score || 0) < cost) {
+            toast({ variant: 'destructive', title: 'Not enough coins!', description: `You need at least ${cost} coins to buy this item.` });
+            return;
+        }
+
+        const newInventory = [...(currentUser.inventory || []), itemName];
+        updateUser(currentUser.uid, {
+            score: currentUser.score - cost,
+            inventory: newInventory,
+            activeSkin: itemName, // Auto-equip on purchase
+        });
+
+        toast({ title: 'Purchase Successful!', description: `You bought and equipped the ${itemName.replace(/_/g, ' ')}.` });
+    };
+
     const AdForCoins = () => {
         const now = Date.now();
         const lastClaim = currentUser.lastAdCoinClaim || 0;
@@ -654,11 +670,11 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                 </Button>
             ) : (
                 <Button 
-                    onClick={() => onPurchase(itemName, cost)}
-                    disabled={(currentUser.score || 0) < cost && !isOwned}
+                    onClick={() => isLifeline ? onPurchase(itemName) : handleSkinPurchase(itemName, cost)}
+                    disabled={(currentUser.score || 0) < cost}
                     className="font-bold"
                 >
-                    {isOwned ? 'Equip' : `${cost} Coins`}
+                    {cost} Coins
                 </Button>
             )}
         </div>
@@ -667,6 +683,12 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
      const BoosterItem = ({ name, description, cost, itemName }: { name: string, description: string, cost: number, itemName: string }) => {
         const booster = currentUser.activeBoosters?.[itemName];
         const isActive = booster && booster > Date.now();
+        const [_, setForceUpdate] = useState(0);
+
+        const handleEnd = () => {
+             setForceUpdate(Date.now());
+        }
+
         return (
             <div className="flex items-center justify-between p-3 rounded-lg bg-white/5">
                 <div className="flex items-center gap-3">
@@ -677,7 +699,7 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                      </div>
                 </div>
                 {isActive ? (
-                    <Countdown to={booster} onEnd={() => setForceUpdate(Date.now())} />
+                    <Countdown to={booster} onEnd={handleEnd} />
                 ) : (
                      <Button onClick={() => onPurchase(itemName)} disabled={(currentUser.score || 0) < cost} className="font-bold">
                         {cost} Coins
@@ -704,14 +726,6 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
                     
                     <TabsContent value="items">
                         <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
-                             <ShopItem 
-                                icon={<Shield className="w-8 h-8 text-blue-400" />}
-                                name="Protection Star"
-                                description="Prevents star loss on defeat. (Consumable)"
-                                cost={100}
-                                itemName="protection_star"
-                                isLifeline
-                            />
                             <ShopItem 
                                 icon={<Sparkles className="w-8 h-8 text-orange-400" />}
                                 name="Fire Effect"
@@ -751,6 +765,14 @@ export function ShopModal({ isOpen, onClose, onPurchase, currentUser }: ShopModa
 
                     <TabsContent value="lifelines">
                         <div className="grid gap-4 py-4">
+                           <ShopItem 
+                                icon={<Shield className="w-8 h-8 text-blue-400" />}
+                                name="Protection Star"
+                                description="Prevents star loss on defeat. (Consumable)"
+                                cost={100}
+                                itemName="protection_star"
+                                isLifeline
+                            />
                            <ShopItem 
                                 icon={<Zap className="w-8 h-8 text-yellow-400" />}
                                 name="Extra Move"
@@ -1268,7 +1290,9 @@ export function MembershipModal({ isOpen, onClose, onPurchase }: MembershipModal
     const [_, setForceUpdate] = useState(0);
     const { toast } = useToast();
 
-    if (!currentUser) return null;
+    if (!currentUser) {
+        return null;
+    }
 
     const hasMembership = currentUser.membership && currentUser.membership.expiresAt > Date.now();
     const handleMembershipEnd = () => {
@@ -1284,7 +1308,7 @@ export function MembershipModal({ isOpen, onClose, onPurchase }: MembershipModal
 
     const membershipItems = [
         { name: '1 Day Membership Trial', description: 'Get all membership benefits for 24 hours.', type: 'daily', icon: <PlayCircle className="w-8 h-8 text-green-400" />, actionText: 'Watch Ad', actionStyle: 'bg-green-600 hover:bg-green-700', purchaseKey: 'daily_trial_ad', price: 2 },
-        { name: 'Weekly Membership', description: '100 Coins & 2 Protection Stars Daily.', type: 'weekly', icon: <Gem className="w-8 h-8 text-purple-400" />, actionText: '₹9 / week', actionStyle: 'bg-purple-600 hover:bg-purple-700', purchaseKey: 'weekly_membership', price: 9 },
+        { name: 'Weekly Membership', description: '100 Coins &amp; 2 Protection Stars Daily.', type: 'weekly', icon: <Gem className="w-8 h-8 text-purple-400" />, actionText: '₹9 / week', actionStyle: 'bg-purple-600 hover:bg-purple-700', purchaseKey: 'weekly_membership', price: 9 },
         { name: 'Monthly Membership', description: '10k Coins, 100 daily coins, 2 lifelines per game.', type: 'monthly', icon: <Crown className="w-8 h-8 text-yellow-400" />, actionText: '₹49 / month', actionStyle: 'bg-yellow-500 hover:bg-yellow-600 text-black', purchaseKey: 'monthly_membership', price: 49 },
     ].sort((a) => (hasMembership && currentUser.membership?.type === a.type ? -1 : 1));
 
